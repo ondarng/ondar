@@ -120,12 +120,21 @@ function CartContent({
               `Delivery across ${state}. Free in ${city}; fees apply in other areas. Free pickup in ${city}, ${state}.`}
           </p>
           <div className="pt-0.5 border-t border-[#A7F3D0]/40">
-            <Link
-              href={`/s/${storeSlug}/checkout`}
-              className="text-xs font-bold text-[#00A859] hover:underline"
-            >
-              Choose your location at checkout to see the exact fee.
-            </Link>
+            {items.length > 0 ? (
+              <Link
+                href={checkoutUrl}
+                className="text-xs font-bold text-[#00A859] hover:underline"
+              >
+                Choose your location at checkout to see the exact fee.
+              </Link>
+            ) : (
+              <Link
+                href={storeUrl}
+                className="text-xs font-bold text-[#00A859] hover:underline"
+              >
+                Browse store catalog to add items to your bag.
+              </Link>
+            )}
           </div>
         </div>
 

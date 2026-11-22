@@ -11,12 +11,17 @@ interface Props {
   searchParams: Promise<{
     custom?: string;
     token?: string;
+    product?: string;
+    buy?: string;
+    qty?: string;
+    variant?: string;
+    previewTemplate?: string;
   }>;
 }
 
 export default async function PublicCheckoutPage({ params, searchParams }: Props) {
   const { slug } = await params;
-  const { custom, token } = await searchParams;
+  const { custom, token, product, buy, qty, variant } = await searchParams;
   const customToken = custom || token;
 
   const profile = await prisma.businessProfile.findUnique({
@@ -176,6 +181,62 @@ export default async function PublicCheckoutPage({ params, searchParams }: Props
     }
   }
 
+  // Resolve direct buy/product query parameter fallback
+  let directCheckoutItem: {
+    productId: string;
+    name: string;
+    priceKobo: number;
+    priceNaira: number;
+    quantity: number;
+    imageUrl?: string;
+    slug?: string;
+    variantTitle?: string;
+  } | null = null;
+
+  const directProductTarget = buy || product;
+  if (!customToken && directProductTarget) {
+    try {
+      const dbProduct = await prisma.product.findFirst({
+        where: {
+          merchantId: profile.merchantId,
+          status: "ACTIVE",
+          OR: [
+            { id: directProductTarget },
+            { slug: directProductTarget },
+          ],
+        },
+        include: {
+          images: { orderBy: { position: "asc" }, take: 1 },
+          variants: true,
+        },
+      });
+
+      if (dbProduct) {
+        let matchedVariant = null;
+        if (variant) {
+          matchedVariant = dbProduct.variants.find((v) => v.id === variant) || null;
+        }
+        const effectivePriceKobo = Number(
+          matchedVariant?.priceKobo ?? dbProduct.priceKobo
+        );
+        const effectiveQty = Math.max(1, Number(qty) || 1);
+
+        directCheckoutItem = {
+          productId: dbProduct.id,
+          name: dbProduct.name,
+          priceKobo: effectivePriceKobo,
+          priceNaira: Math.round(effectivePriceKobo / 100),
+          quantity: effectiveQty,
+          imageUrl: dbProduct.images[0]?.url || undefined,
+          slug: dbProduct.slug,
+          variantTitle: matchedVariant ? matchedVariant.title : undefined,
+        };
+      }
+    } catch (err) {
+      console.error("Error resolving direct checkout product:", err);
+    }
+  }
+
   return (
     <StorefrontCheckoutClient
       businessName={profile.businessName}
@@ -193,6 +254,7 @@ export default async function PublicCheckoutPage({ params, searchParams }: Props
       hasPaystack={hasPaystack}
       feeBearer={paymentConfig?.feeBearer === "CUSTOMER" ? "CUSTOMER" : "MERCHANT"}
       customCheckout={customCheckoutData}
+      directItem={directCheckoutItem}
     />
   );
 }

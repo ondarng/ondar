@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowLeft, Check, Cpu, ShieldCheck, ShoppingBag, Zap, FileText, Clock, MessageCircle, Share2 } from "lucide-react";
 import { formatToWhatsappNumber, getWhatsappChatUrl } from "@/lib/phone";
 import { CartProvider, useCart } from "@/context/StorefrontCartContext";
@@ -29,6 +30,7 @@ function ElectronicsProductContent({
   previewTemplate,
   product,
 }: ProductDetailProps) {
+  const router = useRouter();
   const { addItem, totalCount } = useCart();
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
 
@@ -72,6 +74,32 @@ function ElectronicsProductContent({
 
     setAddedToast(true);
     setTimeout(() => setAddedToast(false), 2000);
+  };
+
+  const handleBuyNow = () => {
+    if (isOutOfStock) return;
+
+    addItem({
+      id: activeVariant ? `${product.id}-${activeVariant.id}` : product.id,
+      productId: product.id,
+      productName: product.name,
+      productSlug: product.slug,
+      imageUrl: product.images[0]?.url || "/sample-product.png",
+      priceKobo: currentPriceKobo,
+      variantTitle: activeVariant?.title,
+      availableStock,
+    });
+
+    const queryParams = new URLSearchParams();
+    queryParams.set("buy", product.id);
+    queryParams.set("qty", "1");
+    if (activeVariant) {
+      queryParams.set("variant", activeVariant.id);
+    }
+    if (previewTemplate) {
+      queryParams.set("previewTemplate", previewTemplate);
+    }
+    router.push(`/s/${storeSlug}/checkout?${queryParams.toString()}`);
   };
 
   const cleanWhatsapp = formatToWhatsappNumber(whatsappNumber || phoneNumber);
@@ -266,27 +294,42 @@ function ElectronicsProductContent({
             </div>
           ) : (
             <>
-              <button
-                type="button"
-                disabled={isOutOfStock}
-                onClick={handleAddToCart}
-                className={`w-full py-3.5 px-4 rounded-xl text-xs font-black tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer uppercase ${
-                  isOutOfStock
-                    ? "bg-slate-800 text-slate-500 cursor-not-allowed"
-                    : "bg-[#38BDF8] hover:bg-[#0EA5E9] text-slate-950 shadow-md active:scale-[0.99]"
-                }`}
-              >
-                {addedToast ? (
-                  <>
-                    <Check className="w-4 h-4 stroke-[3]" />
-                    <span>Added to cart!</span>
-                  </>
-                ) : isOutOfStock ? (
-                  <span>Currently Out of Stock</span>
-                ) : (
-                  <span>Add to Cart · ₦{currentPriceNaira.toLocaleString("en-NG")}</span>
-                )}
-              </button>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  disabled={isOutOfStock}
+                  onClick={handleAddToCart}
+                  className={`w-full py-3.5 px-3 rounded-xl text-xs font-black tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer uppercase border ${
+                    isOutOfStock
+                      ? "bg-slate-900 border-slate-800 text-slate-500 cursor-not-allowed"
+                      : "bg-slate-900 border-slate-700 text-slate-200 hover:border-slate-500 active:scale-[0.99]"
+                  }`}
+                >
+                  {addedToast ? (
+                    <>
+                      <Check className="w-4 h-4 stroke-[3] text-sky-400" />
+                      <span>Added!</span>
+                    </>
+                  ) : isOutOfStock ? (
+                    <span>Out of Stock</span>
+                  ) : (
+                    <span>Add to Cart</span>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  disabled={isOutOfStock}
+                  onClick={handleBuyNow}
+                  className={`w-full py-3.5 px-3 rounded-xl text-xs font-black tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer uppercase ${
+                    isOutOfStock
+                      ? "bg-slate-800 text-slate-500 cursor-not-allowed"
+                      : "bg-[#38BDF8] hover:bg-[#0EA5E9] text-slate-950 shadow-md active:scale-[0.99]"
+                  }`}
+                >
+                  <span>{isOutOfStock ? "Out of Stock" : "Buy Now"}</span>
+                </button>
+              </div>
 
               {cleanWhatsapp && (
                 <div className="text-center">

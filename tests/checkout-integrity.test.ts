@@ -340,4 +340,26 @@ describe("PR 1: Checkout Integrity (POST /api/orders)", () => {
     expect(createdOrderData.deliveryFeeKobo).toBe(BigInt(250000));
     expect(createdOrderData.totalKobo).toBe(BigInt(100000 + 250000));
   });
+
+  it("fails when items array is empty (preventing delivery-fee-only orders)", async () => {
+    const req = new NextRequest("http://localhost:3000/api/orders", {
+      method: "POST",
+      body: JSON.stringify({
+        storeSlug: "canary-store",
+        customerName: "Empty Bag Customer",
+        customerPhone: "+2348012345678",
+        deliveryType: "delivery",
+        deliveryState: "Lagos",
+        deliveryAddress: "12 Marina, Lagos Island",
+        paymentRoute: "BANK_TRANSFER",
+        deliveryFeeKobo: 250000,
+        items: [], // EMPTY CART!
+      }),
+    });
+
+    const res = await POST(req);
+    const data = await res.json();
+    expect(res.status).toBe(400);
+    expect(data.error).toMatch(/at least one item/i);
+  });
 });

@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowLeft, Check, ShieldCheck, ShoppingBag, FileText, Clock, MessageCircle, Share2 } from "lucide-react";
 import { formatToWhatsappNumber, getWhatsappChatUrl } from "@/lib/phone";
 import { CartProvider, useCart } from "@/context/StorefrontCartContext";
@@ -29,6 +30,7 @@ function FashionProductContent({
   previewTemplate,
   product,
 }: ProductDetailProps) {
+  const router = useRouter();
   const { addItem, totalCount } = useCart();
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
 
@@ -83,6 +85,32 @@ function FashionProductContent({
     setTimeout(() => {
       setAddedToast(false);
     }, 2000);
+  };
+
+  const handleBuyNow = () => {
+    if (isOutOfStock) return;
+
+    addItem({
+      id: activeVariant ? `${product.id}-${activeVariant.id}` : product.id,
+      productId: product.id,
+      productName: product.name,
+      productSlug: product.slug,
+      imageUrl: product.images[0]?.url || "/sample-product.png",
+      priceKobo: currentPriceKobo,
+      variantTitle: activeVariant ? activeVariant.title : undefined,
+      availableStock: stockRemaining,
+    });
+
+    const queryParams = new URLSearchParams();
+    queryParams.set("buy", product.id);
+    queryParams.set("qty", "1");
+    if (activeVariant) {
+      queryParams.set("variant", activeVariant.id);
+    }
+    if (previewTemplate) {
+      queryParams.set("previewTemplate", previewTemplate);
+    }
+    router.push(`/s/${storeSlug}/checkout?${queryParams.toString()}`);
   };
 
   const cleanWhatsapp = formatToWhatsappNumber(whatsappNumber || phoneNumber);
@@ -276,27 +304,42 @@ function FashionProductContent({
             </div>
           ) : (
             <>
-              <button
-                type="button"
-                disabled={isOutOfStock}
-                onClick={handleAddToBag}
-                className={`w-full py-4 text-xs font-black tracking-[0.15em] transition-all flex items-center justify-center gap-2 cursor-pointer uppercase ${
-                  isOutOfStock
-                    ? "bg-neutral-200 text-neutral-400 cursor-not-allowed"
-                    : "bg-black hover:bg-neutral-800 text-white shadow-md active:scale-[0.99]"
-                }`}
-              >
-                {addedToast ? (
-                  <>
-                    <Check className="w-4 h-4 stroke-[3]" />
-                    <span>ADDED TO BAG</span>
-                  </>
-                ) : isOutOfStock ? (
-                  <span>SOLD OUT</span>
-                ) : (
-                  <span>ADD TO BAG · ₦{currentPriceNaira.toLocaleString("en-NG")}</span>
-                )}
-              </button>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  disabled={isOutOfStock}
+                  onClick={handleAddToBag}
+                  className={`w-full py-4 text-xs font-black tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer uppercase border ${
+                    isOutOfStock
+                      ? "bg-neutral-100 border-neutral-200 text-neutral-400 cursor-not-allowed"
+                      : "bg-white border-black text-black hover:bg-neutral-50 active:scale-[0.99]"
+                  }`}
+                >
+                  {addedToast ? (
+                    <>
+                      <Check className="w-4 h-4 stroke-[3]" />
+                      <span>ADDED!</span>
+                    </>
+                  ) : isOutOfStock ? (
+                    <span>SOLD OUT</span>
+                  ) : (
+                    <span>ADD TO BAG</span>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  disabled={isOutOfStock}
+                  onClick={handleBuyNow}
+                  className={`w-full py-4 text-xs font-black tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer uppercase ${
+                    isOutOfStock
+                      ? "bg-neutral-200 text-neutral-400 cursor-not-allowed"
+                      : "bg-black hover:bg-neutral-800 text-white shadow-md active:scale-[0.99]"
+                  }`}
+                >
+                  <span>{isOutOfStock ? "SOLD OUT" : "BUY NOW"}</span>
+                </button>
+              </div>
 
               {cleanWhatsapp && (
                 <div className="text-center">

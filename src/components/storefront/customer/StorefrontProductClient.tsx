@@ -126,6 +126,35 @@ function ProductContent({
     setTimeout(() => setAddedNotice(false), 2500);
   };
 
+  const handleBuyNow = () => {
+    if (stockRemaining <= 0) return;
+
+    addItem(
+      {
+        id: selectedVariant ? `${product.id}-${selectedVariant.id}` : product.id,
+        productId: product.id,
+        productName: product.name,
+        productSlug: product.slug,
+        imageUrl: currentImage,
+        priceKobo: unitPriceKobo,
+        variantTitle: selectedVariant ? selectedVariant.title : "Standard · Single option",
+        availableStock: stockRemaining,
+      },
+      quantity
+    );
+
+    const queryParams = new URLSearchParams();
+    queryParams.set("buy", product.id);
+    queryParams.set("qty", String(quantity));
+    if (selectedVariant) {
+      queryParams.set("variant", selectedVariant.id);
+    }
+    if (previewTemplate) {
+      queryParams.set("previewTemplate", previewTemplate);
+    }
+    router.push(`/s/${storeSlug}/checkout?${queryParams.toString()}`);
+  };
+
   const totalPrice = ((unitPriceKobo * quantity) / 100).toLocaleString("en-NG");
 
   return (
@@ -387,15 +416,26 @@ function ProductContent({
                 </span>
               </div>
 
-              <button
-                type="button"
-                onClick={handleAddToCart}
-                disabled={stockRemaining <= 0}
-                className="w-full bg-[#00A859] hover:bg-[#008f4c] disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-medium rounded-xl py-3.5 flex items-center justify-center gap-2 cursor-pointer transition-colors"
-              >
-                <ShoppingBag className="w-5 h-5 stroke-[2]" />
-                <span>{stockRemaining <= 0 ? "Sold out" : "Add to cart"}</span>
-              </button>
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={handleAddToCart}
+                  disabled={stockRemaining <= 0}
+                  className="w-full border border-[#00A859] hover:bg-[#E8F8EF] disabled:border-gray-200 disabled:bg-gray-100 disabled:text-gray-400 disabled:cursor-not-allowed text-[#00A859] font-bold rounded-xl py-3.5 flex items-center justify-center gap-1.5 cursor-pointer transition-colors text-xs"
+                >
+                  <ShoppingBag className="w-4 h-4 stroke-[2]" />
+                  <span>{addedNotice ? "Added! ✓" : "Add to cart"}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleBuyNow}
+                  disabled={stockRemaining <= 0}
+                  className="w-full bg-[#00A859] hover:bg-[#008f4c] disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-bold rounded-xl py-3.5 flex items-center justify-center gap-1.5 cursor-pointer transition-colors shadow-sm active:scale-[0.99] text-xs"
+                >
+                  <span>{stockRemaining <= 0 ? "Sold out" : "Buy Now"}</span>
+                </button>
+              </div>
 
               <button
                 type="button"

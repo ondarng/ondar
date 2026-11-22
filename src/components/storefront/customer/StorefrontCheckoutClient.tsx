@@ -17,6 +17,7 @@ import {
   Info,
   MessageCircle,
   ShieldCheck,
+  ShoppingBag,
   Store,
   Truck,
   User,
@@ -56,6 +57,17 @@ export interface CustomCheckoutData {
   items: CustomCheckoutItem[];
 }
 
+export interface DirectCheckoutItem {
+  productId: string;
+  name: string;
+  priceKobo: number;
+  priceNaira: number;
+  quantity: number;
+  imageUrl?: string;
+  slug?: string;
+  variantTitle?: string;
+}
+
 interface StorefrontCheckoutProps {
   businessName: string;
   storeSlug: string;
@@ -76,6 +88,7 @@ interface StorefrontCheckoutProps {
   hasPaystack?: boolean;
   feeBearer?: "MERCHANT" | "CUSTOMER";
   customCheckout?: CustomCheckoutData | null;
+  directItem?: DirectCheckoutItem | null;
 }
 
 export function StorefrontCheckoutClient(props: StorefrontCheckoutProps) {
@@ -115,11 +128,38 @@ function CheckoutContent({
   hasPaystack = false,
   feeBearer = "MERCHANT",
   customCheckout,
+  directItem,
 }: StorefrontCheckoutProps) {
   const router = useRouter();
-  const { items: cartItems, totalCount: cartTotalCount, subtotalNaira: cartSubtotalNaira, clearCart } = useCart();
+  const {
+    items: cartItems,
+    totalCount: cartTotalCount,
+    subtotalNaira: cartSubtotalNaira,
+    clearCart,
+    isLoaded,
+    addItem,
+  } = useCart();
 
   const isCustomDeal = Boolean(customCheckout?.status === "ACTIVE" && customCheckout.items.length > 0);
+
+  // If a direct product buy was requested and cart is empty, seed it into the cart
+  useEffect(() => {
+    if (directItem && isLoaded && cartItems.length === 0) {
+      addItem(
+        {
+          id: directItem.productId,
+          productId: directItem.productId,
+          productName: directItem.name,
+          productSlug: directItem.slug || "product",
+          imageUrl: directItem.imageUrl || "/sample-product.png",
+          priceKobo: directItem.priceKobo,
+          variantTitle: directItem.variantTitle,
+          availableStock: 99,
+        },
+        directItem.quantity
+      );
+    }
+  }, [directItem, isLoaded, cartItems.length, addItem]);
 
   const items = useMemo(() => {
     if (isCustomDeal && customCheckout?.items) {
@@ -129,14 +169,38 @@ function CheckoutContent({
         productName: it.name,
         productSlug: it.slug || "product",
         imageUrl: it.imageUrl || "/sample-product.png",
-        priceKobo: it.priceKobo,
+        priceKobo: Math.max(0, Number(it.priceKobo || 0)),
         variantTitle: "Negotiated Deal",
-        quantity: it.quantity,
-        availableStock: it.quantity,
+        quantity: Math.max(1, Number(it.quantity || 1)),
+        availableStock: Math.max(1, Number(it.quantity || 1)),
       }));
     }
-    return cartItems;
-  }, [isCustomDeal, customCheckout, cartItems]);
+    if (cartItems.length > 0) {
+      return cartItems.map((it) => ({
+        ...it,
+        priceKobo: Math.max(0, Number(it.priceKobo || 0)),
+        quantity: Math.max(1, Number(it.quantity || 1)),
+      }));
+    }
+    if (directItem) {
+      return [
+        {
+          id: directItem.productId,
+          productId: directItem.productId,
+          productName: directItem.name,
+          productSlug: directItem.slug || "product",
+          imageUrl: directItem.imageUrl || "/sample-product.png",
+          priceKobo: Math.max(0, Number(directItem.priceKobo || 0)),
+          variantTitle: directItem.variantTitle || "Standard",
+          quantity: Math.max(1, Number(directItem.quantity || 1)),
+          availableStock: 99,
+        },
+      ];
+    }
+    return [];
+  }, [isCustomDeal, customCheckout, cartItems, directItem]);
+
+  const isBagEmpty = isLoaded && !isCustomDeal && items.length === 0;
 
   const totalCount = useMemo(() => items.reduce((acc, it) => acc + it.quantity, 0), [items]);
 
@@ -344,7 +408,7 @@ function CheckoutContent({
   }, [deliveryType, selectedArea, currentSelectedAreaObj]);
 
   const subtotalKobo = useMemo(() => {
-    return items.reduce((acc, it) => acc + it.priceKobo * it.quantity, 0);
+    return items.reduce((acc, it) => acc + Math.max(0, Number(it.priceKobo || 0)) * (Number(it.quantity) || 1), 0);
   }, [items]);
   const subtotalNaira = (subtotalKobo / 100).toLocaleString("en-NG");
 
@@ -372,6 +436,11 @@ function CheckoutContent({
   const handleProceedToReview = () => {
     setDetailsError("");
     setDeliveryError("");
+
+    if (items.length === 0) {
+      setDetailsError("Your bag is empty. Please add items to your bag before checking out.");
+      return;
+    }
 
     if (!fullName.trim()) {
       setDetailsError("Please enter your full name.");
@@ -1042,23 +1111,108 @@ function CheckoutContent({
                     </p>
                   </div>
 
-                  {/* Special Negotiated Offer Banner */}
-                  {isCustomDeal && (
-                    <div className="bg-[#E8F8EF] border border-[#A7F3D0] rounded-2xl p-3.5 space-y-1.5 shadow-2xs">
-                      <div className="flex items-center gap-2">
-                        <span className="w-2 h-2 rounded-full bg-[#00A859] animate-pulse" />
-                        <p className="text-xs font-bold text-emerald-950">Exclusive Negotiated Offer</p>
+                  {/* Empty Bag Warning Guard */}
+                  {isBagEmpty ? (
+                    <div className="py-12 px-6 rounded-2xl bg-white border border-neutral-200 text-center space-y-4 shadow-sm my-4">
+                      <div className="w-16 h-16 rounded-full bg-emerald-50 text-[#00A859] flex items-center justify-center mx-auto">
+                        <ShoppingBag className="w-8 h-8 stroke-[1.75]" />
                       </div>
-                      <p className="text-[11px] text-emerald-800 leading-snug">
-                        Stock is reserved for you. Complete checkout to confirm.
-                      </p>
-                      {customCheckout?.note && (
-                        <p className="text-[11px] font-medium text-emerald-900 bg-white/80 px-2.5 py-1 rounded-lg border border-emerald-200 mt-1">
-                          Seller Note: &ldquo;{customCheckout.note}&rdquo;
+                      <div className="space-y-1">
+                        <h3 className="text-base font-bold text-neutral-900">Your shopping bag is empty</h3>
+                        <p className="text-xs text-neutral-500 max-w-[280px] mx-auto leading-relaxed">
+                          You haven&apos;t added any items to your bag yet. Browse the store catalog to choose items before checkout.
                         </p>
-                      )}
+                      </div>
+                      <Link
+                        href={`/s/${storeSlug}`}
+                        className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#00A859] hover:bg-[#008f4c] text-white text-xs font-bold transition-all shadow-sm active:scale-95 cursor-pointer"
+                      >
+                        <Store className="w-4 h-4" />
+                        <span>Browse Store Catalog</span>
+                      </Link>
                     </div>
-                  )}
+                  ) : (
+                    <>
+                      {/* Prominent Items In Your Order Card */}
+                      <div className="p-4 rounded-2xl bg-white border border-neutral-200 shadow-2xs space-y-3">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <ShoppingBag className="w-4 h-4 text-[#00A859]" />
+                            <h3 className="text-xs font-bold text-neutral-900 uppercase tracking-wider">
+                              Items in your order ({totalCount})
+                            </h3>
+                          </div>
+                          {!isCustomDeal && (
+                            <Link
+                              href={`/s/${storeSlug}/cart`}
+                              className="text-[11px] font-bold text-[#00A859] hover:underline"
+                            >
+                              Edit bag
+                            </Link>
+                          )}
+                        </div>
+
+                        <div className="divide-y divide-neutral-100">
+                          {items.map((it) => {
+                            const lineTotal = (
+                              (Math.max(0, Number(it.priceKobo || 0)) * (Number(it.quantity) || 1)) /
+                              100
+                            ).toLocaleString("en-NG");
+                            const unitNaira = (
+                              Math.max(0, Number(it.priceKobo || 0)) / 100
+                            ).toLocaleString("en-NG");
+                            return (
+                              <div key={it.id} className="py-2.5 first:pt-0 last:pb-0 flex items-center gap-3">
+                                <div className="w-12 h-12 rounded-xl bg-neutral-100 border border-neutral-200/60 overflow-hidden flex-shrink-0 flex items-center justify-center">
+                                  {it.imageUrl && it.imageUrl !== "/sample-product.png" ? (
+                                    <img
+                                      src={it.imageUrl}
+                                      alt={it.productName}
+                                      className="w-full h-full object-cover"
+                                    />
+                                  ) : (
+                                    <ShoppingBag className="w-5 h-5 text-neutral-400 stroke-[1.5]" />
+                                  )}
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <h4 className="text-xs font-bold text-neutral-900 truncate">
+                                    {it.productName}
+                                  </h4>
+                                  <p className="text-[11px] text-neutral-500 mt-0.5 truncate">
+                                    {it.variantTitle && it.variantTitle !== "Standard"
+                                      ? `${it.variantTitle} · `
+                                      : ""}
+                                    Qty {it.quantity} × ₦{unitNaira}
+                                  </p>
+                                </div>
+                                <div className="text-right flex-shrink-0">
+                                  <span className="text-xs font-black text-neutral-900">
+                                    ₦{lineTotal}
+                                  </span>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* Special Negotiated Offer Banner */}
+                      {isCustomDeal && (
+                        <div className="bg-[#E8F8EF] border border-[#A7F3D0] rounded-2xl p-3.5 space-y-1.5 shadow-2xs">
+                          <div className="flex items-center gap-2">
+                            <span className="w-2 h-2 rounded-full bg-[#00A859] animate-pulse" />
+                            <p className="text-xs font-bold text-emerald-950">Exclusive Negotiated Offer</p>
+                          </div>
+                          <p className="text-[11px] text-emerald-800 leading-snug">
+                            Stock is reserved for you. Complete checkout to confirm.
+                          </p>
+                          {customCheckout?.note && (
+                            <p className="text-[11px] font-medium text-emerald-900 bg-white/80 px-2.5 py-1 rounded-lg border border-emerald-200 mt-1">
+                              Seller Note: &ldquo;{customCheckout.note}&rdquo;
+                            </p>
+                          )}
+                        </div>
+                      )}
 
                   {/* Delivery vs Pickup Toggle */}
                   {isDeliveryAvailable && isPickupAvailable ? (
@@ -1367,10 +1521,10 @@ function CheckoutContent({
                   {/* Summary Card at Bottom of Step 1 */}
                   <div className="p-4 rounded-2xl bg-white border border-neutral-200 space-y-2.5 mt-5">
                     <h4 className="text-xs font-bold text-neutral-500 uppercase tracking-wider">
-                      Your order
+                      Order Summary
                     </h4>
                     <div className="flex items-center justify-between text-xs text-neutral-600">
-                      <span>Items subtotal ({totalCount})</span>
+                      <span>Products subtotal ({totalCount} {totalCount === 1 ? "item" : "items"})</span>
                       <span className="font-bold text-neutral-900">₦{subtotalNaira}</span>
                     </div>
                     <div className="flex items-center justify-between text-xs text-neutral-600">
@@ -1386,12 +1540,14 @@ function CheckoutContent({
                       </span>
                     </div>
                     <div className="border-t border-neutral-100 pt-2 flex items-center justify-between text-sm font-black text-neutral-900">
-                      <span>Items total so far</span>
-                      <span>
+                      <span>Estimated order total</span>
+                      <span className="text-base text-[#00A859]">
                         ₦{selectedArea || deliveryType === "pickup" ? totalFormatted : subtotalNaira}
                       </span>
                     </div>
                   </div>
+                  </>
+                )}
                 </div>
               )}
 
@@ -1552,9 +1708,12 @@ function CheckoutContent({
               <button
                 type="button"
                 onClick={handleProceedToReview}
-                className="w-full bg-[#00A859] hover:bg-[#008f4c] text-white font-bold rounded-xl py-3.5 flex items-center justify-center text-center cursor-pointer transition-colors shadow-sm active:scale-[0.99]"
+                disabled={isBagEmpty}
+                className="w-full bg-[#00A859] hover:bg-[#008f4c] disabled:bg-neutral-300 disabled:cursor-not-allowed text-white font-bold rounded-xl py-3.5 flex items-center justify-center text-center cursor-pointer transition-colors shadow-sm active:scale-[0.99]"
               >
-                {deliveryType === "pickup"
+                {isBagEmpty
+                  ? "Your bag is empty · ₦0"
+                  : deliveryType === "pickup"
                   ? `Review pickup order · ₦${subtotalNaira}`
                   : `Continue to review · ₦${totalFormatted}`}
               </button>

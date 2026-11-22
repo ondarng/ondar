@@ -25,6 +25,7 @@ interface CartContextType {
   totalCount: number;
   subtotalKobo: number;
   subtotalNaira: string;
+  isLoaded: boolean;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -39,21 +40,34 @@ export function CartProvider({
   const [items, setItems] = useState<CartItem[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
 
-  const storageKey = `ondar_cart_${storeSlug}`;
+  const cleanSlug = (storeSlug || "").toLowerCase().trim();
+  const storageKey = `ondar_cart_${cleanSlug}`;
 
   // Load cart from localStorage on client mount
   useEffect(() => {
     try {
-      const saved = localStorage.getItem(storageKey);
+      let saved = localStorage.getItem(storageKey);
+      if (!saved && cleanSlug !== storeSlug) {
+        saved = localStorage.getItem(`ondar_cart_${storeSlug}`);
+      }
       if (saved) {
-        setItems(JSON.parse(saved));
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          setItems(
+            parsed.map((it) => ({
+              ...it,
+              priceKobo: Math.max(0, Math.round(Number(it.priceKobo || 0))),
+              quantity: Math.max(1, Number(it.quantity) || 1),
+            }))
+          );
+        }
       }
     } catch {
       // Ignore
     } finally {
       setIsLoaded(true);
     }
-  }, [storageKey]);
+  }, [storageKey, cleanSlug, storeSlug]);
 
   // Save cart to localStorage
   useEffect(() => {
@@ -67,17 +81,24 @@ export function CartProvider({
   }, [items, isLoaded, storageKey]);
 
   const addItem = (newItem: Omit<CartItem, "quantity">, qty = 1) => {
+    const safeQty = Math.max(1, Number(qty) || 1);
+    const safePriceKobo = Math.max(0, Math.round(Number(newItem.priceKobo || 0)));
+    const normalizedItem = {
+      ...newItem,
+      priceKobo: safePriceKobo,
+    };
+
     setItems((prev) => {
       const existingIndex = prev.findIndex((i) => i.id === newItem.id);
       if (existingIndex > -1) {
         const next = [...prev];
         next[existingIndex] = {
           ...next[existingIndex],
-          quantity: next[existingIndex].quantity + qty,
+          quantity: next[existingIndex].quantity + safeQty,
         };
         return next;
       }
-      return [...prev, { ...newItem, quantity: qty }];
+      return [...prev, { ...normalizedItem, quantity: safeQty }];
     });
   };
 
@@ -103,8 +124,11 @@ export function CartProvider({
     setItems([]);
   };
 
-  const totalCount = items.reduce((sum, item) => sum + item.quantity, 0);
-  const subtotalKobo = items.reduce((sum, item) => sum + item.priceKobo * item.quantity, 0);
+  const totalCount = items.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
+  const subtotalKobo = items.reduce(
+    (sum, item) => sum + (Number(item.priceKobo) || 0) * (Number(item.quantity) || 1),
+    0
+  );
   const subtotalNaira = (subtotalKobo / 100).toLocaleString("en-NG");
 
   return (
@@ -118,6 +142,7 @@ export function CartProvider({
         totalCount,
         subtotalKobo,
         subtotalNaira,
+        isLoaded,
       }}
     >
       {children}
@@ -138,6 +163,7 @@ export function useCart() {
       totalCount: 0,
       subtotalKobo: 0,
       subtotalNaira: "0",
+      isLoaded: false,
     };
   }
   return context;

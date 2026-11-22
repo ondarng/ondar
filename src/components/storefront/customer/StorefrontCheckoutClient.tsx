@@ -1686,7 +1686,7 @@ function CheckoutContent({
                         Your price locks when you place the order
                       </h4>
                       <p className="mt-1 leading-relaxed">
-                        We&apos;ll recheck price and stock first. If anything changed, you&apos;ll review it before confirming. Your item is then held for about 30 minutes to pay.
+                        We&apos;ll recheck price and stock first. If anything changed, you&apos;ll review it before confirming. Your item is then held for 2 hours to complete payment.
                       </p>
                     </div>
                   </div>

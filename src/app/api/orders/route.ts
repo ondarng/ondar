@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { computeOndarCutKobo } from "@/lib/paystack";
 import { triggerLazyHoldRelease } from "@/lib/holdExpiry";
+import { CONFIG } from "@/lib/config";
 
 type RequestedItem = { productId?: unknown; variantId?: unknown; quantity?: unknown };
 
@@ -110,7 +111,8 @@ export async function POST(req: NextRequest) {
       ? BigInt(Math.max(0, Math.round(Number(body.processingFeeKobo))))
       : BigInt(0);
 
-    const holdMinutes = paymentRoute === "PAYSTACK" ? 30 : 6 * 60;
+    const holdMinutes =
+      paymentRoute === "PAYSTACK" ? 30 : CONFIG.HOLD_DURATION_AWAITING_PAYMENT_MINUTES;
     const order = await prisma.$transaction(async (tx) => {
       const lines: { productId: string; name: string; priceKobo: bigint; quantity: number; lineTotal: bigint }[] = [];
       let subtotalKobo = BigInt(0);

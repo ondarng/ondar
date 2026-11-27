@@ -30,9 +30,14 @@ function createPrismaClient() {
     }
   }
 
-  const connectionUrl =
+  const rawUrl =
     process.env.DATABASE_URL ||
     "postgresql://postgres:postgres@127.0.0.1:5432/ondar_build_placeholder";
+
+  // Supabase Pooler uses a certificate chain that requires sslmode=no-verify for Prisma Rust Engine
+  const connectionUrl = rawUrl.includes("sslmode=require")
+    ? rawUrl.replace("sslmode=require", "sslmode=no-verify")
+    : rawUrl;
 
   const pool =
     globalForPrisma.pool ??
@@ -40,11 +45,11 @@ function createPrismaClient() {
       connectionString: connectionUrl,
       ssl: { rejectUnauthorized: false },
       min: 0, // Serverless-safe: avoid stale idle sockets after PgBouncer server drops
-      max: 10,
-      idleTimeoutMillis: 30000,
-      connectionTimeoutMillis: 20000, // 20s allowance for cross-region TLS handshakes
+      max: process.env.NODE_ENV === "production" ? 2 : 3, // Prevent connection pool exhaustion on Supabase
+      idleTimeoutMillis: 10000,
+      connectionTimeoutMillis: 10000, // 10s allowance for cross-region TLS handshakes
       keepAlive: true,
-      keepAliveInitialDelayMillis: 2000,
+      keepAliveInitialDelayMillis: 1000,
     });
 
   pool.on("error", (err) => {

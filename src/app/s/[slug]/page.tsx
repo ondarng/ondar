@@ -26,8 +26,11 @@ interface Props {
 }
 
 const getStoreProfile = cache(async (slug: string) => {
-  return prisma.businessProfile.findUnique({
-    where: { slug },
+  const cleanSlug = (slug || "").toLowerCase().trim();
+  return prisma.businessProfile.findFirst({
+    where: {
+      slug: { equals: cleanSlug, mode: "insensitive" },
+    },
     include: {
       merchant: {
         include: {

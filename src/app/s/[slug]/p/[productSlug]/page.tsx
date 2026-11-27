@@ -26,8 +26,11 @@ interface Props {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug, productSlug } = await params;
 
-  const profile = await prisma.businessProfile.findUnique({
-    where: { slug },
+  const cleanSlug = (slug || "").toLowerCase().trim();
+  const profile = await prisma.businessProfile.findFirst({
+    where: {
+      slug: { equals: cleanSlug, mode: "insensitive" },
+    },
   });
 
   if (!profile) {
@@ -88,8 +91,11 @@ export default async function PublicProductPage({ params, searchParams }: Props)
   const { slug, productSlug } = await params;
   const { previewTemplate, classic } = await searchParams;
 
-  const profile = await prisma.businessProfile.findUnique({
-    where: { slug },
+  const cleanSlug = (slug || "").toLowerCase().trim();
+  const profile = await prisma.businessProfile.findFirst({
+    where: {
+      slug: { equals: cleanSlug, mode: "insensitive" },
+    },
   });
 
   if (!profile) {

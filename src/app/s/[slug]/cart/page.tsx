@@ -17,8 +17,11 @@ export default async function PublicCartPage({ params, searchParams }: Props) {
   const { slug } = await params;
   const { previewTemplate } = await searchParams;
 
-  const profile = await prisma.businessProfile.findUnique({
-    where: { slug },
+  const cleanSlug = (slug || "").toLowerCase().trim();
+  const profile = await prisma.businessProfile.findFirst({
+    where: {
+      slug: { equals: cleanSlug, mode: "insensitive" },
+    },
   });
 
   if (!profile) {

@@ -24,8 +24,11 @@ export default async function PublicCheckoutPage({ params, searchParams }: Props
   const { custom, token, product, buy, qty, variant } = await searchParams;
   const customToken = custom || token;
 
-  const profile = await prisma.businessProfile.findUnique({
-    where: { slug },
+  const cleanSlug = (slug || "").toLowerCase().trim();
+  const profile = await prisma.businessProfile.findFirst({
+    where: {
+      slug: { equals: cleanSlug, mode: "insensitive" },
+    },
   });
 
   if (!profile) {

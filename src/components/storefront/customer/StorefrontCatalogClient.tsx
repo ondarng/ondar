@@ -88,19 +88,22 @@ export function StorefrontCatalogClient({
     return `${(businessName || "st").slice(0, 2)}.`.toLowerCase();
   }, [businessName]);
 
-  // Extract unique categories from products
+  // Extract unique categories truthfully from products (case-insensitive dedupe, no fake fallbacks)
   const categories = useMemo(() => {
-    const set = new Set<string>();
+    const map = new Map<string, string>();
     products.forEach((p) => {
-      if (p.category && p.category.trim()) {
-        set.add(p.category.trim());
+      const trimmed = p.category?.trim();
+      if (trimmed) {
+        const key = trimmed.toLowerCase();
+        if (!map.has(key)) {
+          map.set(key, trimmed);
+        }
       }
     });
-    // Default fallback categories if none set yet
-    if (set.size === 0) {
-      return ["All", "Bags", "Jewellery", "Accessories"];
+    if (map.size === 0) {
+      return ["All"];
     }
-    return ["All", ...Array.from(set)];
+    return ["All", ...Array.from(map.values())];
   }, [products]);
 
   // Filter products by category and search
@@ -243,26 +246,28 @@ export function StorefrontCatalogClient({
             </div>
           )}
 
-          {/* Category Filter Pills */}
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 mb-4">
-            {categories.map((cat) => {
-              const active = selectedCategory.toLowerCase() === cat.toLowerCase();
-              return (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setSelectedCategory(cat)}
-                  className={`px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer flex-shrink-0 ${
-                    active
-                      ? "bg-[#171717] text-white shadow-2xs"
-                      : "bg-[#F4F4F4] text-neutral-700 hover:bg-neutral-200"
-                  }`}
-                >
-                  {cat}
-                </button>
-              );
-            })}
-          </div>
+          {/* Category Filter Pills (only shown when merchant has added categories) */}
+          {categories.length > 1 && (
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 mb-4">
+              {categories.map((cat) => {
+                const active = selectedCategory.toLowerCase() === cat.toLowerCase();
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setSelectedCategory(cat)}
+                    className={`px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer flex-shrink-0 ${
+                      active
+                        ? "bg-[#171717] text-white shadow-2xs"
+                        : "bg-[#F4F4F4] text-neutral-700 hover:bg-neutral-200"
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           {/* Search Result Count or Catalog Section Header */}
           {isSearchActive ? (

@@ -48,7 +48,7 @@ export function LiveAppDemo() {
   const [orderConfirmed, setOrderConfirmed] = useState(false);
 
   const handleCopyAccount = () => {
-    navigator.clipboard.writeText("7031646044");
+    navigator.clipboard.writeText("7041402806");
     setCopiedAccount(true);
     setTimeout(() => setCopiedAccount(false), 2000);
   };
@@ -284,12 +284,12 @@ export function LiveAppDemo() {
               <div className="bg-white rounded-xl p-3 border border-amber-200/60 flex items-center justify-between">
                 <div>
                   <p className="text-[10px] text-neutral-400 uppercase font-bold tracking-wider">
-                    OPay · kriss
+                    Moniepoint · kriss
                   </p>
                   <p className="text-base font-mono font-black text-neutral-900 tracking-wider">
-                    7031646044
+                    7041402806
                   </p>
-                  <p className="text-[11px] text-neutral-500">NNEKA IMMACULATA ASIEGBU</p>
+                  <p className="text-[11px] text-neutral-500">Asiegbu Caleb Chinmeremma</p>
                 </div>
 
                 <button
@@ -452,7 +452,7 @@ export function LiveAppDemo() {
                   </button>
 
                   <a
-                    href="https://wa.me/2347041402806?text=Hello%20Tunde,%20regarding%20your%20order%20#1001"
+                    href="https://wa.me/2347070911530?text=Hello%20Tunde,%20regarding%20your%20order%20#1001"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="h-10 px-3 rounded-xl bg-white hover:bg-neutral-50 text-neutral-800 border border-neutral-200 text-xs font-bold flex items-center justify-center gap-1 transition-colors"

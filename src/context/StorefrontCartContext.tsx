@@ -5,6 +5,7 @@ import React, { createContext, useContext, useEffect, useState } from "react";
 export interface CartItem {
   id: string; // product.id or `${product.id}-${variant.id}`
   productId: string;
+  variantId?: string;
   productName: string;
   productSlug: string;
   imageUrl: string;
@@ -83,8 +84,14 @@ export function CartProvider({
   const addItem = (newItem: Omit<CartItem, "quantity">, qty = 1) => {
     const safeQty = Math.max(1, Number(qty) || 1);
     const safePriceKobo = Math.max(0, Math.round(Number(newItem.priceKobo || 0)));
+    const derivedVariantId =
+      newItem.variantId ||
+      (newItem.id !== newItem.productId && newItem.id.startsWith(`${newItem.productId}-`)
+        ? newItem.id.slice(newItem.productId.length + 1)
+        : undefined);
     const normalizedItem = {
       ...newItem,
+      variantId: derivedVariantId,
       priceKobo: safePriceKobo,
     };
 

@@ -187,6 +187,7 @@ export default async function PublicCheckoutPage({ params, searchParams }: Props
   // Resolve direct buy/product query parameter fallback
   let directCheckoutItem: {
     productId: string;
+    variantId?: string;
     name: string;
     priceKobo: number;
     priceNaira: number;
@@ -226,6 +227,7 @@ export default async function PublicCheckoutPage({ params, searchParams }: Props
 
         directCheckoutItem = {
           productId: dbProduct.id,
+          variantId: matchedVariant?.id,
           name: dbProduct.name,
           priceKobo: effectivePriceKobo,
           priceNaira: Math.round(effectivePriceKobo / 100),

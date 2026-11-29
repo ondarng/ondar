@@ -124,6 +124,15 @@ export async function POST(req: NextRequest) {
 
         // If this order is from an active custom link, stock was ALREADY reserved when link was created!
         if (!customLink) {
+          if (variant && product.trackStock) {
+            if (variant.stockOnHand - variant.stockReserved < selection.quantity) {
+              throw new Error(`${product.name} (${variant.title}) does not have enough stock.`);
+            }
+            await tx.productVariant.update({
+              where: { id: variant.id },
+              data: { stockReserved: { increment: selection.quantity } },
+            });
+          }
           if (product.trackStock && product.stockOnHand - product.stockReserved < selection.quantity) throw new Error(`${product.name} does not have enough stock.`);
           if (product.trackStock) await tx.product.update({ where: { id: product.id }, data: { stockReserved: { increment: selection.quantity } } });
         }

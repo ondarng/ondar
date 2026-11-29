@@ -18,8 +18,11 @@ export default async function PublicOrderPage({ params, searchParams }: Props) {
   const { slug, token } = await params;
   const { reference, trxref } = await searchParams;
 
-  const profile = await prisma.businessProfile.findUnique({
-    where: { slug },
+  const cleanSlug = (slug || "").toLowerCase().trim();
+  const profile = await prisma.businessProfile.findFirst({
+    where: {
+      slug: { equals: cleanSlug, mode: "insensitive" },
+    },
   });
 
   if (!profile) {
@@ -41,7 +44,7 @@ export default async function PublicOrderPage({ params, searchParams }: Props) {
     },
   });
 
-  if (!rawOrder) {
+  if (!rawOrder || rawOrder.merchantId !== profile.merchantId) {
     notFound();
   }
 

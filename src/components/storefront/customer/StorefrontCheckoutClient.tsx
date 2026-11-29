@@ -59,6 +59,7 @@ export interface CustomCheckoutData {
 
 export interface DirectCheckoutItem {
   productId: string;
+  variantId?: string;
   name: string;
   priceKobo: number;
   priceNaira: number;
@@ -148,10 +149,12 @@ function CheckoutContent({
   const [createdOrderNumber, setCreatedOrderNumber] = useState<number | null>(null);
   const [createdOrderDate, setCreatedOrderDate] = useState("");
   const [publicToken, setPublicToken] = useState("");
+  const [senderName, setSenderName] = useState("");
   const [placedOrderSnapshot, setPlacedOrderSnapshot] = useState<{
     items: Array<{
       id: string;
       productId: string;
+      variantId?: string;
       productName: string;
       productSlug: string;
       imageUrl: string;
@@ -171,8 +174,9 @@ function CheckoutContent({
     if (directItem && isLoaded && cartItems.length === 0 && !createdOrderId && !placedOrderSnapshot) {
       addItem(
         {
-          id: directItem.productId,
+          id: directItem.variantId ? `${directItem.productId}-${directItem.variantId}` : directItem.productId,
           productId: directItem.productId,
+          variantId: directItem.variantId,
           productName: directItem.name,
           productSlug: directItem.slug || "product",
           imageUrl: directItem.imageUrl || "/sample-product.png",
@@ -193,6 +197,7 @@ function CheckoutContent({
       return customCheckout.items.map((it, idx) => ({
         id: `${it.productId}-${idx}`,
         productId: it.productId,
+        variantId: undefined as string | undefined,
         productName: it.name,
         productSlug: it.slug || "product",
         imageUrl: it.imageUrl || "/sample-product.png",
@@ -205,6 +210,11 @@ function CheckoutContent({
     if (cartItems.length > 0) {
       return cartItems.map((it) => ({
         ...it,
+        variantId:
+          it.variantId ||
+          (it.id !== it.productId && it.id.startsWith(`${it.productId}-`)
+            ? it.id.slice(it.productId.length + 1)
+            : undefined),
         priceKobo: Math.max(0, Number(it.priceKobo || 0)),
         quantity: Math.max(1, Number(it.quantity || 1)),
       }));
@@ -212,8 +222,9 @@ function CheckoutContent({
     if (directItem) {
       return [
         {
-          id: directItem.productId,
+          id: directItem.variantId ? `${directItem.productId}-${directItem.variantId}` : directItem.productId,
           productId: directItem.productId,
+          variantId: directItem.variantId,
           productName: directItem.name,
           productSlug: directItem.slug || "product",
           imageUrl: directItem.imageUrl || "/sample-product.png",
@@ -309,13 +320,32 @@ function CheckoutContent({
       const res = await fetch(`/api/orders/${createdOrderId}/payment-sent`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ publicToken }),
+        body: JSON.stringify({
+          publicToken,
+          senderName: senderName.trim() || undefined,
+        }),
       });
       const data = await res.json();
       if (res.ok) {
         setIsPaymentSent(true);
         // Lock hold for 48 hours
         setSecondsRemaining(48 * 3600);
+
+        // Open merchant WhatsApp so customer can attach & send transfer proof screenshot directly
+        if (cleanWhatsapp && typeof window !== "undefined") {
+          const proofText = [
+            `Hi ${businessName}, I just transferred ₦${totalFormatted} for Order #OND-${createdOrderNumber || 1048}.`,
+            senderName.trim() ? `Sender Account Name: ${senderName.trim()}` : "",
+            `Attaching my transfer receipt screenshot below 👇`,
+          ]
+            .filter(Boolean)
+            .join("\n");
+          window.open(
+            `https://wa.me/${cleanWhatsapp}?text=${encodeURIComponent(proofText)}`,
+            "_blank",
+            "noopener,noreferrer"
+          );
+        }
       } else {
         setPaymentError(data.error || "Failed to update payment status.");
       }
@@ -559,6 +589,7 @@ function CheckoutContent({
           customCheckoutToken: isCustomDeal ? customCheckout?.token : undefined,
           items: items.map((it) => ({
             productId: it.productId,
+            variantId: it.variantId,
             name: it.productName,
             priceKobo: it.priceKobo,
             quantity: it.quantity,
@@ -738,17 +769,13 @@ function CheckoutContent({
                 <span>Back to details</span>
               </button>
             ) : currentStep === 4 ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setCurrentStep(3);
-                  window.scrollTo({ top: 0, behavior: "smooth" });
-                }}
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-neutral-600 hover:text-neutral-900 py-1 cursor-pointer transition-colors"
+              <Link
+                href={publicToken ? `/s/${storeSlug}/order/${publicToken}` : `/s/${storeSlug}`}
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-neutral-600 hover:text-neutral-900 py-1 transition-colors"
               >
                 <ArrowLeft className="w-4 h-4" />
-                <span>Back to order review</span>
-              </button>
+                <span>{publicToken ? "View order tracking" : "Back to shop"}</span>
+              </Link>
             ) : null}
           </div>
           {/* ============================================================== */}
@@ -960,6 +987,29 @@ function CheckoutContent({
                           )}
                         </button>
                       </div>
+
+                      {/* Optional Sender Name for fast WhatsApp verification */}
+                      {!isPaymentSent && (
+                        <div className="pt-2 border-t border-neutral-100 space-y-1.5">
+                          <label
+                            htmlFor="sender-name-input"
+                            className="text-xs font-bold text-neutral-700 block"
+                          >
+                            Name on your transfer account <span className="font-normal text-neutral-400">(optional)</span>
+                          </label>
+                          <input
+                            id="sender-name-input"
+                            type="text"
+                            value={senderName}
+                            onChange={(e) => setSenderName(e.target.value)}
+                            placeholder="e.g. Tolu Adeyemi — helps confirm faster"
+                            className="w-full border border-neutral-200 rounded-xl px-3.5 py-2.5 text-xs text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:border-[#00A859] bg-neutral-50/50 focus:bg-white transition-colors"
+                          />
+                          <p className="text-[11px] text-neutral-400">
+                            Tapping &ldquo;I have sent the payment&rdquo; locks your hold for 48h and opens WhatsApp to send your receipt screenshot.
+                          </p>
+                        </div>
+                      )}
                     </div>
                   ) : (
                     <div className="p-3 text-center text-xs text-neutral-500">

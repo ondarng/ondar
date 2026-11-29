@@ -8,7 +8,9 @@ export async function POST(
   try {
     const { id } = await context.params;
     const body = await req.json().catch(() => ({}));
-    const { publicToken } = body;
+    const { publicToken, senderName } = body;
+    const cleanSenderName =
+      typeof senderName === "string" && senderName.trim() ? senderName.trim().slice(0, 80) : "";
 
     if (!id) {
       return NextResponse.json({ error: "Order ID required" }, { status: 400 });
@@ -70,7 +72,9 @@ export async function POST(
           fromStatus: "AWAITING_PAYMENT",
           toStatus: "PAYMENT_SENT",
           actor: "customer",
-          note: "Customer tapped 'I have sent the payment' via bank transfer.",
+          note: cleanSenderName
+            ? `Customer tapped 'I have sent the payment' via bank transfer. Sender name: ${cleanSenderName}.`
+            : "Customer tapped 'I have sent the payment' via bank transfer.",
         },
       }),
     ]);

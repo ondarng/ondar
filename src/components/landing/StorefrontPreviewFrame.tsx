@@ -124,10 +124,9 @@ export function StorefrontPreviewFrame({
     >
       {/* Scaled real 390px mobile storefront screen */}
       <div
-        className="origin-top-left pointer-events-none"
+        className="origin-top-left pointer-events-none scale-[0.76] sm:scale-[0.86]"
         style={{
           width: "390px",
-          transform: "scale(0.86)",
         }}
       >
         {templateId === "fashion" && (

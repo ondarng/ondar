@@ -28,7 +28,7 @@ import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 import { XIcon } from "@/components/icons/XIcon";
 import { InstagramIcon, TikTokIcon } from "@/components/storefront/StorefrontSocialLinks";
 
-const ONDAR_SUPPORT_WHATSAPP = "2347041402806";
+const ONDAR_SUPPORT_WHATSAPP = "2347070911530";
 const WHATSAPP_SUPPORT_URL = `https://wa.me/${ONDAR_SUPPORT_WHATSAPP}?text=${encodeURIComponent(
   "Hello Ondar team, I sell on social media and I want to set up my shop."
 )}`;
@@ -234,17 +234,17 @@ export default function LandingPage() {
                 Turn your Instagram, WhatsApp, and TikTok chats into a proper online shop. Share one link, lock stock automatically, and get paid directly — without the back-and-forth.
               </p>
 
-              <div className="pt-1 flex flex-wrap items-center gap-3">
+              <div className="pt-1 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
                 <Link
                   href="/register"
-                  className="px-6 py-3.5 rounded-xl bg-[#008751] hover:bg-[#006B3A] text-white font-bold text-sm inline-flex items-center gap-2 transition-all shadow-sm active:scale-[0.98]"
+                  className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-[#008751] hover:bg-[#006B3A] text-white font-bold text-sm inline-flex items-center justify-center gap-2 transition-all shadow-sm active:scale-[0.98]"
                 >
                   <span>Create your store</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
                 <a
                   href="#templates"
-                  className="px-5 py-3.5 rounded-xl bg-white hover:bg-neutral-50 border border-neutral-200 text-neutral-800 font-bold text-sm inline-flex items-center gap-2 transition-all"
+                  className="w-full sm:w-auto px-5 py-3.5 rounded-xl bg-white hover:bg-neutral-50 border border-neutral-200 text-neutral-800 font-bold text-sm inline-flex items-center justify-center gap-2 transition-all"
                 >
                   <span>See storefront styles</span>
                 </a>
@@ -345,14 +345,14 @@ export default function LandingPage() {
         {/* 3. DARK VALUE STRIP */}
         {/* =================================================================== */}
         <section className="bg-[#141715] text-white border-y border-neutral-800">
-          <div className="max-w-[1200px] mx-auto px-5 sm:px-8 py-7 grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="space-y-1">
+          <div className="max-w-[1200px] mx-auto px-5 sm:px-8 py-7 grid grid-cols-1 md:grid-cols-3 gap-5 md:gap-6">
+            <div className="space-y-1 pb-5 border-b border-neutral-800 md:pb-0 md:border-b-0">
               <p className="text-sm font-bold text-white">One link. Every social channel.</p>
               <p className="text-xs text-neutral-400">
                 Shareable across Instagram bio, WhatsApp status, TikTok &amp; X.
               </p>
             </div>
-            <div className="space-y-1 md:border-l md:border-neutral-800 md:pl-6">
+            <div className="space-y-1 pb-5 border-b border-neutral-800 md:pb-0 md:border-b-0 md:border-l md:border-neutral-800 md:pl-6">
               <p className="text-sm font-bold text-white">Your stock stays in sync.</p>
               <p className="text-xs text-neutral-400">
                 Automatically reserved for 2 hours at checkout. No double-selling.
@@ -771,7 +771,7 @@ export default function LandingPage() {
                 href={WHATSAPP_SUPPORT_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#171717] hover:bg-neutral-800 text-white text-xs font-bold transition-colors"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-3 sm:py-2.5 rounded-xl bg-[#171717] hover:bg-neutral-800 text-white text-xs font-bold transition-colors"
               >
                 <WhatsAppIcon className="w-4 h-4 text-[#25D366]" />
                 <span>Chat with us on WhatsApp</span>
@@ -822,15 +822,15 @@ export default function LandingPage() {
               <p className="text-xs sm:text-sm text-emerald-50/90 max-w-lg">
                 Turn messy Instagram and WhatsApp chats into calm, trackable sales with 2-hour stock holds and direct bank payouts.
               </p>
-              <div className="pt-1 flex flex-wrap items-center gap-4">
+              <div className="pt-1 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 sm:gap-4">
                 <Link
                   href="/register"
-                  className="px-6 py-3.5 rounded-xl bg-[#FFBF00] hover:bg-[#F2B500] text-neutral-950 font-black text-sm inline-flex items-center gap-2 shadow-md transition-all active:scale-[0.98]"
+                  className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-[#FFBF00] hover:bg-[#F2B500] text-neutral-950 font-black text-sm inline-flex items-center justify-center gap-2 shadow-md transition-all active:scale-[0.98]"
                 >
                   <span>Create your free store</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
-                <span className="text-xs text-emerald-100 font-medium">
+                <span className="text-xs text-emerald-100 font-medium text-center sm:text-left">
                   Free to start. No card required.
                 </span>
               </div>

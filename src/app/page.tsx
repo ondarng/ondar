@@ -14,14 +14,14 @@ import {
   Link2,
   MapPin,
   MessageCircle,
-  Package,
   Receipt,
   ShieldCheck,
-  Sparkles,
+  ShoppingBag,
   Store,
-  TrendingUp,
   Users,
+  Zap,
 } from "lucide-react";
+import { OndarLogo } from "@/components/OndarLogo";
 
 const ONDAR_SUPPORT_WHATSAPP = "2347041402806";
 const WHATSAPP_SUPPORT_URL = `https://wa.me/${ONDAR_SUPPORT_WHATSAPP}?text=${encodeURIComponent(
@@ -88,12 +88,13 @@ export default function LandingPage() {
       subtitle: "Editorial portrait grid & category stories",
       storeName: "AMARA STUDIO",
       slug: "amarastudio.ondar.ng",
-      theme: "light",
+      theme: "fashion",
       accent: "bg-neutral-900 text-white",
-      itemTitle: "Silk Resort Set",
-      itemPrice: "₦48,000",
+      itemTitle: "Oversized Cotton Tee",
+      itemPrice: "₦18,500",
       badge: "Only 2 left",
       cta: "Shop look",
+      image: "/demo/shirt.jpg",
     },
     {
       id: "electronics" as const,
@@ -107,6 +108,7 @@ export default function LandingPage() {
       itemPrice: "₦145,000",
       badge: "In stock · 6 left",
       cta: "View specs",
+      image: null,
     },
     {
       id: "food" as const,
@@ -120,12 +122,41 @@ export default function LandingPage() {
       itemPrice: "₦8,500",
       badge: "Fresh daily",
       cta: "Order now",
+      image: null,
+    },
+    {
+      id: "luxe" as const,
+      label: "Luxe Fashion",
+      subtitle: "Boutique lookbook & concierge WhatsApp styling",
+      storeName: "MAISON KENDRA",
+      slug: "maisonkendra.ondar.ng",
+      theme: "luxe",
+      accent: "bg-[#141414] text-white",
+      itemTitle: "Structured Leather Tote",
+      itemPrice: "₦80,500",
+      badge: "Limited piece",
+      cta: "Acquire",
+      image: "/demo/tote.jpg",
+    },
+    {
+      id: "universal" as const,
+      label: "Universal",
+      subtitle: "Clean high-legibility layout for any product catalog",
+      storeName: "DAILY FINDS",
+      slug: "dailyfinds.ondar.ng",
+      theme: "universal",
+      accent: "bg-[#00A859] text-white",
+      itemTitle: "Everyday Essentials Pack",
+      itemPrice: "₦14,500",
+      badge: "In stock",
+      cta: "Buy Now",
+      image: "/demo/shirt.jpg",
     },
   ];
 
   const filteredTemplates =
-    activeTemplateFilter === "all" || activeTemplateFilter === "luxe" || activeTemplateFilter === "universal"
-      ? templateCards
+    activeTemplateFilter === "all"
+      ? templateCards.slice(0, 3)
       : templateCards.filter((t) => t.id === activeTemplateFilter);
 
   return (
@@ -135,13 +166,8 @@ export default function LandingPage() {
       {/* =================================================================== */}
       <header className="sticky top-0 z-50 bg-[#FDFDFD]/95 backdrop-blur-md border-b border-neutral-100">
         <div className="max-w-[1200px] mx-auto px-5 sm:px-8 h-16 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2 select-none group">
-            <span className="w-7 h-7 rounded-lg bg-[#00A859] text-white font-black text-sm flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
-              O
-            </span>
-            <span className="text-xl font-black tracking-tight text-neutral-950">
-              ondar<span className="text-[#00A859]">.</span>
-            </span>
+          <Link href="/" className="flex items-center select-none hover:opacity-90 transition-opacity">
+            <OndarLogo />
           </Link>
 
           <nav className="hidden md:flex items-center gap-7 text-xs font-semibold text-neutral-600">
@@ -247,80 +273,97 @@ export default function LandingPage() {
                   <div className="w-full max-w-[290px] bg-white rounded-[26px] border border-neutral-200/90 shadow-xl p-4 space-y-3.5">
                     <div className="flex items-center justify-between border-b border-neutral-100 pb-2.5">
                       <div>
-                        <p className="text-xs font-black tracking-tight text-neutral-950">
+                        <p className="text-xs font-serif font-black tracking-tight text-neutral-950">
                           AMARA STUDIO
                         </p>
-                        <p className="text-[10px] text-neutral-400">amarastudio.ondar.ng</p>
+                        <p className="text-[10px] text-neutral-400">Lagos &bull; amarastudio.ondar.ng</p>
                       </div>
-                      <span className="px-2 py-0.5 rounded-full bg-[#E8F8EF] text-[#008751] text-[10px] font-bold">
-                        Open
+                      <span className="w-7 h-7 rounded-full bg-[#E8F8EF] text-[#00A859] flex items-center justify-center relative">
+                        <ShoppingBag className="w-3.5 h-3.5" />
+                        <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-[#00A859] text-white text-[8px] font-bold flex items-center justify-center">
+                          2
+                        </span>
                       </span>
                     </div>
 
                     <div className="flex items-center gap-1.5">
-                      <span className="px-2.5 py-1 rounded-full bg-neutral-900 text-white text-[10px] font-bold">
-                        Featured
+                      <span className="px-2.5 py-1 rounded-full bg-[#171717] text-white text-[10px] font-bold">
+                        All
                       </span>
-                      <span className="px-2.5 py-1 rounded-full bg-neutral-100 text-neutral-600 text-[10px] font-semibold">
-                        Dresses
+                      <span className="px-2.5 py-1 rounded-full bg-[#F4F4F4] text-neutral-700 text-[10px] font-semibold">
+                        Tops
                       </span>
-                      <span className="px-2.5 py-1 rounded-full bg-neutral-100 text-neutral-600 text-[10px] font-semibold">
+                      <span className="px-2.5 py-1 rounded-full bg-[#F4F4F4] text-neutral-700 text-[10px] font-semibold">
                         Bags
                       </span>
                     </div>
 
                     <div className="grid grid-cols-2 gap-2.5">
-                      <div className="rounded-xl border border-neutral-100 bg-neutral-50/70 p-2 space-y-1.5">
-                        <div className="aspect-[4/3] rounded-lg bg-gradient-to-br from-[#F3E8DF] to-[#E5D3C5] flex items-center justify-center text-[10px] font-bold text-[#7C5A43]">
-                          Silk Set
+                      <div className="rounded-xl border border-neutral-100 bg-white p-1.5 space-y-1.5">
+                        <div className="aspect-[3/4] rounded-lg bg-[#E5E7EB] overflow-hidden relative">
+                          <img
+                            src="/demo/shirt.jpg"
+                            alt="Oversized Cotton Tee"
+                            className="w-full h-full object-cover"
+                          />
+                          <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-white/95 text-[8px] font-bold text-neutral-900">
+                            Only 2 left
+                          </span>
                         </div>
                         <p className="text-[11px] font-bold text-neutral-900 truncate">
-                          Ivory Silk Set
+                          Oversized Tee
                         </p>
-                        <p className="text-[11px] font-black text-neutral-950">₦48,000</p>
+                        <p className="text-[11px] font-black text-neutral-950">₦18,500</p>
                       </div>
-                      <div className="rounded-xl border border-neutral-100 bg-neutral-50/70 p-2 space-y-1.5">
-                        <div className="aspect-[4/3] rounded-lg bg-gradient-to-br from-[#E7D8CB] to-[#D2B8A3] flex items-center justify-center text-[10px] font-bold text-[#61422B]">
-                          Leather Tote
+                      <div className="rounded-xl border border-neutral-100 bg-white p-1.5 space-y-1.5">
+                        <div className="aspect-[3/4] rounded-lg bg-[#E5E7EB] overflow-hidden relative">
+                          <img
+                            src="/demo/tote.jpg"
+                            alt="Structured Leather Tote"
+                            className="w-full h-full object-cover"
+                          />
                         </div>
                         <p className="text-[11px] font-bold text-neutral-900 truncate">
-                          Mini Tote Bag
+                          Leather Tote
                         </p>
                         <p className="text-[11px] font-black text-neutral-950">₦80,500</p>
                       </div>
                     </div>
 
-                    <div className="w-full py-2.5 rounded-xl bg-neutral-900 text-white text-[11px] font-bold text-center">
-                      Shop all products →
+                    <div className="w-full py-2.5 rounded-xl bg-[#00A859] text-white text-[11px] font-bold text-center">
+                      Buy Now &bull; ₦99,000
                     </div>
                   </div>
                 </div>
 
-                {/* Overlapping Floating Checkout Card */}
-                <div className="sm:absolute sm:left-5 sm:bottom-12 mt-4 sm:mt-0 w-full sm:w-[255px] bg-white rounded-2xl border border-neutral-200 shadow-2xl p-4 space-y-2.5 z-10">
+                {/* Overlapping Floating Checkout Card (Authentic Step 4 Ready to Pay UI) */}
+                <div className="sm:absolute sm:left-5 sm:bottom-12 mt-4 sm:mt-0 w-full sm:w-[262px] bg-white rounded-2xl border border-neutral-200 shadow-2xl p-4 space-y-2.5 z-10">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold text-neutral-400">#OND-1048</span>
-                    <span className="px-2 py-0.5 rounded-full bg-[#E8F8EF] text-[#00A859] text-[10px] font-bold">
-                      Live
+                    <span className="px-2 py-0.5 rounded-md bg-[#FEF3C7] text-[#92400E] text-[9px] font-bold">
+                      Awaiting payment
                     </span>
+                    <span className="text-[10px] font-bold text-neutral-400">#OND-1048</span>
                   </div>
                   <div>
                     <p className="text-[10px] text-neutral-500">Locked amount to pay</p>
                     <p className="text-2xl font-black tracking-tight text-neutral-950">
-                      ₦128,500
+                      ₦101,000
+                    </p>
+                    <p className="text-[9px] font-semibold text-[#00A859]">
+                      Products: ₦99,000 &bull; Delivery: ₦2,000
                     </p>
                   </div>
-                  <div className="flex items-center justify-between text-[10px] bg-amber-50 border border-amber-200/80 text-amber-900 px-2.5 py-1.5 rounded-lg font-bold">
+                  <div className="flex items-center justify-between text-[10px] bg-[#FEF3C7]/60 border border-[#FDE68A] text-[#92400E] px-2.5 py-1.5 rounded-lg font-bold">
                     <span className="flex items-center gap-1">
                       <Clock className="w-3 h-3" />
-                      2h hold active
+                      Stock reserved
                     </span>
                     <span>1h 58m left</span>
                   </div>
                   <div className="pt-1 border-t border-neutral-100 flex items-center justify-between">
                     <div>
                       <p className="text-[10px] text-neutral-400">Direct Bank Transfer</p>
-                      <p className="text-xs font-bold text-neutral-900">0123456789 · GTBank</p>
+                      <p className="text-xs font-bold text-neutral-900">0123456789 &bull; GTBank</p>
                     </div>
                     <button
                       type="button"
@@ -601,34 +644,52 @@ export default function LandingPage() {
             </div>
           </div>
 
-          {/* 3-Column Preview Cards */}
+          {/* 3-Column Preview Cards (Modeled on live Storefront Templates) */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {filteredTemplates.map((tpl) => (
               <div key={tpl.id} className="space-y-3">
                 <div
-                  className={`rounded-2xl border p-4 h-[230px] flex flex-col justify-between transition-all ${
+                  className={`rounded-2xl border p-4 h-[250px] flex flex-col justify-between transition-all overflow-hidden ${
                     tpl.theme === "dark"
                       ? "bg-[#0F172A] border-slate-800 text-white"
                       : tpl.theme === "warm"
                       ? "bg-[#FFF8F4] border-orange-200/80 text-neutral-900"
+                      : tpl.theme === "luxe"
+                      ? "bg-[#FAF9F5] border-stone-200 text-[#141414]"
                       : "bg-white border-neutral-200 text-neutral-900"
                   }`}
                 >
+                  {/* Mini Storefront Header */}
                   <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-xs font-black tracking-tight">{tpl.storeName}</p>
-                      <p
-                        className={`text-[10px] ${
-                          tpl.theme === "dark" ? "text-slate-400" : "text-neutral-500"
-                        }`}
-                      >
-                        {tpl.slug}
-                      </p>
+                    <div className="flex items-center gap-2">
+                      {tpl.theme === "dark" && (
+                        <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-[#00A859] to-[#38BDF8] flex items-center justify-center text-white">
+                          <Zap className="w-3.5 h-3.5 fill-white stroke-none" />
+                        </div>
+                      )}
+                      <div>
+                        <p
+                          className={`text-xs font-black tracking-tight ${
+                            tpl.theme === "fashion" || tpl.theme === "luxe" ? "font-serif" : ""
+                          }`}
+                        >
+                          {tpl.storeName}
+                        </p>
+                        <p
+                          className={`text-[10px] ${
+                            tpl.theme === "dark" ? "text-slate-400" : "text-neutral-500"
+                          }`}
+                        >
+                          {tpl.slug}
+                        </p>
+                      </div>
                     </div>
                     <span
                       className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
                         tpl.theme === "dark"
                           ? "bg-slate-800 text-sky-400"
+                          : tpl.theme === "warm"
+                          ? "bg-orange-100 text-[#BA3C1D]"
                           : "bg-neutral-100 text-neutral-700"
                       }`}
                     >
@@ -636,21 +697,45 @@ export default function LandingPage() {
                     </span>
                   </div>
 
-                  <div
-                    className={`rounded-xl p-3 flex items-center justify-between gap-3 ${
-                      tpl.theme === "dark"
-                        ? "bg-slate-900 border border-slate-800"
-                        : "bg-neutral-50 border border-neutral-200/70"
-                    }`}
-                  >
-                    <div>
-                      <p className="text-xs font-bold">{tpl.itemTitle}</p>
-                      <p className="text-sm font-black mt-0.5">{tpl.itemPrice}</p>
+                  {/* Mini Product Preview */}
+                  {tpl.image ? (
+                    <div className="flex items-center gap-3 rounded-xl p-2 bg-neutral-50 border border-neutral-200/70">
+                      <img
+                        src={tpl.image}
+                        alt={tpl.itemTitle}
+                        className="w-16 h-20 rounded-lg object-cover flex-shrink-0 border border-neutral-200/60"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <p
+                          className={`text-xs font-bold truncate ${
+                            tpl.theme === "fashion" || tpl.theme === "luxe" ? "font-serif" : ""
+                          }`}
+                        >
+                          {tpl.itemTitle}
+                        </p>
+                        <p className="text-sm font-black mt-0.5">{tpl.itemPrice}</p>
+                        <span className={`inline-block mt-2 px-2.5 py-1 rounded-md text-[10px] font-bold ${tpl.accent}`}>
+                          {tpl.cta}
+                        </span>
+                      </div>
                     </div>
-                    <span className={`px-3 py-1.5 rounded-lg text-[10px] font-bold ${tpl.accent}`}>
-                      {tpl.cta}
-                    </span>
-                  </div>
+                  ) : (
+                    <div
+                      className={`rounded-xl p-3 flex items-center justify-between gap-3 ${
+                        tpl.theme === "dark"
+                          ? "bg-slate-900 border border-slate-800"
+                          : "bg-white border border-orange-200/70"
+                      }`}
+                    >
+                      <div>
+                        <p className="text-xs font-bold">{tpl.itemTitle}</p>
+                        <p className="text-sm font-black mt-0.5">{tpl.itemPrice}</p>
+                      </div>
+                      <span className={`px-3 py-1.5 rounded-lg text-[10px] font-bold ${tpl.accent}`}>
+                        {tpl.cta}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 <div>
@@ -717,9 +802,12 @@ export default function LandingPage() {
             <div className="lg:col-span-7">
               <div className="bg-white text-neutral-900 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-5">
                 <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
-                  <div>
-                    <p className="text-xs font-black text-neutral-950">Sales &amp; Analytics Overview</p>
-                    <p className="text-[11px] text-neutral-400">Storefront + Walk-in unified ledger</p>
+                  <div className="flex items-center gap-3">
+                    <OndarLogo className="h-5" />
+                    <div className="border-l border-neutral-200 pl-3">
+                      <p className="text-xs font-black text-neutral-950">Sales &amp; Analytics</p>
+                      <p className="text-[11px] text-neutral-400">Conversion: 3.8% &bull; Unified ledger</p>
+                    </div>
                   </div>
                   <span className="px-2.5 py-1 rounded-lg bg-neutral-100 text-neutral-600 text-[10px] font-bold">
                     Last 30 days
@@ -978,14 +1066,7 @@ export default function LandingPage() {
         <div className="max-w-[1200px] mx-auto px-5 sm:px-8 space-y-10">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
             <div className="col-span-2 md:col-span-1 space-y-2.5">
-              <div className="flex items-center gap-2">
-                <span className="w-6 h-6 rounded-md bg-[#00A859] text-white font-black text-xs flex items-center justify-center">
-                  O
-                </span>
-                <span className="text-lg font-black tracking-tight text-neutral-950">
-                  ondar<span className="text-[#00A859]">.</span>
-                </span>
-              </div>
+              <OndarLogo />
               <p className="text-xs text-neutral-500 leading-relaxed max-w-[220px]">
                 Commerce operating system built for African social merchants.
               </p>

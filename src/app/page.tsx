@@ -24,6 +24,7 @@ import {
 import { OndarLogo } from "@/components/OndarLogo";
 import { StorefrontPreviewFrame } from "@/components/landing/StorefrontPreviewFrame";
 import { LiveAppDemo } from "@/components/landing/LiveAppDemo";
+import { AnalyticsPreviewFrame } from "@/components/landing/AnalyticsPreviewFrame";
 
 const ONDAR_SUPPORT_WHATSAPP = "2347041402806";
 const WHATSAPP_SUPPORT_URL = `https://wa.me/${ONDAR_SUPPORT_WHATSAPP}?text=${encodeURIComponent(
@@ -667,80 +668,9 @@ export default function LandingPage() {
               </ul>
             </div>
 
-            {/* Right Dashboard Mockup */}
+            {/* Right — Live Original Analytics Screen */}
             <div className="lg:col-span-7">
-              <div className="bg-white text-neutral-900 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-5">
-                <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
-                  <div className="flex items-center gap-3">
-                    <OndarLogo className="h-5" />
-                    <div className="border-l border-neutral-200 pl-3">
-                      <p className="text-xs font-black text-neutral-950">Sales &amp; Analytics</p>
-                      <p className="text-[11px] text-neutral-400">Conversion: 3.8% &bull; Unified ledger</p>
-                    </div>
-                  </div>
-                  <span className="px-2.5 py-1 rounded-lg bg-neutral-100 text-neutral-600 text-[10px] font-bold">
-                    Last 30 days
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-3 gap-3">
-                  <div className="rounded-2xl border border-neutral-200/80 p-3">
-                    <p className="text-[10px] text-neutral-500 font-semibold">Revenue</p>
-                    <p className="text-base sm:text-xl font-black text-neutral-950 mt-0.5">₦684,500</p>
-                  </div>
-                  <div className="rounded-2xl border border-[#A7F3D0] bg-[#F4FBF7] p-3">
-                    <p className="text-[10px] text-[#065F46] font-semibold">Net profit</p>
-                    <p className="text-base sm:text-xl font-black text-[#008751] mt-0.5">₦183,200</p>
-                  </div>
-                  <div className="rounded-2xl border border-neutral-200/80 p-3">
-                    <p className="text-[10px] text-neutral-500 font-semibold">Store visits</p>
-                    <p className="text-base sm:text-xl font-black text-neutral-950 mt-0.5">4,810</p>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {/* Revenue Bars */}
-                  <div className="rounded-2xl border border-neutral-200/80 p-4 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-neutral-800">Weekly Revenue</span>
-                      <span className="text-[10px] font-bold text-[#008751]">+24%</span>
-                    </div>
-                    <div className="h-24 flex items-end justify-between gap-2 pt-2">
-                      {[38, 52, 46, 70, 62, 85, 100].map((h, i) => (
-                        <div
-                          key={i}
-                          className="flex-1 rounded-t-md bg-[#00A859]"
-                          style={{ height: `${h}%`, opacity: i === 6 ? 1 : 0.4 + i * 0.08 }}
-                        />
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Channel Attribution */}
-                  <div className="rounded-2xl border border-neutral-200/80 p-4 space-y-2.5">
-                    <span className="text-xs font-bold text-neutral-800 block">Traffic Sources</span>
-                    {[
-                      { name: "Instagram", pct: "48%", w: "48%" },
-                      { name: "WhatsApp", pct: "29%", w: "29%" },
-                      { name: "TikTok", pct: "16%", w: "16%" },
-                      { name: "Direct / X", pct: "7%", w: "7%" },
-                    ].map((ch) => (
-                      <div key={ch.name} className="space-y-1">
-                        <div className="flex items-center justify-between text-[11px] font-semibold text-neutral-600">
-                          <span>{ch.name}</span>
-                          <span className="font-bold text-neutral-900">{ch.pct}</span>
-                        </div>
-                        <div className="h-1.5 w-full rounded-full bg-neutral-100 overflow-hidden">
-                          <div
-                            className="h-full rounded-full bg-[#00A859]"
-                            style={{ width: ch.w }}
-                          />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
+              <AnalyticsPreviewFrame />
             </div>
           </div>
         </section>

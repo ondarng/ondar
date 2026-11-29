@@ -142,9 +142,33 @@ function CheckoutContent({
 
   const isCustomDeal = Boolean(customCheckout?.status === "ACTIVE" && customCheckout.items.length > 0);
 
-  // If a direct product buy was requested and cart is empty, seed it into the cart
+  // Order submission & payment states (declared early so cart seeding respects placed orders)
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [createdOrderId, setCreatedOrderId] = useState<string | null>(null);
+  const [createdOrderNumber, setCreatedOrderNumber] = useState<number | null>(null);
+  const [createdOrderDate, setCreatedOrderDate] = useState("");
+  const [publicToken, setPublicToken] = useState("");
+  const [placedOrderSnapshot, setPlacedOrderSnapshot] = useState<{
+    items: Array<{
+      id: string;
+      productId: string;
+      productName: string;
+      productSlug: string;
+      imageUrl: string;
+      priceKobo: number;
+      variantTitle?: string;
+      quantity: number;
+      availableStock: number;
+    }>;
+    subtotalKobo: number;
+    deliveryFeeKobo: number;
+    processingFeeKobo: number;
+    totalKobo: number;
+  } | null>(null);
+
+  // If a direct product buy was requested and cart is empty (and no order placed yet), seed it into the cart
   useEffect(() => {
-    if (directItem && isLoaded && cartItems.length === 0) {
+    if (directItem && isLoaded && cartItems.length === 0 && !createdOrderId && !placedOrderSnapshot) {
       addItem(
         {
           id: directItem.productId,
@@ -159,9 +183,12 @@ function CheckoutContent({
         directItem.quantity
       );
     }
-  }, [directItem, isLoaded, cartItems.length, addItem]);
+  }, [directItem, isLoaded, cartItems.length, createdOrderId, placedOrderSnapshot, addItem]);
 
   const items = useMemo(() => {
+    if (placedOrderSnapshot) {
+      return placedOrderSnapshot.items;
+    }
     if (isCustomDeal && customCheckout?.items) {
       return customCheckout.items.map((it, idx) => ({
         id: `${it.productId}-${idx}`,
@@ -198,7 +225,7 @@ function CheckoutContent({
       ];
     }
     return [];
-  }, [isCustomDeal, customCheckout, cartItems, directItem]);
+  }, [placedOrderSnapshot, isCustomDeal, customCheckout, cartItems, directItem]);
 
   const isBagEmpty = isLoaded && !isCustomDeal && items.length === 0;
 
@@ -228,12 +255,7 @@ function CheckoutContent({
   const [selectedArea, setSelectedArea] = useState<string | null>(null);
   const [isAreaModalOpen, setIsAreaModalOpen] = useState(false);
 
-  // Order submission & payment states
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [createdOrderId, setCreatedOrderId] = useState<string | null>(null);
-  const [createdOrderNumber, setCreatedOrderNumber] = useState<number | null>(null);
-  const [createdOrderDate, setCreatedOrderDate] = useState("");
-  const [publicToken, setPublicToken] = useState("");
+  // Payment initialization & feedback states
   const [isInitializingPayment, setIsInitializingPayment] = useState(false);
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [copiedToast, setCopiedToast] = useState(false);
@@ -402,26 +424,31 @@ function CheckoutContent({
 
   // Delivery Pricing
   const deliveryFeeKobo = useMemo(() => {
+    if (placedOrderSnapshot) return placedOrderSnapshot.deliveryFeeKobo;
     if (deliveryType === "pickup") return 0;
     if (!selectedArea || !currentSelectedAreaObj) return 0;
     return currentSelectedAreaObj.isFree ? 0 : currentSelectedAreaObj.feeKobo;
-  }, [deliveryType, selectedArea, currentSelectedAreaObj]);
+  }, [placedOrderSnapshot, deliveryType, selectedArea, currentSelectedAreaObj]);
 
   const subtotalKobo = useMemo(() => {
+    if (placedOrderSnapshot) return placedOrderSnapshot.subtotalKobo;
     return items.reduce((acc, it) => acc + Math.max(0, Number(it.priceKobo || 0)) * (Number(it.quantity) || 1), 0);
-  }, [items]);
+  }, [placedOrderSnapshot, items]);
   const subtotalNaira = (subtotalKobo / 100).toLocaleString("en-NG");
 
   // Paystack processing fee gross-up if customer pays (PAY-04 / 4.5)
   // Only applies when paying with Paystack and vendor chose "CUSTOMER"
   const processingFeeKobo = useMemo(() => {
+    if (placedOrderSnapshot) return placedOrderSnapshot.processingFeeKobo;
     if (activePaymentMethod !== "paystack" || feeBearer !== "CUSTOMER") {
       return 0;
     }
     return Number(computePaystackProcessingFeeKobo(subtotalKobo + deliveryFeeKobo));
-  }, [activePaymentMethod, feeBearer, subtotalKobo, deliveryFeeKobo]);
+  }, [placedOrderSnapshot, activePaymentMethod, feeBearer, subtotalKobo, deliveryFeeKobo]);
 
-  const totalKobo = subtotalKobo + deliveryFeeKobo + processingFeeKobo;
+  const totalKobo = placedOrderSnapshot
+    ? placedOrderSnapshot.totalKobo
+    : subtotalKobo + deliveryFeeKobo + processingFeeKobo;
   const processingFeeFormatted = (processingFeeKobo / 100).toLocaleString("en-NG");
   const deliveryFeeFormatted = (deliveryFeeKobo / 100).toLocaleString("en-NG");
   const totalFormatted = (totalKobo / 100).toLocaleString("en-NG");
@@ -541,6 +568,18 @@ function CheckoutContent({
 
       if (res.ok) {
         const data = await res.json();
+        const serverSubtotalKobo = data.subtotalKobo !== undefined ? Number(data.subtotalKobo) : subtotalKobo;
+        const serverDeliveryFeeKobo = data.deliveryFeeKobo !== undefined ? Number(data.deliveryFeeKobo) : deliveryFeeKobo;
+        const serverProcessingFeeKobo = data.processingFeeKobo !== undefined ? Number(data.processingFeeKobo) : processingFeeKobo;
+        const serverTotalKobo = data.totalKobo !== undefined ? Number(data.totalKobo) : totalKobo;
+
+        setPlacedOrderSnapshot({
+          items: items.map((it) => ({ ...it })),
+          subtotalKobo: serverSubtotalKobo,
+          deliveryFeeKobo: serverDeliveryFeeKobo,
+          processingFeeKobo: serverProcessingFeeKobo,
+          totalKobo: serverTotalKobo,
+        });
         setCreatedOrderId(data.orderId || null);
         setCreatedOrderNumber(data.orderNumber || 1048);
         setPublicToken(data.publicToken || "");
@@ -770,7 +809,8 @@ function CheckoutContent({
                   </button>
                 </div>
                 <p className="text-xs text-[#00A859] font-medium pt-1">
-                  Includes delivery and processing fee
+                  Products: ₦{subtotalNaira} · {deliveryType === "pickup" ? "Pickup: Free" : `Delivery: ${deliveryFeeKobo === 0 ? "Free" : `₦${deliveryFeeFormatted}`}`}
+                  {processingFeeKobo > 0 ? ` · Fee: ₦${processingFeeFormatted}` : ""}
                 </p>
               </div>
 

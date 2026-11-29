@@ -191,6 +191,10 @@ export async function POST(req: NextRequest) {
       orderId: order.id,
       publicToken: order.publicToken,
       holdExpiresAt: order.holdExpiresAt,
+      subtotalKobo: order.subtotalKobo?.toString(),
+      deliveryFeeKobo: order.deliveryFeeKobo?.toString(),
+      processingFeeKobo: order.processingFeeKobo?.toString(),
+      totalKobo: order.totalKobo?.toString(),
       bankDetails: profile.merchant.payoutAccount
         ? {
             bankName: profile.merchant.payoutAccount.bankName,

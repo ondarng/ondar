@@ -11,6 +11,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
+import { generateStoryFlyerDataUrl } from "@/lib/flyerGenerator";
 
 export interface ProductShareModalProps {
   isOpen: boolean;
@@ -35,6 +36,7 @@ export function ProductShareModal({
 }: ProductShareModalProps) {
   const [copied, setCopied] = useState(false);
   const [isGeneratingImage, setIsGeneratingImage] = useState(false);
+  const [isGeneratingStory, setIsGeneratingStory] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   if (!isOpen) return null;
@@ -74,6 +76,29 @@ export function ProductShareModal({
   const handleWhatsAppShare = () => {
     const waUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
     window.open(waUrl, "_blank", "noopener,noreferrer");
+  };
+
+  const handleDownloadStoryFlyer = async () => {
+    setIsGeneratingStory(true);
+    try {
+      const dataUrl = await generateStoryFlyerDataUrl({
+        businessName,
+        storeSlug,
+        targetUrl: fullUrl,
+        displayPath: productPath,
+        productName: product.name,
+        priceNaira: nairaPrice,
+        category: product.category,
+        imageUrl: product.imageUrl,
+      });
+      if (!dataUrl) return;
+      const link = document.createElement("a");
+      link.download = `${product.slug}-story-flyer.png`;
+      link.href = dataUrl;
+      link.click();
+    } finally {
+      setIsGeneratingStory(false);
+    }
   };
 
   const handleDownloadCard = async () => {
@@ -266,9 +291,23 @@ export function ProductShareModal({
               className="h-9.5 rounded-xl border border-neutral-200 hover:bg-neutral-50 text-neutral-700 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
             >
               <Download className="w-3.5 h-3.5 text-neutral-600" />
-              <span>{isGeneratingImage ? "Saving..." : "Save Image"}</span>
+              <span>{isGeneratingImage ? "Saving..." : "Square Card"}</span>
             </button>
           </div>
+
+          <button
+            type="button"
+            onClick={handleDownloadStoryFlyer}
+            disabled={isGeneratingStory}
+            className="w-full h-10 rounded-xl bg-[#E8F8EF] hover:bg-[#D1F2E0] border border-[#A7F3D0] text-[#007A41] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>
+              {isGeneratingStory
+                ? "Generating 9:16 Flyer..."
+                : "Download 9:16 Status / Story Flyer (with QR)"}
+            </span>
+          </button>
         </div>
 
         <p className="text-[10px] text-neutral-400 text-center pt-1">

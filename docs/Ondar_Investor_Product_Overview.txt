@@ -1,0 +1,78 @@
+ONDAR — COMPREHENSIVE PRODUCT & FEATURE OVERVIEW (INVESTOR BRIEF)
+====================================================================
+
+EXECUTIVE SUMMARY
+-----------------
+Ondar is a mobile-first commerce infrastructure and storefront operating system built specifically for Nigerian and African social-commerce merchants selling via Instagram, WhatsApp, TikTok, and X.
+
+Across Nigeria and emerging markets, millions of merchants sell through chat DMs and social links—suffering from double-selling, manual stock tracking errors, unstructured bank-transfer verification, and zero conversion analytics. Ondar converts informal social selling into an automated, mobile-first storefront with atomic inventory reservation, direct-to-merchant bank settlement, and full-funnel sales & traffic analytics.
+
+KEY PLATFORM HIGHLIGHTS
+-----------------------
+- 5 Vertical-Specific Storefront Templates (Universal, Fashion, Luxe Fashion, Electronics, Food & Dining)
+- 2-Hour Atomic Stock Holds (plus 48-hour lock on claimed bank transfers)
+- Zero Custody Risk (Direct-to-merchant bank transfer settlement)
+- 49 / 49 Automated Vitest Unit & Integration Tests Passing
+
+
+1. STOREFRONT & BRAND ENGINE (CUSTOMER ACQUISITION)
+---------------------------------------------------
+- Instant Branded Subdomains: Every merchant launches on a dedicated storefront URL (merchant.ondar.ng) with automatic SEO metadata, OpenGraph product cards, and mobile-first responsive rendering.
+- 5 Vertical-Specific Storefront Templates: Merchants can switch live between 5 purpose-built themes without losing product or order data:
+  1. Universal / Default — High-legibility general retail catalog.
+  2. Fashion — Editorial portrait grid with category stories.
+  3. Luxe Fashion — High-ticket boutique aesthetic with concierge WhatsApp styling.
+  4. Electronics & Gadgets — Spec-focused dark theme with warranty & stock indicators.
+  5. Food & Dining — Fast menu browsing with quantity steppers and rapid ordering.
+- Non-Destructive Live Template Preview: Merchants can preview any theme against their live catalog before publishing.
+- Merchant Branding & Trust Signals: Supports custom business logos (displayed on storefronts and digital receipts), custom store policies (returns/delivery), city/state localization, and verified social links (WhatsApp, Instagram, TikTok).
+- Catalog Discovery & Shareability: Real-time search, category pills, multi-image product galleries, product-level share cards, and dynamic stock urgency badges ("Only 2 left", "Sold out", "Pre-order").
+
+
+2. ATOMIC INVENTORY & STOCK-HOLD ENGINE (CORE TECHNICAL MOAT)
+-------------------------------------------------------------
+- Real-Time Available Stock Accounting: Separates physical inventory (stockOnHand) from active checkout reservations (stockReserved), enforcing Available Stock = On Hand - Reserved in real time.
+- 2-Hour Atomic Stock Holds: When a customer places an order, stock is atomically locked for 2 hours inside a serializable database transaction—eliminating overselling and "is this still available?" DM friction during bank transfers.
+- 48-Hour Payment-Claim Lock: Once a buyer taps "I have sent the payment", the hold extends up to 48 hours so stock is never released while the merchant verifies their bank alert.
+- Automated Hold-Expiry Sweep: A recurring 15-minute background cron job (/api/cron/expire-holds) plus lazy expiry checks automatically cancel abandoned unpaid orders and return reserved units back into sellable inventory.
+- Product Variants & SKU Management: Full option/variant support (e.g., Size, Color) with per-variant pricing, stock levels, and SKUs.
+- Bulk CSV Ingestion: Merchants can onboard hundreds of SKUs in seconds via a downloadable CSV template with client-side validation preview and batch database ingestion.
+- Immutable Stock Audit Ledger: Every inventory movement—initial stock, manual adjustment, checkout hold, hold release, and completed sale—is recorded in a tamper-evident StockAudit trail with before/after snapshots.
+- Privacy-First Inventory Valuation: Real-time calculation of total inventory value and cost-price margins at the top of the inventory screen, protected by an eye-toggle for merchants working in public spaces.
+
+
+3. HIGH-CONVERSION CHECKOUT & DIRECT SETTLEMENT RAILS
+-----------------------------------------------------
+- 1-Tap "Buy Now" & Persistent Bag: Shoppers can check out immediately from any product page (?buy=...) or build a multi-item bag persisted per store.
+- Direct-to-Merchant Bank Transfer (Zero Custody Risk): Ondar displays the merchant's verified payout bank details directly at checkout with 1-tap copy and exact locked Naira totals (Products Subtotal + Delivery Fee). Ondar never holds merchant funds, ensuring instant liquidity and zero escrow regulatory drag.
+- Server-Authoritative Pricing: All product prices, variant overrides, delivery fees, and totals are strictly recomputed on the server during order creation—preventing client-side price tampering.
+- Custom Negotiated Checkout Links (DM Closing Tool): Merchants can generate private, 24-hour stock-reserved checkout links with custom agreed/discounted prices and seller notes—bridging WhatsApp/Instagram negotiation directly into structured checkout.
+- WhatsApp Order Handoff: Generates a pre-filled WhatsApp summary with order ID, product image URL, item breakdown, delivery address, and locked total for seamless merchant-buyer communication.
+- Public Order Tracking & Branded Digital Receipts: Every order generates a unique tracking link (/order/[token]) showing live fulfillment milestones (Awaiting Payment -> Paid -> Fulfilled) and a printable receipt bearing the merchant's logo.
+
+
+4. LOGISTICS & MERCHANT-CONTROLLED FULFILLMENT
+----------------------------------------------
+- Dual Fulfillment Modes: Merchants independently toggle Delivery and/or Store Pickup (complete with pickup address and interactive map preview).
+- Granular State & Area Rate Matrix: Merchants configure custom delivery pricing by State and specific local Zones/Areas (e.g., Lagos -> Victoria Island, Lekki, Ikeja), with support for free-delivery options and custom estimated delivery windows.
+
+
+5. MERCHANT COMMAND CENTER, CRM & SALES ANALYTICS
+-------------------------------------------------
+- Real-Time Order Operations & Audio Chime: Live order feed with instant audio alerts for incoming orders, one-tap status progression, payment confirmation, and cancellation (which automatically restores stock).
+- Offline / Walk-In Sale Recording (Unified Ledger): Merchants can log physical or manual DM sales directly inside Ondar—keeping inventory counts, customer history, and revenue reports 100% unified.
+- Automated Customer CRM: Builds a searchable customer database directly from storefront and manual orders, tracking customer phone numbers (normalized to Nigerian +234 format), order frequency, and lifetime spend.
+- Sales & Web Visit Analytics Dashboard:
+  * Financial Metrics: Tracks Gross Revenue, Cost of Goods Sold (COGS), and Net Profit.
+  * Traffic & Funnel Metrics: Tracks total storefront/product page views via a non-blocking analytics beacon and calculates live Conversion Rate (%).
+  * Social Channel Attribution: Automatically classifies incoming traffic by source (Instagram, WhatsApp, TikTok, X/Twitter, Google, Direct) so merchants know which social channel drives sales.
+  * CSV Export: One-click export of sales and analytics data for bookkeeping.
+- Merchant Notifications & Setup Guidance: Guided onboarding checklist, low-stock threshold alerts, and configurable abandoned-checkout reminder controls.
+
+
+6. SECURITY, MULTI-TENANCY & MONETIZATION READINESS
+---------------------------------------------------
+- Strict Tenant Isolation: Every API route and database query scopes strictly by authenticated merchantId, verified by automated security tests.
+- Serverless Connection Resilience: Engineered for high-concurrency serverless execution on PostgreSQL (Supabase PgBouncer) with automatic connection retry handling and strict pool-size governance.
+- Monetization-Ready Payment Architecture: Built with configurable fee-bearer logic (MERCHANT vs CUSTOMER gross-up) and platform cut calculation (1% capped at NGN 1,000) ready to activate alongside Paystack subaccount splits as card checkout scales.
+- Automated Verification Suite: Backed by 15 automated Vitest test suites (49 unit & integration tests) covering checkout price integrity, atomic payment webhooks, hold-expiry race conditions, tenant isolation, and custom checkout links.

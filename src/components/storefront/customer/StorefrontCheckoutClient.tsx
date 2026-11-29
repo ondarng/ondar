@@ -150,6 +150,14 @@ function CheckoutContent({
   const [createdOrderDate, setCreatedOrderDate] = useState("");
   const [publicToken, setPublicToken] = useState("");
   const [senderName, setSenderName] = useState("");
+  const [promoInput, setPromoInput] = useState("");
+  const [appliedPromo, setAppliedPromo] = useState<{
+    code: string;
+    label: string;
+    discountKobo: number;
+  } | null>(null);
+  const [promoError, setPromoError] = useState<string | null>(null);
+  const [isValidatingPromo, setIsValidatingPromo] = useState(false);
   const [placedOrderSnapshot, setPlacedOrderSnapshot] = useState<{
     items: Array<{
       id: string;
@@ -164,6 +172,7 @@ function CheckoutContent({
       availableStock: number;
     }>;
     subtotalKobo: number;
+    discountKobo: number;
     deliveryFeeKobo: number;
     processingFeeKobo: number;
     totalKobo: number;
@@ -466,6 +475,50 @@ function CheckoutContent({
   }, [placedOrderSnapshot, items]);
   const subtotalNaira = (subtotalKobo / 100).toLocaleString("en-NG");
 
+  const discountKobo = useMemo(() => {
+    if (placedOrderSnapshot) return placedOrderSnapshot.discountKobo;
+    if (!appliedPromo) return 0;
+    return Math.min(subtotalKobo, appliedPromo.discountKobo);
+  }, [placedOrderSnapshot, appliedPromo, subtotalKobo]);
+  const discountedSubtotalKobo = Math.max(0, subtotalKobo - discountKobo);
+  const discountFormatted = (discountKobo / 100).toLocaleString("en-NG");
+
+  const handleApplyPromo = async () => {
+    const clean = promoInput.trim().toUpperCase();
+    if (!clean) {
+      setPromoError("Enter a promo code first.");
+      return;
+    }
+    setIsValidatingPromo(true);
+    setPromoError(null);
+    try {
+      const res = await fetch("/api/promos/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          storeSlug,
+          code: clean,
+          subtotalKobo,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.valid) {
+        setAppliedPromo({
+          code: data.code,
+          label: data.label,
+          discountKobo: Number(data.discountKobo || 0),
+        });
+        setPromoInput("");
+      } else {
+        setPromoError(data.error || "Invalid promo code.");
+      }
+    } catch {
+      setPromoError("Could not verify promo code.");
+    } finally {
+      setIsValidatingPromo(false);
+    }
+  };
+
   // Paystack processing fee gross-up if customer pays (PAY-04 / 4.5)
   // Only applies when paying with Paystack and vendor chose "CUSTOMER"
   const processingFeeKobo = useMemo(() => {
@@ -473,12 +526,12 @@ function CheckoutContent({
     if (activePaymentMethod !== "paystack" || feeBearer !== "CUSTOMER") {
       return 0;
     }
-    return Number(computePaystackProcessingFeeKobo(subtotalKobo + deliveryFeeKobo));
-  }, [placedOrderSnapshot, activePaymentMethod, feeBearer, subtotalKobo, deliveryFeeKobo]);
+    return Number(computePaystackProcessingFeeKobo(discountedSubtotalKobo + deliveryFeeKobo));
+  }, [placedOrderSnapshot, activePaymentMethod, feeBearer, discountedSubtotalKobo, deliveryFeeKobo]);
 
   const totalKobo = placedOrderSnapshot
     ? placedOrderSnapshot.totalKobo
-    : subtotalKobo + deliveryFeeKobo + processingFeeKobo;
+    : discountedSubtotalKobo + deliveryFeeKobo + processingFeeKobo;
   const processingFeeFormatted = (processingFeeKobo / 100).toLocaleString("en-NG");
   const deliveryFeeFormatted = (deliveryFeeKobo / 100).toLocaleString("en-NG");
   const totalFormatted = (totalKobo / 100).toLocaleString("en-NG");
@@ -587,6 +640,7 @@ function CheckoutContent({
           paymentRoute: activePaymentMethod === "paystack" ? "PAYSTACK" : "BANK_TRANSFER",
           customerNote: orderNote.trim() || undefined,
           customCheckoutToken: isCustomDeal ? customCheckout?.token : undefined,
+          promoCode: !isCustomDeal && appliedPromo ? appliedPromo.code : undefined,
           items: items.map((it) => ({
             productId: it.productId,
             variantId: it.variantId,
@@ -600,6 +654,7 @@ function CheckoutContent({
       if (res.ok) {
         const data = await res.json();
         const serverSubtotalKobo = data.subtotalKobo !== undefined ? Number(data.subtotalKobo) : subtotalKobo;
+        const serverDiscountKobo = data.discountKobo !== undefined ? Number(data.discountKobo) : discountKobo;
         const serverDeliveryFeeKobo = data.deliveryFeeKobo !== undefined ? Number(data.deliveryFeeKobo) : deliveryFeeKobo;
         const serverProcessingFeeKobo = data.processingFeeKobo !== undefined ? Number(data.processingFeeKobo) : processingFeeKobo;
         const serverTotalKobo = data.totalKobo !== undefined ? Number(data.totalKobo) : totalKobo;
@@ -607,6 +662,7 @@ function CheckoutContent({
         setPlacedOrderSnapshot({
           items: items.map((it) => ({ ...it })),
           subtotalKobo: serverSubtotalKobo,
+          discountKobo: serverDiscountKobo,
           deliveryFeeKobo: serverDeliveryFeeKobo,
           processingFeeKobo: serverProcessingFeeKobo,
           totalKobo: serverTotalKobo,
@@ -1629,8 +1685,66 @@ function CheckoutContent({
                       </div>
                     </div>
 
+                  {/* Promo Code Box (for standard storefront orders) */}
+                  {!isCustomDeal && (
+                    <div className="p-4 rounded-2xl bg-white border border-neutral-200 space-y-2.5 mt-4">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-neutral-900">Promo code</span>
+                        <span className="text-[11px] text-neutral-400">Optional</span>
+                      </div>
+                      {appliedPromo ? (
+                        <div className="flex items-center justify-between px-3 py-2.5 rounded-xl bg-[#E8F8EF] border border-[#A7F3D0]">
+                          <div className="text-xs">
+                            <span className="font-mono font-black text-[#007A41]">
+                              {appliedPromo.code}
+                            </span>
+                            <span className="text-[#047857] font-semibold ml-2">
+                              ({appliedPromo.label})
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAppliedPromo(null);
+                              setPromoError(null);
+                            }}
+                            className="text-[11px] font-bold text-red-600 hover:underline cursor-pointer"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="space-y-1.5">
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="text"
+                              value={promoInput}
+                              onChange={(e) => {
+                                setPromoInput(e.target.value.toUpperCase());
+                                if (promoError) setPromoError(null);
+                              }}
+                              placeholder="Enter code (e.g. SAVE10)"
+                              className="flex-1 min-w-0 border border-neutral-200 rounded-xl px-3.5 py-2.5 text-xs font-mono font-bold uppercase placeholder:font-sans placeholder:normal-case placeholder:font-normal placeholder:text-neutral-400 focus:outline-none focus:border-[#00A859]"
+                            />
+                            <button
+                              type="button"
+                              onClick={handleApplyPromo}
+                              disabled={isValidatingPromo || !promoInput.trim()}
+                              className="px-4 py-2.5 rounded-xl bg-neutral-900 hover:bg-neutral-800 disabled:bg-neutral-300 text-white text-xs font-bold cursor-pointer transition-colors"
+                            >
+                              {isValidatingPromo ? "..." : "Apply"}
+                            </button>
+                          </div>
+                          {promoError && (
+                            <p className="text-xs text-red-600 font-semibold">{promoError}</p>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   {/* Summary Card at Bottom of Step 1 */}
-                  <div className="p-4 rounded-2xl bg-white border border-neutral-200 space-y-2.5 mt-5">
+                  <div className="p-4 rounded-2xl bg-white border border-neutral-200 space-y-2.5 mt-4">
                     <h4 className="text-xs font-bold text-neutral-500 uppercase tracking-wider">
                       Order Summary
                     </h4>
@@ -1638,6 +1752,12 @@ function CheckoutContent({
                       <span>Products subtotal ({totalCount} {totalCount === 1 ? "item" : "items"})</span>
                       <span className="font-bold text-neutral-900">₦{subtotalNaira}</span>
                     </div>
+                    {discountKobo > 0 && (
+                      <div className="flex items-center justify-between text-xs text-[#008751]">
+                        <span>Promo discount ({appliedPromo?.code})</span>
+                        <span className="font-bold">-₦{discountFormatted}</span>
+                      </div>
+                    )}
                     <div className="flex items-center justify-between text-xs text-neutral-600">
                       <span>{deliveryType === "delivery" ? "Delivery fee" : "Pickup"}</span>
                       <span className="font-bold text-neutral-900">
@@ -1653,7 +1773,7 @@ function CheckoutContent({
                     <div className="border-t border-neutral-100 pt-2 flex items-center justify-between text-sm font-black text-neutral-900">
                       <span>Estimated order total</span>
                       <span className="text-base text-[#00A859]">
-                        ₦{selectedArea || deliveryType === "pickup" ? totalFormatted : subtotalNaira}
+                        ₦{selectedArea || deliveryType === "pickup" ? totalFormatted : (discountedSubtotalKobo / 100).toLocaleString("en-NG")}
                       </span>
                     </div>
                   </div>
@@ -1767,6 +1887,12 @@ function CheckoutContent({
                       <span>Subtotal</span>
                       <span className="font-semibold text-gray-900">₦{subtotalNaira}</span>
                     </div>
+                    {discountKobo > 0 && (
+                      <div className="flex items-center justify-between text-[#008751]">
+                        <span>Promo discount ({appliedPromo?.code})</span>
+                        <span className="font-semibold">-₦{discountFormatted}</span>
+                      </div>
+                    )}
                     <div className="flex items-center justify-between text-gray-600">
                       <span>{deliveryType === "delivery" ? "Delivery" : "Pickup"}</span>
                       <span className="font-semibold text-gray-900">

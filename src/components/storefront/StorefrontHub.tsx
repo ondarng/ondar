@@ -26,10 +26,12 @@ import {
   Truck,
   Users,
   Palette,
+  QrCode,
 } from "lucide-react";
 import { OndarLogo } from "@/components/OndarLogo";
 import { MerchantBottomNav } from "@/components/merchant/MerchantBottomNav";
 import { StorefrontCanvasModal } from "@/components/storefront/StorefrontCanvasModal";
+import { StoreShareModal } from "@/components/storefront/StoreShareModal";
 
 export interface StorefrontProduct {
   id: string;
@@ -100,6 +102,7 @@ export function StorefrontHub({
   const [currentDescription, setCurrentDescription] = useState(initialDescription || "");
   const [currentBannerUrl, setCurrentBannerUrl] = useState(initialLogoUrl || null);
   const [isCanvasModalOpen, setIsCanvasModalOpen] = useState(false);
+  const [isStoreShareOpen, setIsStoreShareOpen] = useState(false);
 
   // Settings & Toggles
   const [showReviews, setShowReviews] = useState(true);
@@ -406,6 +409,14 @@ export function StorefrontHub({
                       <span>Share link</span>
                     </button>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsStoreShareOpen(true)}
+                    className="mt-2.5 w-full h-10 rounded-xl border border-[#00A859]/30 bg-[#F0FDF4] hover:bg-[#DCFCE7] text-[#00A859] font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
+                  >
+                    <QrCode className="w-4 h-4" />
+                    <span>Download 9:16 Status Flyer / QR Kit</span>
+                  </button>
                 </div>
 
                 {/* Section: Your storefront */}
@@ -1136,6 +1147,27 @@ export function StorefrontHub({
           setCurrentDescription(bDesc);
           setCurrentBannerUrl(bBanner);
         }}
+      />
+
+      {/* Storefront 9:16 Status Flyer & QR Launch Kit Modal */}
+      <StoreShareModal
+        isOpen={isStoreShareOpen}
+        onClose={() => setIsStoreShareOpen(false)}
+        businessName={currentBusinessName}
+        storeSlug={storeSlug}
+        fullStoreUrl={fullStoreUrl}
+        displayStoreUrl={displayStoreUrl}
+        description={currentDescription}
+        logoUrl={currentBannerUrl}
+        featuredProduct={
+          activeProducts[0]
+            ? {
+                name: activeProducts[0].name,
+                priceNaira: `₦${(Number(activeProducts[0].priceKobo) / 100).toLocaleString("en-NG")}`,
+                imageUrl: activeProducts[0].images[0]?.url || null,
+              }
+            : null
+        }
       />
     </div>
   );

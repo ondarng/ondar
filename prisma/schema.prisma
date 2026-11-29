@@ -74,6 +74,7 @@ model Merchant {
   shippingRates   ShippingRate[]
   orderCounter    OrderCounter?
   storeVisits     StoreVisit[]
+  promoCodes      PromoCode[]
 }
 
 model BusinessProfile {
@@ -294,6 +295,7 @@ model Order {
 
   // Money breakdown in Kobo
   subtotalKobo         BigInt
+  promoCode            String?
   discountKobo         BigInt        @default(0)
   processingFeeKobo    BigInt        @default(0)   // Paystack processing fee if customer bears it
   totalKobo            BigInt
@@ -411,4 +413,28 @@ model StoreVisit {
   @@index([merchantId, createdAt])
   @@index([merchantId, referrer])
   @@index([merchantId, visitorId])
+}
+
+enum PromoDiscountType {
+  PERCENT
+  FIXED_KOBO
+}
+
+model PromoCode {
+  id           String            @id @default(cuid())
+  merchantId   String
+  merchant     Merchant          @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  code         String            // Uppercase normalized code e.g. SAVE10
+  type         PromoDiscountType
+  value        Int               // Percentage (1-100) or flat kobo amount
+  minOrderKobo BigInt?
+  maxUses      Int?
+  usedCount    Int               @default(0)
+  expiresAt    DateTime?
+  isActive     Boolean           @default(true)
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  @@unique([merchantId, code])
+  @@index([merchantId])
 }

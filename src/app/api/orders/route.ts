@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { computeOndarCutKobo } from "@/lib/paystack";
 import { triggerLazyHoldRelease } from "@/lib/holdExpiry";
 import { CONFIG } from "@/lib/config";
+import { evaluatePromoForSubtotal } from "@/lib/promo";
 
 type RequestedItem = { productId?: unknown; variantId?: unknown; quantity?: unknown };
 
@@ -17,7 +18,7 @@ export async function POST(req: NextRequest) {
     triggerLazyHoldRelease();
 
     const body = await req.json();
-    const { storeSlug, customerName, customerPhone, customerEmail, customerNote, deliveryType, deliveryState, deliveryArea, deliveryAddress, deliveryInstructions, paymentRoute, items, customCheckoutToken } = body;
+    const { storeSlug, customerName, customerPhone, customerEmail, customerNote, deliveryType, deliveryState, deliveryArea, deliveryAddress, deliveryInstructions, paymentRoute, items, customCheckoutToken, promoCode } = body;
     if (typeof storeSlug !== "string" || typeof customerName !== "string" || !customerName.trim() || typeof customerPhone !== "string" || !customerPhone.trim() || !Array.isArray(items) || items.length === 0) {
       return NextResponse.json({ error: "A store, customer name, phone number, and at least one item are required." }, { status: 400 });
     }
@@ -150,8 +151,31 @@ export async function POST(req: NextRequest) {
         subtotalKobo += lineTotal;
         lines.push({ productId: product.id, name: variant ? `${product.name} — ${variant.title}` : product.name, priceKobo, quantity: selection.quantity, lineTotal });
       }
+      let appliedPromoCode: string | null = null;
+      let discountKobo = BigInt(0);
+      if (!customLink && typeof promoCode === "string" && promoCode.trim()) {
+        const cleanCode = promoCode.trim().toUpperCase();
+        const promo = await tx.promoCode.findFirst({
+          where: { merchantId: profile.merchantId, code: cleanCode },
+        });
+        if (!promo) {
+          throw new Error("Invalid promo code.");
+        }
+        const evalRes = evaluatePromoForSubtotal(promo, subtotalKobo);
+        if (!evalRes.valid) {
+          throw new Error(evalRes.error);
+        }
+        appliedPromoCode = promo.code;
+        discountKobo = evalRes.discountKobo;
+        await tx.promoCode.update({
+          where: { id: promo.id },
+          data: { usedCount: { increment: 1 } },
+        });
+      }
+
       const counter = await tx.orderCounter.upsert({ where: { merchantId: profile.merchantId }, create: { merchantId: profile.merchantId, nextOrderNumber: 1002 }, update: { nextOrderNumber: { increment: 1 } } });
-      const totalKobo = subtotalKobo + deliveryFeeKobo + processingFeeKobo;
+      const discountedSubtotal = subtotalKobo > discountKobo ? subtotalKobo - discountKobo : BigInt(0);
+      const totalKobo = discountedSubtotal + deliveryFeeKobo + processingFeeKobo;
       const created = await tx.order.create({
         data: {
           merchantId: profile.merchantId,
@@ -172,8 +196,10 @@ export async function POST(req: NextRequest) {
           deliveryAddress: deliveryType === "delivery" && typeof deliveryAddress === "string" ? deliveryAddress.trim() || null : null,
           deliveryInstructions: typeof deliveryInstructions === "string" ? deliveryInstructions.trim() || null : null,
           subtotalKobo,
+          promoCode: appliedPromoCode,
+          discountKobo,
           totalKobo,
-          ondarCutKobo: computeOndarCutKobo(subtotalKobo),
+          ondarCutKobo: computeOndarCutKobo(discountedSubtotal),
           holdExpiresAt: new Date(Date.now() + holdMinutes * 60_000),
           lines: { create: lines }
         }
@@ -201,6 +227,8 @@ export async function POST(req: NextRequest) {
       publicToken: order.publicToken,
       holdExpiresAt: order.holdExpiresAt,
       subtotalKobo: order.subtotalKobo?.toString(),
+      discountKobo: order.discountKobo?.toString(),
+      promoCode: order.promoCode || null,
       deliveryFeeKobo: order.deliveryFeeKobo?.toString(),
       processingFeeKobo: order.processingFeeKobo?.toString(),
       totalKobo: order.totalKobo?.toString(),

@@ -25,6 +25,9 @@ import { OndarLogo } from "@/components/OndarLogo";
 import { StorefrontPreviewFrame } from "@/components/landing/StorefrontPreviewFrame";
 import { LiveAppDemo } from "@/components/landing/LiveAppDemo";
 import { AnalyticsPreviewFrame } from "@/components/landing/AnalyticsPreviewFrame";
+import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
+import { XIcon } from "@/components/icons/XIcon";
+import { InstagramIcon, TikTokIcon } from "@/components/storefront/StorefrontSocialLinks";
 
 const ONDAR_SUPPORT_WHATSAPP = "2347041402806";
 const WHATSAPP_SUPPORT_URL = `https://wa.me/${ONDAR_SUPPORT_WHATSAPP}?text=${encodeURIComponent(
@@ -252,19 +255,28 @@ export default function LandingPage() {
                 Free to set up. Takes under 1 minute.
               </p>
 
-              <div className="pt-4 border-t border-neutral-200/80 space-y-1.5 max-w-md">
+              <div className="pt-4 border-t border-neutral-200/80 space-y-2 max-w-md">
                 <p className="text-[10px] font-bold uppercase tracking-widest text-neutral-400">
                   Works seamlessly with your channels
                 </p>
-                <p className="text-xs font-bold text-neutral-700 flex items-center gap-3 flex-wrap">
-                  <span>WhatsApp</span>
-                  <span className="text-neutral-300">&bull;</span>
-                  <span>Instagram</span>
-                  <span className="text-neutral-300">&bull;</span>
-                  <span>TikTok</span>
-                  <span className="text-neutral-300">&bull;</span>
-                  <span>X (Twitter)</span>
-                </p>
+                <div className="flex items-center gap-4 flex-wrap text-xs font-bold text-neutral-700">
+                  <span className="inline-flex items-center gap-1.5">
+                    <WhatsAppIcon className="w-4 h-4 text-[#25D366]" />
+                    <span>WhatsApp</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <InstagramIcon className="w-4 h-4 text-[#E1306C]" />
+                    <span>Instagram</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <TikTokIcon className="w-3.5 h-3.5 text-neutral-900" />
+                    <span>TikTok</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <XIcon className="w-3.5 h-3.5 text-neutral-900" />
+                    <span>X</span>
+                  </span>
+                </div>
               </div>
             </div>
 
@@ -304,8 +316,9 @@ export default function LandingPage() {
                   </div>
                   <div className="pt-1 border-t border-neutral-100 flex items-center justify-between">
                     <div>
-                      <p className="text-[10px] text-neutral-400">Direct Bank Transfer</p>
-                      <p className="text-xs font-bold text-neutral-900">0123456789 &bull; GTBank</p>
+                      <p className="text-[10px] text-neutral-400">Direct Bank Transfer &bull; Moniepoint</p>
+                      <p className="text-xs font-bold text-neutral-900">7041402806</p>
+                      <p className="text-[10px] text-neutral-500">Asiegbu Caleb Chinmeremma</p>
                     </div>
                     <button
                       type="button"
@@ -517,8 +530,8 @@ export default function LandingPage() {
                   </div>
                   <div className="pt-2.5 border-t border-neutral-100 flex items-center justify-between text-xs">
                     <div>
-                      <p className="font-bold text-neutral-900">0123456789 · GTBank</p>
-                      <p className="text-[11px] text-neutral-500">Amara Studio Enterprises</p>
+                      <p className="font-bold text-neutral-900">7041402806 · Moniepoint</p>
+                      <p className="text-[11px] text-neutral-500">Asiegbu Caleb Chinmeremma</p>
                     </div>
                     <button
                       type="button"

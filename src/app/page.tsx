@@ -13,7 +13,6 @@ import {
   Landmark,
   Link2,
   MapPin,
-  MessageCircle,
   Receipt,
   ShieldCheck,
   ShoppingBag,
@@ -774,7 +773,7 @@ export default function LandingPage() {
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#171717] hover:bg-neutral-800 text-white text-xs font-bold transition-colors"
               >
-                <MessageCircle className="w-3.5 h-3.5" />
+                <WhatsAppIcon className="w-4 h-4 text-[#25D366]" />
                 <span>Chat with us on WhatsApp</span>
               </a>
             </div>

@@ -12,7 +12,6 @@ import {
   Check,
   Building2,
   ExternalLink,
-  MessageCircle,
   Truck,
   MapPin,
   Clock,
@@ -23,6 +22,7 @@ import {
   RotateCcw,
   Sparkles,
 } from "lucide-react";
+import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 
 type InteractiveTab = "catalog" | "checkout" | "tracking" | "merchant";
 
@@ -457,7 +457,7 @@ export function LiveAppDemo() {
                     rel="noopener noreferrer"
                     className="h-10 px-3 rounded-xl bg-white hover:bg-neutral-50 text-neutral-800 border border-neutral-200 text-xs font-bold flex items-center justify-center gap-1 transition-colors"
                   >
-                    <MessageCircle className="w-3.5 h-3.5 text-[#25D366]" />
+                    <WhatsAppIcon className="w-3.5 h-3.5 text-[#25D366]" />
                     <span>WhatsApp</span>
                   </a>
                 </>

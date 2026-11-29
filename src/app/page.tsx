@@ -876,11 +876,32 @@ export default function LandingPage() {
       <footer className="bg-white border-t border-neutral-200/80 py-12 text-xs text-neutral-500">
         <div className="max-w-[1200px] mx-auto px-5 sm:px-8 space-y-10">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-            <div className="col-span-2 md:col-span-1 space-y-2.5">
+            <div className="col-span-2 md:col-span-1 space-y-3">
               <OndarLogo />
               <p className="text-xs text-neutral-500 leading-relaxed max-w-[220px]">
                 Commerce operating system built for African social merchants.
               </p>
+              <div className="flex items-center gap-2 pt-1">
+                <a
+                  href="https://x.com/ondarng"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Follow Ondar on X"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-900 font-bold text-[11px] transition-colors"
+                >
+                  <XIcon className="w-3.5 h-3.5" />
+                  <span>@ondarng</span>
+                </a>
+                <a
+                  href={WHATSAPP_SUPPORT_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Chat with Ondar on WhatsApp"
+                  className="w-8 h-8 rounded-full bg-[#E8F8EF] hover:bg-[#D1F2E0] text-[#25D366] flex items-center justify-center transition-colors"
+                >
+                  <WhatsAppIcon className="w-4 h-4" />
+                </a>
+              </div>
             </div>
 
             <div className="space-y-2.5">

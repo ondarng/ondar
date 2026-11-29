@@ -41,6 +41,10 @@ describe("phone normalization & whatsapp formatting", () => {
   it("validates customer phone inputs", () => {
     expect(validateAndNormalizeCustomerPhone("0803 123 4567").isValid).toBe(true);
     expect(validateAndNormalizeCustomerPhone("8031234567").isValid).toBe(true);
+    expect(validateAndNormalizeCustomerPhone("+447911123456").isValid).toBe(true);
+    expect(validateAndNormalizeCustomerPhone("0803123456").isValid).toBe(false);
+    expect(validateAndNormalizeCustomerPhone("803123456").isValid).toBe(false);
+    expect(validateAndNormalizeCustomerPhone("080312345678").isValid).toBe(false);
     expect(validateAndNormalizeCustomerPhone("123").isValid).toBe(false);
     expect(validateAndNormalizeCustomerPhone("").isValid).toBe(false);
   });

@@ -1336,42 +1336,63 @@ function CheckoutContent({
                         </div>
 
                         {/* Phone Number */}
-                        <div>
-                          <label htmlFor="customer-phone-input" className="text-xs font-bold text-neutral-900 block mb-1.5">
-                            Phone number *
-                          </label>
-                          <div
-                            className={`flex items-center border rounded-xl bg-white overflow-hidden transition-colors ${
-                              detailsError && !phone.trim()
-                                ? "border-red-500 ring-1 ring-red-500"
-                                : "border-neutral-200 focus-within:border-[#00A859]"
-                            }`}
-                          >
-                            <span className="px-3 py-3 text-xs font-bold text-neutral-500 bg-neutral-50 border-r border-neutral-200 select-none">
-                              +234
-                            </span>
-                            <input
-                              id="customer-phone-input"
-                              type="tel"
-                              required
-                              value={phone}
-                              onChange={(e) => {
-                                setPhone(e.target.value);
-                                if (detailsError) setDetailsError("");
-                              }}
-                              placeholder="801 234 5678"
-                              className="flex-1 px-4 py-3 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none bg-transparent"
-                            />
-                          </div>
-                          <p className="text-[11px] text-neutral-400 mt-1">
-                            Used for delivery and order updates. Saved as {formattedPhonePreview}.
-                          </p>
-                          {detailsError && !phone.trim() && (
-                            <p className="text-xs text-red-600 mt-1.5 font-semibold">
-                              Please enter your phone number to continue.
-                            </p>
-                          )}
-                        </div>
+                        {(() => {
+                          const phoneCheck = validateAndNormalizeCustomerPhone(phone);
+                          const hasPhoneError = Boolean(detailsError && !phoneCheck.isValid);
+                          const isExplicitIntl = phone.trim().startsWith("+") && !phone.trim().startsWith("+234");
+                          return (
+                            <div>
+                              <label htmlFor="customer-phone-input" className="text-xs font-bold text-neutral-900 block mb-1.5">
+                                Phone number *
+                              </label>
+                              <div
+                                className={`flex items-center border rounded-xl bg-white overflow-hidden transition-colors ${
+                                  hasPhoneError
+                                    ? "border-red-500 ring-1 ring-red-500 bg-red-50/20"
+                                    : "border-neutral-200 focus-within:border-[#00A859]"
+                                }`}
+                              >
+                                {!isExplicitIntl && (
+                                  <span className="px-3 py-3 text-xs font-bold text-neutral-500 bg-neutral-50 border-r border-neutral-200 select-none">
+                                    +234
+                                  </span>
+                                )}
+                                <input
+                                  id="customer-phone-input"
+                                  type="tel"
+                                  required
+                                  value={phone}
+                                  onChange={(e) => {
+                                    let val = e.target.value;
+                                    // Strip redundant +234 / 234 prefix when pasted into the +234-prefixed box
+                                    const compact = val.replace(/\s+/g, "");
+                                    if (compact.startsWith("+2340")) {
+                                      val = compact.slice(5);
+                                    } else if (compact.startsWith("+234")) {
+                                      val = compact.slice(4);
+                                    } else if (compact.startsWith("2340") && compact.length >= 14) {
+                                      val = compact.slice(4);
+                                    } else if (compact.startsWith("234") && compact.length >= 13) {
+                                      val = compact.slice(3);
+                                    }
+                                    setPhone(val);
+                                    if (detailsError) setDetailsError("");
+                                  }}
+                                  placeholder="801 234 5678"
+                                  className="flex-1 px-4 py-3 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none bg-transparent"
+                                />
+                              </div>
+                              <p className="text-[11px] text-neutral-400 mt-1">
+                                Used for delivery and order updates. Saved as {formattedPhonePreview}.
+                              </p>
+                              {hasPhoneError && (
+                                <p className="text-xs text-red-600 mt-1.5 font-semibold">
+                                  {phoneCheck.error || "Please enter a valid phone number to continue."}
+                                </p>
+                              )}
+                            </div>
+                          );
+                        })()}
 
                         {/* Email */}
                         <div>

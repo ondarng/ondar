@@ -96,7 +96,38 @@ export function validateAndNormalizeCustomerPhone(raw: string): {
     };
   }
 
+  const rawDigits = trimmed.replace(/[^0-9]/g, "");
   const whatsapp = formatToWhatsappNumber(trimmed);
+
+  // Guard: Local Nigerian numbers starting with single "0" (e.g. 0803123456) must be 11 digits
+  if (rawDigits.startsWith("0") && !rawDigits.startsWith("00")) {
+    if (rawDigits.length < 11) {
+      return {
+        isValid: false,
+        normalized: "",
+        whatsappDigits: whatsapp,
+        error: "Phone number is too short. Nigerian numbers starting with 0 must be 11 digits (e.g. 0803 123 4567).",
+      };
+    }
+    if (rawDigits.length > 11) {
+      return {
+        isValid: false,
+        normalized: "",
+        whatsappDigits: whatsapp,
+        error: "Phone number has too many digits. Please verify your 11-digit number.",
+      };
+    }
+  }
+
+  // Guard: Incomplete local Nigerian numbers without leading 0 (e.g. 803123456 -> 9 digits)
+  if (!trimmed.startsWith("+") && /^[789]/.test(rawDigits) && rawDigits.length < 10) {
+    return {
+      isValid: false,
+      normalized: "",
+      whatsappDigits: whatsapp,
+      error: "Phone number is too short. Please enter a valid 10 or 11-digit Nigerian number.",
+    };
+  }
 
   // For Nigerian numbers, standard length is 13 digits starting with 234
   if (whatsapp.startsWith("234")) {
@@ -124,8 +155,8 @@ export function validateAndNormalizeCustomerPhone(raw: string): {
     };
   }
 
-  // Non-Nigerian international numbers: require between 8 and 15 digits
-  if (whatsapp.length >= 8 && whatsapp.length <= 15) {
+  // Non-Nigerian international numbers: require explicit '+' or '00' prefix, or valid 10-15 digits
+  if ((trimmed.startsWith("+") || rawDigits.startsWith("00")) && whatsapp.length >= 8 && whatsapp.length <= 15) {
     return {
       isValid: true,
       normalized: `+${whatsapp}`,
@@ -137,7 +168,7 @@ export function validateAndNormalizeCustomerPhone(raw: string): {
     isValid: false,
     normalized: "",
     whatsappDigits: whatsapp,
-    error: "Please enter a valid phone number with your area or country code.",
+    error: "Please enter a valid 10 or 11-digit Nigerian number, or include +country code.",
   };
 }
 

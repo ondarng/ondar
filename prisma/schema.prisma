@@ -438,3 +438,20 @@ model PromoCode {
   @@unique([merchantId, code])
   @@index([merchantId])
 }
+
+model PlatformVisit {
+  id          String   @id @default(cuid())
+  visitorId   String
+  path        String
+  source      String
+  referrer    String?
+  utmSource   String?
+  utmMedium   String?
+  utmCampaign String?
+  userAgent   String?
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([source, createdAt])
+  @@index([visitorId])
+}

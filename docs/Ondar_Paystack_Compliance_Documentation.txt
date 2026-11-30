@@ -1,0 +1,182 @@
+ONDAR PLATFORM COMPLIANCE & OPERATIONAL DOCUMENTATION
+======================================================
+
+Platform Name:  Ondar
+Website:        https://ondar.ng
+Business Status: Ondar (CAC Registration in Progress)
+Contact Email:  ondar.ng@gmail.com
+Founder Email:  asiegbucalebc@gmail.com
+Phone:          07041402806
+Date:           November 30, 2026
+
+
+EXECUTIVE SUMMARY
+-----------------
+Ondar (https://ondar.ng) is a multi-tenant e-commerce storefront, checkout-
+orchestration, and order-recording software platform built for Nigerian SMEs
+and social sellers. Ondar operates strictly as a software and order-recording
+platform -- we do not receive, hold, pool, split, or settle customer or
+merchant order funds, nor do we take any percentage cut or commission from
+merchant sales.
+
+Where online payments via Paystack are enabled on a merchant's storefront,
+funds flow 100% directly from the customer through that independent merchant's
+own verified Paystack account and settle directly to the merchant's nominated
+bank account. Ondar's own Paystack business account is solely for collecting
+Ondar's platform subscription fees where applicable and has zero involvement
+in processing or settling merchant sales.
+
+
+1. FLOW OF FUNDS & PAYMENT ARCHITECTURE
+---------------------------------------
+1.1 Platform Role
+- Ondar provides storefront creation, product/inventory management, and
+  order-recording tools.
+- Ondar is NOT a payment aggregator, bank, escrow provider, or seller of
+  record.
+- Zero customer order funds pass through Ondar's bank accounts or Paystack
+  account.
+
+1.2 Step-by-Step Transaction Flow
+1. Merchant Independent Verification:
+   Every merchant on Ondar independently creates and completes full KYC/KYB
+   verification on their own Paystack business account.
+2. Merchant API Connection:
+   Once verified, the merchant connects their own Paystack API credentials
+   (AES-256-GCM encrypted at rest) to their Ondar storefront.
+3. Customer Checkout:
+   When a buyer initiates an online payment at ondar.ng/s/[store-slug],
+   Ondar initializes the transaction directly against that specific
+   merchant's connected Paystack account.
+4. 100% Direct Settlement:
+   Paystack processes the payment (Card, Bank Transfer, or USSD) and settles
+   100% of the merchant's net funds directly into the merchant's nominated
+   bank account per Paystack's standard settlement schedule. Ondar takes 0%
+   and routes zero funds to itself.
+5. Manual Bank Transfers:
+   For storefronts accepting direct bank transfers outside Paystack,
+   transfers occur directly from the buyer's bank to the merchant's bank,
+   with payment proof sent directly to the merchant's WhatsApp. Ondar
+   strictly records the order and inventory hold.
+
+Flow Summary:
+Customer -> Paystack (Merchant's Own Verified Account) -> Merchant's Bank Account.
+
+
+2. VENDOR ONBOARDING, KYC & ENHANCED DUE DILIGENCE (EDD)
+--------------------------------------------------------
+2.1 Merchant Onboarding Flow
+1. Account Registration:
+   Merchants sign up with a verified email address, business name, unique
+   store slug, business category, and Nigerian location (State/City).
+2. Storefront & Contact Setup:
+   Merchants configure an active Nigerian phone/WhatsApp number,
+   pickup/dispatch location, and Return Policy prior to publishing their
+   storefront.
+3. Online Payment Gate:
+   Online Paystack checkout is disabled by default for all new accounts. A
+   merchant can only enable Paystack checkout after independently completing
+   Paystack's KYC/KYB verification and connecting valid live Paystack keys.
+
+2.2 KYC & Enhanced Due Diligence (EDD)
+- Paystack KYC/KYB Prerequisite:
+  Because every merchant must pass Paystack's mandatory verification
+  (BVN/NIN, bank account name matching, and CAC documentation where
+  applicable) on their own Paystack account before going live, no unverified
+  merchant can process live Paystack payments through Ondar.
+- Prohibited Items & Activities:
+  Ondar's Terms of Service strictly prohibit illegal, fraudulent,
+  infringing, or counterfeit goods, weapons, narcotics, unapproved
+  pharmaceuticals, adult content, and unlicensed financial/investment
+  schemes.
+- Ongoing Risk Monitoring:
+  Ondar's internal admin console monitors storefronts for unusual spikes in
+  unfulfilled orders, delivery failures, or buyer complaints. Upon
+  detecting prohibited goods, fraud, or repeated non-delivery, Ondar
+  immediately disables checkout, suspends the storefront, and cooperates
+  with Paystack Compliance.
+
+
+3. REFUND, CHARGEBACK & DISPUTE HANDLING POLICY
+-----------------------------------------------
+3.1 Seller of Record Responsibility
+Each merchant is the independent seller of record for the goods listed on
+their storefront. Because all funds settle directly to the merchant's own
+Paystack account, the merchant bears primary responsibility for issuing
+refunds and responding to chargebacks.
+
+3.2 Buyer Refund Process
+- Published Return Policy:
+  Every storefront displays its Return & Refund Policy at
+  ondar.ng/s/[store-slug]/policies and at checkout.
+- Reporting Window:
+  Buyers are advised to report wrong, damaged, or faulty items within 48
+  hours of delivery with their Ondar Order Number and photographic evidence.
+- Refund Execution:
+  Approved refunds are processed directly by the merchant from their
+  Paystack dashboard (or direct bank reversal for manual transfers) back to
+  the buyer's original payment method within 3-7 business days.
+
+3.3 Dispute & Chargeback Escalation
+1. Direct Resolution:
+   Buyers contact the merchant directly via the merchant's WhatsApp/contact
+   channel shown on the order tracking page.
+2. Platform Audit Trail Support:
+   If a dispute escalates or a Paystack chargeback is filed, Ondar provides
+   full timestamped records from our database -- including order line items,
+   inventory reservation logs, payment reference, delivery address, and
+   fulfillment status history (OrderEvent logs) -- to assist Paystack and
+   the merchant in resolving claims within 48 hours.
+3. Enforcement:
+   Merchants with unresolved legitimate disputes or repeated non-delivery
+   complaints face immediate storefront suspension.
+
+
+4. ORDER FULFILLMENT & DELIVERY PROCESS
+---------------------------------------
+Ondar enforces a structured order lifecycle to prevent overselling and
+ensure clear tracking:
+
+1. Order Creation & Atomic Stock Hold:
+   At checkout, Ondar assigns a unique Order Number (e.g., OND-...),
+   atomically reserves inventory (stockReserved), and generates a private
+   buyer tracking link (/s/[slug]/order/[token]).
+2. Payment Verification:
+   - Paystack Orders: Verified server-side via Paystack webhook/verification
+     API before transitioning to PAID and deducting stockOnHand.
+   - Manual Transfer Orders: Held for up to 48 hours while awaiting merchant
+     confirmation of receipt.
+3. Packing & Dispatch:
+   Merchants update order status in their Ondar dashboard
+   (PAID -> PACKED -> SHIPPED) for either configured State/Area delivery or
+   Customer Pickup.
+4. Delivery Confirmation:
+   Upon handover/delivery, the merchant marks the order DELIVERED / COMPLETED.
+   Every status transition is timestamped and visible to the buyer on their
+   private tracking page.
+
+
+5. PUBLIC MATERIALS ALIGNMENT
+-----------------------------
+Ondar's public Terms of Service (https://ondar.ng/terms) explicitly states
+that:
+- Ondar is strictly a storefront, checkout-orchestration, and
+  order-recording software platform -- not a payment aggregator, bank,
+  escrow agent, or seller of record.
+- Ondar does not collect, hold, split, or settle customer order funds or
+  take any percentage cut from merchant sales.
+- All Paystack payments are processed directly through each independent
+  merchant's own verified Paystack account and settle 100% directly to the
+  merchant's nominated bank account.
+- Each merchant is the independent seller of record responsible for
+  fulfillment, refunds, and disputes under their published Return Policy.
+
+
+SUBMITTED BY
+------------
+Name:           Asiegbu Caleb C
+Role:           Founder, Ondar
+Phone:          07041402806
+Business Email: ondar.ng@gmail.com
+Personal Email: asiegbucalebc@gmail.com
+Website:        https://ondar.ng

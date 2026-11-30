@@ -27,6 +27,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { OndarLogo } from "@/components/OndarLogo";
+import { AdminTrafficSection } from "@/components/admin/AdminTrafficSection";
 
 interface MerchantSummary {
   totalMerchants: number;
@@ -396,6 +397,9 @@ export function AdminDashboardClient({ initialAuthenticated }: { initialAuthenti
             </div>
           </div>
         )}
+
+        {/* Platform Visitor Acquisition & Traffic Sources */}
+        <AdminTrafficSection />
 
         {/* Search & Filter Toolbar */}
         <div className="space-y-4">

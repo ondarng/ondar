@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import "./globals.css";
 import { VersionSync } from "@/components/VersionSync";
 import { RouteProgressBar } from "@/components/RouteProgressBar";
+import { PlatformBeacon } from "@/components/PlatformBeacon";
 
 const geistSans = localFont({
   src: "./fonts/geist-latin.woff2",
@@ -35,6 +36,7 @@ export default function RootLayout({
       <body className="min-h-screen bg-[#FDFDFD] text-neutral-900 antialiased">
         <Suspense fallback={null}>
           <RouteProgressBar />
+          <PlatformBeacon />
         </Suspense>
         <VersionSync />
         {children}

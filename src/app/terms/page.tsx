@@ -56,7 +56,7 @@ export default function TermsPage() {
               Ondar is strictly a storefront, checkout-orchestration, and order-recording software platform. Ondar is not a payment aggregator, bank, escrow agent, or seller of record, and Ondar does not collect, hold, split, or settle customer order funds or take any percentage cut from merchant sales.
             </p>
             <p className="text-neutral-600 leading-relaxed mt-3">
-              For manual bank transfers, payments occur directly between the buyer&rsquo;s bank and the merchant&rsquo;s bank, while Ondar strictly records the order and inventory hold. Where online checkout via Paystack is enabled on a storefront, transactions are processed directly through that independent merchant&rsquo;s own verified Paystack account and settle 100% directly to the merchant&rsquo;s nominated bank account. Ondar&rsquo;s own Paystack account is used solely to collect Ondar&rsquo;s platform subscription payments where applicable and has no involvement in processing or settling merchant sales.
+              For manual bank transfers, payments occur directly between the buyer&rsquo;s bank and the merchant&rsquo;s bank, while Ondar strictly records the order and inventory hold. Where online checkout via Paystack is enabled on a storefront, transactions are processed directly through that independent merchant&rsquo;s own verified Paystack account and settle 100% directly to the merchant&rsquo;s nominated bank account.
             </p>
           </section>
 

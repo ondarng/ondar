@@ -27,12 +27,12 @@ export default function TermsPage() {
           <h1 className="text-3xl font-black tracking-tight text-neutral-900 mb-2">
             Terms of Service
           </h1>
-          <p className="text-xs text-neutral-500 mb-8">Last updated: October 2026</p>
+          <p className="text-xs text-neutral-500 mb-8">Last updated: November 2026</p>
 
           <section className="mb-8">
             <h2 className="text-lg font-bold text-neutral-900 mb-3">1. Agreement to Terms</h2>
             <p className="text-neutral-600 leading-relaxed">
-              Welcome to Ondar (&ldquo;Ondar&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;, or &ldquo;our&rdquo;), an e-commerce platform operated in Nigeria that provides merchants with storefront infrastructure, product cataloging, and payment coordination tools. By creating an account, browsing, or utilizing any of our services, you confirm that you are at least 18 years of age and agree to be bound by these Terms of Service.
+              Welcome to Ondar (&ldquo;Ondar&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;, or &ldquo;our&rdquo;), an e-commerce software platform operated in Nigeria that provides merchants with storefront infrastructure, product cataloging, inventory tracking, and order-recording tools. By creating an account, browsing, or utilizing any of our services, you confirm that you are at least 18 years of age and agree to be bound by these Terms of Service.
             </p>
           </section>
 
@@ -44,16 +44,19 @@ export default function TermsPage() {
           </section>
 
           <section className="mb-8">
-            <h2 className="text-lg font-bold text-neutral-900 mb-3">3. Merchant Accounts & Payouts</h2>
+            <h2 className="text-lg font-bold text-neutral-900 mb-3">3. Merchant Accounts &amp; Direct Settlement</h2>
             <p className="text-neutral-600 leading-relaxed">
-              To receive payments, merchants must provide valid Nigerian banking details (settlement account) and maintain verified payout credentials. Merchants are solely responsible for ensuring that all account information, product descriptions, pricing, and tax obligations are accurate and compliant with applicable laws.
+              Ondar does not hold, pool, or pay out funds on behalf of merchants. To receive customer payments, merchants either display their own Nigerian bank account details for direct buyer-to-merchant transfers or connect their own independently verified Paystack account. Merchants are solely responsible for ensuring that all account information, product descriptions, pricing, and tax obligations are accurate and compliant with applicable laws.
             </p>
           </section>
 
           <section className="mb-8">
-            <h2 className="text-lg font-bold text-neutral-900 mb-3">4. Payments & Platform Charges</h2>
+            <h2 className="text-lg font-bold text-neutral-900 mb-3">4. Payment Handling &amp; Role of Ondar</h2>
             <p className="text-neutral-600 leading-relaxed">
-              Online transactions on Ondar are processed securely via licensed payment gateways (such as Paystack) and direct bank transfer. Ondar charges a 1% software and platform maintenance fee on product subtotal, capped at ₦1,000 per order. Gateway processing fees are calculated and deducted according to standard payment partner rules.
+              Ondar is strictly a storefront, checkout-orchestration, and order-recording software platform. Ondar is not a payment aggregator, bank, escrow agent, or seller of record, and Ondar does not collect, hold, split, or settle customer order funds or take any percentage cut from merchant sales.
+            </p>
+            <p className="text-neutral-600 leading-relaxed mt-3">
+              For manual bank transfers, payments occur directly between the buyer&rsquo;s bank and the merchant&rsquo;s bank, while Ondar strictly records the order and inventory hold. Where online checkout via Paystack is enabled on a storefront, transactions are processed directly through that independent merchant&rsquo;s own verified Paystack account and settle 100% directly to the merchant&rsquo;s nominated bank account. Ondar&rsquo;s own Paystack account is used solely to collect Ondar&rsquo;s platform subscription payments where applicable and has no involvement in processing or settling merchant sales.
             </p>
           </section>
 
@@ -65,9 +68,9 @@ export default function TermsPage() {
           </section>
 
           <section className="mb-8">
-            <h2 className="text-lg font-bold text-neutral-900 mb-3">6. Order Fulfilment & Disputes</h2>
+            <h2 className="text-lg font-bold text-neutral-900 mb-3">6. Order Fulfilment, Refunds &amp; Disputes</h2>
             <p className="text-neutral-600 leading-relaxed">
-              Merchants are directly responsible for fulfilling customer orders, delivering items in the condition described, and honoring their stated return policies. Ondar facilitates order creation and stock holding but does not store, ship, or physically handle merchant merchandise.
+              Each merchant is the independent seller of record and is directly responsible for fulfilling customer orders, delivering items in the condition described, issuing refunds, and responding to payment disputes or chargebacks under their store&rsquo;s published Return Policy. Ondar facilitates order recording and inventory holding, does not store or ship merchandise, and may provide timestamped order audit logs to assist merchants and payment partners in resolving disputes.
             </p>
           </section>
 

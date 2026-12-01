@@ -61,11 +61,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const title = `${profile.businessName} — Order Online`;
   const description = profile.description || `Browse and order directly from ${profile.businessName}. Direct bank transfer with instant stock reservation.`;
   const storeUrl = `https://${slug}.ondar.ng`;
-  const imageUrl = profile.logoUrl || "https://ondar.ng/ondar-logo.png";
+  const imageUrl = profile.logoUrl || `https://${slug}.ondar.ng/ondar-logo.png`;
 
   return {
     title,
     description,
+    alternates: {
+      canonical: storeUrl,
+    },
     openGraph: {
       title,
       description,

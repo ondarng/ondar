@@ -67,11 +67,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     rawProduct.description?.slice(0, 160) ||
     `Order ${rawProduct.name} for ₦${nairaPrice} from ${profile.businessName} on Ondar. Direct bank transfer & fast checkout.`;
   const productUrl = `https://${slug}.ondar.ng/p/${rawProduct.slug}`;
-  const imageUrl = rawProduct.images[0]?.url || profile.logoUrl || "https://ondar.ng/sample-product.png";
+  const imageUrl = rawProduct.images[0]?.url || profile.logoUrl || `https://${slug}.ondar.ng/sample-product.png`;
 
   return {
     title,
     description,
+    alternates: {
+      canonical: productUrl,
+    },
     openGraph: {
       title,
       description,

@@ -783,7 +783,7 @@ function CheckoutContent({
 
   // Pre-filled WhatsApp message with product image, description, order number and price
   const whatsappMessage = useMemo(() => {
-    const origin = typeof window !== "undefined" ? window.location.origin : "https://ondar.ng";
+    const origin = typeof window !== "undefined" ? window.location.origin : `https://${storeSlug}.ondar.ng`;
     const primaryItem = items[0];
     const productImg = primaryItem?.imageUrl
       ? primaryItem.imageUrl.startsWith("http")

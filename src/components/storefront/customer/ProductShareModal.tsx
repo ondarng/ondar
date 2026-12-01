@@ -173,7 +173,7 @@ export function ProductShareModal({
       ctx.fillStyle = "#9CA3AF";
       ctx.font = "bold 28px sans-serif";
       ctx.textAlign = "right";
-      ctx.fillText("Order on ondar.ng", 960, 960);
+      ctx.fillText(`Order on ${storeSlug}.ondar.ng`, 960, 960);
 
       // Download triggered
       const dataUrl = canvas.toDataURL("image/png");

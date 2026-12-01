@@ -23,6 +23,7 @@ import { OndarLogo } from "@/components/OndarLogo";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { NIGERIAN_STATES } from "@/lib/constants";
 import { getStoreUrls } from "@/lib/urls";
+import { compressImageFileToDataUrl } from "@/lib/imageCompress";
 
 
 
@@ -188,36 +189,46 @@ export default function OnboardingPage() {
     return () => clearTimeout(timer);
   }, [businessName]);
 
-  // Handle Logo Upload
-  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  // Handle Logo Upload (automatically compressed for fast upload & Vercel payload safety)
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      if (file.size > 5 * 1024 * 1024) {
-        setErrorMessage("Logo image must be smaller than 5 MB.");
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        setLogoPreview(event.target?.result as string);
-      };
-      reader.readAsDataURL(file);
+    if (!file) return;
+    if (file.size > 12 * 1024 * 1024) {
+      setErrorMessage("Logo image must be smaller than 12 MB.");
+      return;
+    }
+    setErrorMessage(null);
+    try {
+      const compressed = await compressImageFileToDataUrl(file, {
+        maxWidth: 600,
+        maxHeight: 600,
+        quality: 0.85,
+      });
+      setLogoPreview(compressed);
+    } catch {
+      setErrorMessage("Could not process logo image. Please try another photo.");
     }
   };
 
-  // Handle Product Photo Upload
-  const handleProductPhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  // Handle Product Photo Upload (automatically compressed)
+  const handleProductPhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      if (file.size > 10 * 1024 * 1024) {
-        setErrorMessage("Product photo must be smaller than 10 MB.");
-        return;
-      }
-      setProductPhotoName(file.name);
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        setProductPhotoPreview(event.target?.result as string);
-      };
-      reader.readAsDataURL(file);
+    if (!file) return;
+    if (file.size > 15 * 1024 * 1024) {
+      setErrorMessage("Product photo must be smaller than 15 MB.");
+      return;
+    }
+    setErrorMessage(null);
+    setProductPhotoName(file.name);
+    try {
+      const compressed = await compressImageFileToDataUrl(file, {
+        maxWidth: 1200,
+        maxHeight: 1200,
+        quality: 0.82,
+      });
+      setProductPhotoPreview(compressed);
+    } catch {
+      setErrorMessage("Could not process product photo. Please try another photo.");
     }
   };
 
@@ -328,7 +339,11 @@ export default function OnboardingPage() {
         }),
       });
 
-      const data = await res.json();
+      if (res.status === 413) {
+        setErrorMessage("Your logo image is too large. Please try a smaller photo.");
+        return;
+      }
+      const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.success) {
         setErrorMessage(data.error || "Failed to save profile details.");
         return;

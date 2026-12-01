@@ -1,11 +1,10 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
   Bold,
   Boxes,
-  ChevronDown,
   ChevronRight,
   ChevronUp,
   Image as ImageIcon,
@@ -39,20 +38,6 @@ interface EditProductScreenProps {
   onOpenAdjustStock: () => void;
 }
 
-const CATEGORY_OPTIONS = [
-  "Clothing",
-  "Shoes",
-  "Bags & Luggage",
-  "Accessories & Jewelry",
-  "Beauty & Skincare",
-  "Food & Groceries",
-  "Electronics & Gadgets",
-  "Home & Living",
-  "Art & Crafts",
-  "Health & Wellness",
-  "Other",
-];
-
 export function EditProductScreen({
   product,
   storeSlug,
@@ -75,6 +60,28 @@ export function EditProductScreen({
   const [costInput, setCostInput] = useState(initialCostNaira);
   const [sku, setSku] = useState(product.sku || "");
   const [category, setCategory] = useState(product.category || "");
+  const [vendorCategories, setVendorCategories] = useState<string[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/products")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (!active || !Array.isArray(json?.products)) return;
+        const seen = new Map<string, string>();
+        for (const p of json.products) {
+          const cat = typeof p?.category === "string" ? p.category.trim() : "";
+          if (cat && !seen.has(cat.toLowerCase())) {
+            seen.set(cat.toLowerCase(), cat);
+          }
+        }
+        setVendorCategories(Array.from(seen.values()));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
   const initialImages = useMemo(
     () => (product.images && product.images.length > 0 ? product.images.map((img) => img.url) : []),
     [product.images]
@@ -638,25 +645,27 @@ export function EditProductScreen({
                   </button>
                 )}
               </div>
-              <div className="flex flex-wrap gap-1.5">
-                {CATEGORY_OPTIONS.map((cat) => {
-                  const active = category.trim().toLowerCase() === cat.toLowerCase();
-                  return (
-                    <button
-                      key={cat}
-                      type="button"
-                      onClick={() => setCategory(active ? "" : cat)}
-                      className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer ${
-                        active
-                          ? "bg-[#00A859] border-[#00A859] text-white"
-                          : "bg-neutral-50 border-neutral-200 text-neutral-600 hover:border-neutral-300"
-                      }`}
-                    >
-                      {cat}
-                    </button>
-                  );
-                })}
-              </div>
+              {vendorCategories.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {vendorCategories.map((cat) => {
+                    const active = category.trim().toLowerCase() === cat.toLowerCase();
+                    return (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => setCategory(active ? "" : cat)}
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer ${
+                          active
+                            ? "bg-[#00A859] border-[#00A859] text-white"
+                            : "bg-neutral-50 border-neutral-200 text-neutral-600 hover:border-neutral-300"
+                        }`}
+                      >
+                        {cat}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </div>
 

@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import {
   ArrowLeft,
   Bold,
@@ -8,7 +8,6 @@ import {
   List,
   Lock,
   Info,
-  ChevronDown,
   ChevronRight,
 } from "lucide-react";
 
@@ -29,20 +28,6 @@ interface OptionalDetailsScreenProps {
   onOpenExtras?: () => void;
 }
 
-const CATEGORY_OPTIONS = [
-  "Clothing",
-  "Shoes",
-  "Bags & Luggage",
-  "Accessories & Jewelry",
-  "Beauty & Skincare",
-  "Food & Groceries",
-  "Electronics & Gadgets",
-  "Home & Living",
-  "Art & Crafts",
-  "Health & Wellness",
-  "Other",
-];
-
 export function OptionalDetailsScreen({
   productName,
   data,
@@ -50,6 +35,28 @@ export function OptionalDetailsScreen({
   onBack,
   onOpenExtras,
 }: OptionalDetailsScreenProps) {
+  const [vendorCategories, setVendorCategories] = useState<string[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/products")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (!active || !Array.isArray(json?.products)) return;
+        const seen = new Map<string, string>();
+        for (const p of json.products) {
+          const cat = typeof p?.category === "string" ? p.category.trim() : "";
+          if (cat && !seen.has(cat.toLowerCase())) {
+            seen.set(cat.toLowerCase(), cat);
+          }
+        }
+        setVendorCategories(Array.from(seen.values()));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
   // Rich text formatting toggles (markdown-style append/wrap)
   const applyFormat = (type: "bold" | "italic" | "list") => {
     const textarea = document.getElementById("optional-desc-textarea") as HTMLTextAreaElement | null;
@@ -224,29 +231,31 @@ export function OptionalDetailsScreen({
                 )}
               </div>
 
-              <div className="flex flex-wrap gap-1.5">
-                {CATEGORY_OPTIONS.map((cat) => {
-                  const active = data.category.trim().toLowerCase() === cat.toLowerCase();
-                  return (
-                    <button
-                      key={cat}
-                      type="button"
-                      onClick={() => onChange({ category: active ? "" : cat })}
-                      className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer ${
-                        active
-                          ? "bg-[#00A859] border-[#00A859] text-white"
-                          : "bg-neutral-50 border-neutral-200 text-neutral-600 hover:border-neutral-300"
-                      }`}
-                    >
-                      {cat}
-                    </button>
-                  );
-                })}
-              </div>
+              {vendorCategories.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {vendorCategories.map((cat) => {
+                    const active = data.category.trim().toLowerCase() === cat.toLowerCase();
+                    return (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => onChange({ category: active ? "" : cat })}
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer ${
+                          active
+                            ? "bg-[#00A859] border-[#00A859] text-white"
+                            : "bg-neutral-50 border-neutral-200 text-neutral-600 hover:border-neutral-300"
+                        }`}
+                      >
+                        {cat}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             <p className="text-[13px] text-neutral-500 font-normal mt-1.5">
-              Type any category for your shop or pick a quick suggestion. Only categories you add appear on your storefront.
+              Create your own category for your storefront (optional). Only categories you create appear to buyers.
             </p>
           </div>
 

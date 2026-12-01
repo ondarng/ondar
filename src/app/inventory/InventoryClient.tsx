@@ -185,18 +185,14 @@ export function InventoryClient({
   };
 
   const categories = useMemo(() => {
-    const fromProducts = Array.from(new Set(products.map((p) => p.category).filter(Boolean))) as string[];
-    const defaults = [
-      "Clothing",
-      "Shoes",
-      "Bags & Luggage",
-      "Accessories & Jewelry",
-      "Beauty & Skincare",
-      "Food & Groceries",
-      "Electronics & Gadgets",
-      "Home & Living",
-    ];
-    return Array.from(new Set([...fromProducts, ...defaults]));
+    const seen = new Map<string, string>();
+    for (const p of products) {
+      const cat = p.category?.trim();
+      if (cat && !seen.has(cat.toLowerCase())) {
+        seen.set(cat.toLowerCase(), cat);
+      }
+    }
+    return Array.from(seen.values());
   }, [products]);
 
   const matchesFilters = (

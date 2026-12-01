@@ -77,19 +77,27 @@ export async function POST(req: NextRequest) {
 
       const uniqueSlug = `${baseSlug}-${Date.now().toString().slice(-4)}-${i}`;
 
-      // Handle image URLs (can be array or comma-separated string)
+      // Handle image URLs (supports http(s) URLs and compressed data:image/... URLs)
+      const isValidImage = (u: unknown): u is string =>
+        typeof u === "string" &&
+        (u.trim().startsWith("http") || u.trim().startsWith("data:image/"));
+
       let parsedImages: { url: string; position: number }[] = [];
       if (Array.isArray(p.imageUrls)) {
         parsedImages = p.imageUrls
-          .filter((u: any) => typeof u === "string" && u.trim().startsWith("http"))
+          .filter(isValidImage)
           .map((u: string, idx: number) => ({ url: u.trim(), position: idx }));
       } else if (typeof p.imageUrls === "string" && p.imageUrls.trim()) {
-        parsedImages = p.imageUrls
-          .split(",")
-          .map((u: string) => u.trim())
-          .filter((u: string) => u.startsWith("http"))
-          .map((u: string, idx: number) => ({ url: u, position: idx }));
-      } else if (typeof p.photoUrl === "string" && p.photoUrl.trim().startsWith("http")) {
+        if (p.imageUrls.trim().startsWith("data:image/")) {
+          parsedImages = [{ url: p.imageUrls.trim(), position: 0 }];
+        } else {
+          parsedImages = p.imageUrls
+            .split(",")
+            .map((u: string) => u.trim())
+            .filter(isValidImage)
+            .map((u: string, idx: number) => ({ url: u, position: idx }));
+        }
+      } else if (isValidImage(p.photoUrl)) {
         parsedImages = [{ url: p.photoUrl.trim(), position: 0 }];
       }
 

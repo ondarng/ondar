@@ -25,6 +25,7 @@ import {
   Tag,
   Truck,
   Users,
+  Wallet,
   X,
   Phone,
   MessageCircle,
@@ -271,6 +272,26 @@ export function MoreMenuScreen({
                   </p>
                   <p className="text-xs text-neutral-500 mt-0.5 font-normal truncate">
                     View and manage your customers
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-neutral-400 group-hover:text-neutral-700 transition-colors flex-shrink-0" />
+            </Link>
+
+            {/* Debt & Credit Book */}
+            <Link prefetch={true} href="/debts"
+              className="w-full text-left p-3.5 flex items-center justify-between hover:bg-neutral-50 transition-colors group cursor-pointer"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-[#E8F8EF] flex items-center justify-center text-[#00A859] flex-shrink-0">
+                  <Wallet className="w-5 h-5 stroke-[2]" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-neutral-900 group-hover:text-[#00A859] transition-colors">
+                    Debt &amp; Credit Book
+                  </p>
+                  <p className="text-xs text-neutral-500 mt-0.5 font-normal truncate">
+                    Track deposits, balances &amp; reminders
                   </p>
                 </div>
               </div>

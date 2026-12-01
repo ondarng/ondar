@@ -36,7 +36,8 @@ export function proxy(req: NextRequest) {
     url.pathname.startsWith("/more") ||
     url.pathname.startsWith("/admin") ||
     url.pathname.startsWith("/academy") ||
-    url.pathname.startsWith("/help");
+    url.pathname.startsWith("/help") ||
+    url.pathname.startsWith("/debts");
 
   if (isCoreAppRoute) {
     const targetUrl = new URL(url.pathname + search, `https://${rootDomain}`);

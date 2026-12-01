@@ -76,6 +76,7 @@ model Merchant {
   storeVisits     StoreVisit[]
   promoCodes      PromoCode[]
   reviews         OrderReview[]
+  debts           DebtRecord[]
 }
 
 model BusinessProfile {
@@ -487,4 +488,41 @@ model OrderReview {
   createdAt     DateTime  @default(now())
 
   @@index([merchantId, createdAt])
+}
+
+enum DebtStatus {
+  UNPAID
+  PARTIAL
+  PAID
+}
+
+model DebtRecord {
+  id              String        @id @default(cuid())
+  merchantId      String
+  merchant        Merchant      @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  customerName    String
+  customerPhone   String?
+  description     String
+  totalAmountKobo BigInt
+  paidAmountKobo  BigInt        @default(0)
+  dueDate         DateTime?
+  status          DebtStatus    @default(UNPAID)
+  note            String?
+  payments        DebtPayment[]
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([merchantId, status])
+  @@index([merchantId, createdAt])
+}
+
+model DebtPayment {
+  id         String     @id @default(cuid())
+  debtId     String
+  debt       DebtRecord @relation(fields: [debtId], references: [id], onDelete: Cascade)
+  amountKobo BigInt
+  note       String?
+  paidAt     DateTime   @default(now())
+
+  @@index([debtId])
 }

@@ -1092,25 +1092,16 @@ export function OrderDetailView({
           </p>
 
           {!isCancelled && (
-            <div>
+            <div className="space-y-2">
               {isAwaitingPayment ? (
-                <div className="space-y-2">
-                  <button
-                    onClick={() => handleStatusAction("CONFIRM_PAYMENT")}
-                    disabled={isSubmitting}
-                    className="w-full h-12 bg-[#00A859] hover:bg-[#00924c] disabled:opacity-60 text-white rounded-xl text-[13px] font-bold flex items-center justify-center gap-2 transition-colors shadow-sm cursor-pointer"
-                  >
-                    <CheckCircle2 className="w-4 h-4" />
-                    <span>Confirm Payment Received</span>
-                  </button>
-                  <button
-                    onClick={handleCopyLink}
-                    className="w-full h-11 bg-neutral-100 hover:bg-neutral-200 text-neutral-800 rounded-xl text-[13px] font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                  >
-                    {copiedLink ? <Check className="w-4 h-4 text-[#00A859]" /> : <Link2 className="w-4 h-4" />}
-                    <span>{copiedLink ? "Payment link copied!" : "Resend / copy payment link"}</span>
-                  </button>
-                </div>
+                <button
+                  onClick={() => handleStatusAction("CONFIRM_PAYMENT")}
+                  disabled={isSubmitting}
+                  className="w-full h-12 bg-[#00A859] hover:bg-[#00924c] disabled:opacity-60 text-white rounded-xl text-[13px] font-bold flex items-center justify-center gap-2 transition-colors shadow-sm cursor-pointer"
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>Confirm Payment Received</span>
+                </button>
               ) : order.orderStatus === "TO_FULFIL" ? (
                 isPickup ? (
                   <button
@@ -1142,6 +1133,29 @@ export function OrderDetailView({
                   Mark completed
                 </button>
               ) : null}
+
+              {/* Always allow merchant to copy or WhatsApp-reshare the order tracking link */}
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={handleCopyLink}
+                  className="h-11 bg-neutral-100 hover:bg-neutral-200 text-neutral-800 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  {copiedLink ? <Check className="w-3.5 h-3.5 text-[#00A859]" /> : <Link2 className="w-3.5 h-3.5" />}
+                  <span>{copiedLink ? "Link copied!" : "Copy tracking link"}</span>
+                </button>
+                <a
+                  href={`https://wa.me/${formatToWhatsappNumber(order.customerPhone)}?text=${encodeURIComponent(
+                    `Hi ${order.customerName.split(" ")[0]}, here is your live order tracking link for Order #${order.orderNumber}: ${paymentLink}`
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="h-11 bg-[#E8F8EF] hover:bg-[#DCFCE7] text-[#007A41] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <Share2 className="w-3.5 h-3.5" />
+                  <span>Send on WhatsApp</span>
+                </a>
+              </div>
             </div>
           )}
         </div>

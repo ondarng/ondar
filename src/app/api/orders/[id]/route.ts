@@ -13,12 +13,9 @@ function canRunOrderAction(order: {
 }, action: unknown) {
   switch (action) {
     case "CONFIRM_PAYMENT":
-      // Vendors can confirm payment on AWAITING_PAYMENT, PAYMENT_SENT, or even if an expired order was CANCELLED
-      // (e.g. customer paid after the 2-hour hold expired, vendor still wants to accept and fulfil)
-      return (
-        order.paymentStatus === "AWAITING_PAYMENT" &&
-        ["AWAITING_PAYMENT", "PAYMENT_SENT", "CANCELLED"].includes(order.orderStatus)
-      );
+      // Vendors can confirm payment whenever paymentStatus is AWAITING_PAYMENT
+      // (including AWAITING_PAYMENT, PAYMENT_SENT, EXPIRED, TO_FULFIL, or CANCELLED holds)
+      return order.paymentStatus === "AWAITING_PAYMENT";
     case "MARK_READY_FOR_PICKUP":
       return order.paymentStatus === "PAID" && order.deliveryType === "pickup" && order.orderStatus === "TO_FULFIL";
     case "MARK_OUT_FOR_DELIVERY":

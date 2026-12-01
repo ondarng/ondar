@@ -297,9 +297,7 @@ export function MoreMenuScreen({
             </Link>
 
             {/* Coupons & Discounts */}
-            <button
-              type="button"
-              onClick={() => setActiveFeatureModal("Coupons & Discounts")}
+            <Link prefetch={true} href="/settings/promos"
               className="w-full text-left p-3.5 flex items-center justify-between hover:bg-neutral-50 transition-colors group cursor-pointer"
             >
               <div className="flex items-center gap-3 min-w-0">
@@ -311,12 +309,12 @@ export function MoreMenuScreen({
                     Coupons & Discounts
                   </p>
                   <p className="text-xs text-neutral-500 mt-0.5 font-normal truncate">
-                    Create and manage offers
+                    Create % or ₦ off codes for checkout
                   </p>
                 </div>
               </div>
               <ChevronRight className="w-4 h-4 text-neutral-400 group-hover:text-neutral-700 transition-colors flex-shrink-0" />
-            </button>
+            </Link>
           </div>
         </div>
 
@@ -393,26 +391,6 @@ export function MoreMenuScreen({
                   </p>
                   <p className="text-xs text-neutral-500 mt-0.5 font-normal truncate">
                     Delivery rates, states, and coverage zones
-                  </p>
-                </div>
-              </div>
-              <ChevronRight className="w-4 h-4 text-neutral-400 group-hover:text-neutral-700 transition-colors flex-shrink-0" />
-            </Link>
-
-            {/* Promo Codes & Discounts */}
-            <Link prefetch={true} href="/settings/promos"
-              className="w-full text-left p-3.5 flex items-center justify-between hover:bg-neutral-50 transition-colors group cursor-pointer"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-xl bg-[#E8F8EF] flex items-center justify-center text-[#00A859] flex-shrink-0">
-                  <Tag className="w-5 h-5 stroke-[2]" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-sm font-bold text-neutral-900 group-hover:text-[#00A859] transition-colors">
-                    Promo Codes & Discounts
-                  </p>
-                  <p className="text-xs text-neutral-500 mt-0.5 font-normal truncate">
-                    Create % or ₦ off codes for checkout
                   </p>
                 </div>
               </div>
@@ -625,8 +603,6 @@ export function MoreMenuScreen({
                 ? "You have no unread merchant alerts. Order updates and payments will appear here."
                 : activeFeatureModal === "Customers"
                 ? "Customer database keeps track of every buyer who checked out on your storefront."
-                : activeFeatureModal === "Coupons & Discounts"
-                ? "Promotional discount codes can be shared with customers for checkout discounts."
                 : activeFeatureModal === "Shipping & Delivery"
                 ? "Configure flat rate delivery fees and pickup options for orders in Lagos and nationwide."
                 : "Manage delivery rates by state and local government areas across Nigeria."}

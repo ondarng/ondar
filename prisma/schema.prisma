@@ -362,16 +362,22 @@ model OrderLine {
 }
 
 model Customer {
-  id             String   @id @default(cuid())
-  merchantId     String
-  merchant       Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
-  phone          String   // Normalized +234
-  name           String
-  email          String?
-  totalOrders    Int      @default(0)
-  totalSpentKobo BigInt   @default(0)
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  id               String   @id @default(cuid())
+  merchantId       String
+  merchant         Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  phone            String   // Normalized +234
+  name             String
+  email            String?
+  tags             String[] @default([])
+  notes            String?
+  lastState        String?
+  lastArea         String?
+  lastAddress      String?
+  acceptsMarketing Boolean  @default(true)
+  totalOrders      Int      @default(0)
+  totalSpentKobo   BigInt   @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 
   @@unique([merchantId, phone])
 }

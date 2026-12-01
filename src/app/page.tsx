@@ -965,6 +965,16 @@ export default function LandingPage() {
                   </Link>
                 </li>
                 <li>
+                  <Link href="/academy" className="hover:text-neutral-900">
+                    Ondar Academy
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/help" className="hover:text-neutral-900">
+                    Help Center
+                  </Link>
+                </li>
+                <li>
                   <Link href="/terms" className="hover:text-neutral-900">
                     Terms &amp; Conditions
                   </Link>

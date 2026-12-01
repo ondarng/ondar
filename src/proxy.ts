@@ -5,6 +5,25 @@ export function proxy(req: NextRequest) {
   const rawHost = req.headers.get("x-forwarded-host") || req.headers.get("host") || "";
   const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "ondar.ng";
   const currentHost = rawHost.split(",")[0].trim().replace(`:${url.port}`, "").replace(/:\d+$/, "");
+  const search = url.search || "";
+
+  // Strictly reserve ondar.ng/... for Ondar itself:
+  // Redirect any /s/[slug]... path on root domain (or www) to https://[slug].ondar.ng/...
+  if (
+    (currentHost === rootDomain || currentHost === `www.${rootDomain}`) &&
+    url.pathname.startsWith("/s/")
+  ) {
+    const rest = url.pathname.slice("/s/".length);
+    const [targetSlug, ...segments] = rest.split("/");
+    if (targetSlug) {
+      const cleanSub = targetSlug.toLowerCase().trim();
+      const targetPath = segments.length > 0 ? `/${segments.join("/")}` : "/";
+      return NextResponse.redirect(
+        new URL(`${targetPath}${search}`, `https://${cleanSub}.${rootDomain}`),
+        308
+      );
+    }
+  }
 
   if (!currentHost.endsWith(`.${rootDomain}`)) {
     return NextResponse.next();
@@ -14,9 +33,6 @@ export function proxy(req: NextRequest) {
   if (!subdomain || subdomain === "www" || subdomain === "app") {
     return NextResponse.next();
   }
-
-  // Preserve any search/query params (e.g. ?custom=... or ?reference=...)
-  const search = url.search || "";
 
   // If the pathname already starts with /s/, don't double-prefix it!
   if (url.pathname.startsWith("/s/")) {

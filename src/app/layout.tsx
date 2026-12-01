@@ -16,14 +16,108 @@ const geistMono = localFont({
   variable: "--font-geist-mono",
 });
 
+const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://ondar.ng";
+
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://ondar.ng"),
-  title: "Ondar — Sell Faster, Stress Less",
-  description: "The simplest way for a solo Nigerian merchant to get paid and keep track.",
+  metadataBase: new URL(appUrl),
+  title: {
+    default: "Ondar — Create Your Nigerian Online Store & Collect Bank Transfers",
+    template: "%s | Ondar",
+  },
+  description:
+    "Launch your online storefront in 3 minutes. Built for Nigerian Instagram, WhatsApp, and TikTok sellers with direct bank transfers, stock holds, promo timers, CRM, and debt tracking.",
+  keywords: [
+    "Ondar",
+    "online store builder Nigeria",
+    "WhatsApp storefront Nigeria",
+    "sell online Nigeria",
+    "bank transfer checkout Nigeria",
+    "Nigerian SME ecommerce",
+    "Instagram shop Nigeria",
+    "Ondar Academy",
+  ],
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    locale: "en_NG",
+    url: appUrl,
+    siteName: "Ondar",
+    title: "Ondar — Sell Faster, Stress Less",
+    description:
+      "The simplest way for Nigerian SMEs to launch an online store, accept direct bank transfers, track stock, and manage customers.",
+    images: [
+      {
+        url: "/ondar-icon.png",
+        width: 512,
+        height: 512,
+        alt: "Ondar",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    site: "@ondarng",
+    creator: "@ondarng",
+    title: "Ondar — Sell Faster, Stress Less",
+    description:
+      "Launch your Nigerian online store in minutes with direct bank transfers, inventory holds, and WhatsApp order tracking.",
+    images: ["/ondar-icon.png"],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-snippet": -1,
+      "max-image-preview": "large",
+    },
+  },
+  verification: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+    ? { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION }
+    : undefined,
   icons: {
     icon: "/ondar-icon.png",
     apple: "/ondar-icon.png",
   },
+};
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      name: "Ondar",
+      url: "https://ondar.ng",
+      logo: "https://ondar.ng/ondar-icon.png",
+      sameAs: ["https://x.com/ondarng"],
+      contactPoint: {
+        "@type": "ContactPoint",
+        telephone: "+2347070911530",
+        contactType: "customer support",
+        areaServed: "NG",
+      },
+    },
+    {
+      "@type": "WebSite",
+      name: "Ondar",
+      url: "https://ondar.ng",
+    },
+    {
+      "@type": "SoftwareApplication",
+      name: "Ondar",
+      applicationCategory: "BusinessApplication",
+      operatingSystem: "Web",
+      url: "https://ondar.ng",
+      offers: {
+        "@type": "Offer",
+        price: "0",
+        priceCurrency: "NGN",
+      },
+    },
+  ],
 };
 
 export default function RootLayout({
@@ -34,6 +128,10 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
       <body className="min-h-screen bg-[#FDFDFD] text-neutral-900 antialiased">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
         <Suspense fallback={null}>
           <RouteProgressBar />
           <PlatformBeacon />

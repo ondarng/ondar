@@ -45,8 +45,8 @@ function createPrismaClient() {
       connectionString: connectionUrl,
       ssl: { rejectUnauthorized: false },
       min: 0, // Serverless-safe: avoid stale idle sockets after PgBouncer server drops
-      max: process.env.NODE_ENV === "production" ? 2 : 3, // Prevent connection pool exhaustion on Supabase
-      idleTimeoutMillis: 10000,
+      max: process.env.NODE_ENV === "production" ? 1 : 3, // 1 connection per serverless lambda to stay well under Supabase pool limits
+      idleTimeoutMillis: process.env.NODE_ENV === "production" ? 3000 : 10000,
       connectionTimeoutMillis: 10000, // 10s allowance for cross-region TLS handshakes
       keepAlive: true,
       keepAliveInitialDelayMillis: 1000,
@@ -90,10 +90,12 @@ function createPrismaClient() {
                 errObj?.message?.includes("Connection terminated") ||
                 errObj?.message?.includes("ECONNRESET") ||
                 errObj?.message?.includes("ETIMEDOUT") ||
-                errObj?.message?.includes("timeout");
+                errObj?.message?.includes("timeout") ||
+                errObj?.message?.includes("EMAXCONNSESSION") ||
+                errObj?.message?.includes("max clients reached");
 
               if (isConnectionError && attempt < 3) {
-                const backoffMs = attempt === 1 ? 50 : 150;
+                const backoffMs = attempt === 1 ? 100 : 300;
                 console.warn(
                   `[Prisma] Connection retry ${attempt}/3 for ${model}.${operation} in ${backoffMs}ms...`
                 );

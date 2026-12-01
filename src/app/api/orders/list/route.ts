@@ -94,8 +94,16 @@ export async function GET(req: NextRequest) {
     const limit = Math.min(100, Math.max(1, parseInt(limitParam || "25", 10)));
     const skip = (page - 1) * limit;
 
-    // Fetch orders, total counts and filtered total concurrently
-    const [orders, totalOrdersCount, needsAttentionCount, filteredTotal] = await Promise.all([
+    const hasExtraFilters =
+      Boolean(search) ||
+      orderStatuses.length > 0 ||
+      paymentStatuses.length > 0 ||
+      sources.length > 0 ||
+      deliveryTypes.length > 0 ||
+      Boolean(dateRange && dateRange !== "any");
+
+    // Fetch orders and counts concurrently (skip redundant count when no extra filters)
+    const [orders, totalOrdersCount, needsAttentionCount, extraFilteredCount] = await Promise.all([
       prisma.order.findMany({
         where,
         orderBy: { createdAt: "desc" },
@@ -134,8 +142,15 @@ export async function GET(req: NextRequest) {
           ],
         },
       }),
-      prisma.order.count({ where }),
+      hasExtraFilters ? prisma.order.count({ where }) : Promise.resolve(null),
     ]);
+
+    const filteredTotal =
+      extraFilteredCount !== null
+        ? extraFilteredCount
+        : tab === "needs_attention"
+        ? needsAttentionCount
+        : totalOrdersCount;
 
     return NextResponse.json({
       success: true,

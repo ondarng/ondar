@@ -80,7 +80,15 @@ export function OrdersClient({ storeSlug, initialOrders, initialCounts }: Orders
         }
       }
 
-      const res = await fetch(`/api/orders/list?${params.toString()}`);
+      let res = await fetch(`/api/orders/list?${params.toString()}`);
+      if (!res.ok && res.status >= 500) {
+        await new Promise((r) => setTimeout(r, 500));
+        res = await fetch(`/api/orders/list?${params.toString()}`);
+      }
+      if (res.status === 401) {
+        window.location.href = "/login";
+        return;
+      }
       if (res.ok) {
         const data = await res.json();
         const incomingOrders = data.orders || [];

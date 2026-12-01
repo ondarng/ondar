@@ -618,20 +618,45 @@ export function EditProductScreen({
               <label className="text-sm font-bold text-neutral-900">Category</label>
               <span className="text-[11px] text-neutral-400 font-normal">Optional</span>
             </div>
-            <div className="relative">
-              <select
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                className="w-full h-12 px-4 rounded-2xl border border-neutral-200 bg-white text-sm font-medium text-neutral-900 appearance-none outline-none focus:border-neutral-400 cursor-pointer"
-              >
-                <option value="">Select a category</option>
-                {CATEGORY_OPTIONS.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="w-5 h-5 text-neutral-600 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <div className="space-y-2.5">
+              <div className="relative">
+                <input
+                  type="text"
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  placeholder="Type your own category (e.g. 2-Piece Sets, Wigs, Skincare)"
+                  maxLength={50}
+                  className="w-full h-12 px-4 pr-16 rounded-2xl border border-neutral-200 bg-white text-sm font-medium text-neutral-900 placeholder:text-neutral-400 outline-none focus:border-neutral-400"
+                />
+                {category && (
+                  <button
+                    type="button"
+                    onClick={() => setCategory("")}
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-neutral-400 hover:text-neutral-700 cursor-pointer"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {CATEGORY_OPTIONS.map((cat) => {
+                  const active = category.trim().toLowerCase() === cat.toLowerCase();
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setCategory(active ? "" : cat)}
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer ${
+                        active
+                          ? "bg-[#00A859] border-[#00A859] text-white"
+                          : "bg-neutral-50 border-neutral-200 text-neutral-600 hover:border-neutral-300"
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
 

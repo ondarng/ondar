@@ -1,4 +1,4 @@
-import React from "react";
+import React, { cache } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Metadata } from "next";
@@ -23,10 +23,10 @@ interface Props {
   }>;
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { slug, productSlug } = await params;
+const getProductPageData = cache(async (slug: string, productSlug: string) => {
+  const cleanSlug = decodeURIComponent(slug || "").toLowerCase().trim();
+  const cleanProductSlug = decodeURIComponent(productSlug || "").trim();
 
-  const cleanSlug = (slug || "").toLowerCase().trim();
   const profile = await prisma.businessProfile.findFirst({
     where: {
       slug: { equals: cleanSlug, mode: "insensitive" },
@@ -34,21 +34,29 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   });
 
   if (!profile) {
-    return { title: "Product Not Found — Ondar" };
+    return { profile: null, rawProduct: null };
   }
 
   const rawProduct = await prisma.product.findFirst({
     where: {
       merchantId: profile.merchantId,
-      slug: productSlug,
+      slug: { equals: cleanProductSlug, mode: "insensitive" },
       status: "ACTIVE",
     },
     include: {
-      images: { orderBy: { position: "asc" }, take: 1 },
+      images: { orderBy: { position: "asc" } },
+      variants: { orderBy: { createdAt: "asc" } },
     },
   });
 
-  if (!rawProduct) {
+  return { profile, rawProduct };
+});
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug, productSlug } = await params;
+  const { profile, rawProduct } = await getProductPageData(slug, productSlug);
+
+  if (!profile || !rawProduct) {
     return { title: "Product Not Found — Ondar" };
   }
 
@@ -91,30 +99,9 @@ export default async function PublicProductPage({ params, searchParams }: Props)
   const { slug, productSlug } = await params;
   const { previewTemplate, classic } = await searchParams;
 
-  const cleanSlug = (slug || "").toLowerCase().trim();
-  const profile = await prisma.businessProfile.findFirst({
-    where: {
-      slug: { equals: cleanSlug, mode: "insensitive" },
-    },
-  });
+  const { profile, rawProduct } = await getProductPageData(slug, productSlug);
 
-  if (!profile) {
-    notFound();
-  }
-
-  const rawProduct = await prisma.product.findFirst({
-    where: {
-      merchantId: profile.merchantId,
-      slug: productSlug,
-      status: "ACTIVE",
-    },
-    include: {
-      images: { orderBy: { position: "asc" } },
-      variants: { orderBy: { createdAt: "asc" } },
-    },
-  });
-
-  if (!rawProduct) {
+  if (!profile || !rawProduct) {
     notFound();
   }
 

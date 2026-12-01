@@ -15,6 +15,7 @@ import { LuxeFashionCatalogClient } from "@/components/storefront/customer/LuxeF
 import { FoodCatalogClient } from "@/components/storefront/customer/FoodCatalogClient";
 import { StorefrontBeacon } from "@/components/storefront/StorefrontBeacon";
 import { StorefrontPromoBanner } from "@/components/storefront/StorefrontPromoBanner";
+import { StorefrontReviewsSection } from "@/components/storefront/StorefrontReviewsSection";
 
 interface Props {
   params: Promise<{
@@ -235,6 +236,7 @@ export default async function PublicStorefrontPage({ params, searchParams }: Pro
           previewTemplate={previewTemplate}
         />
       )}
+      <StorefrontReviewsSection storeSlug={slug} />
     </>
   );
 }

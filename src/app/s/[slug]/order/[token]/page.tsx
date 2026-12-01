@@ -33,6 +33,7 @@ export default async function PublicOrderPage({ params, searchParams }: Props) {
     where: { publicToken: token },
     include: {
       lines: true,
+      review: true,
       events: {
         orderBy: { createdAt: "asc" },
       },
@@ -127,6 +128,18 @@ export default async function PublicOrderPage({ params, searchParams }: Props) {
       logoUrl={profile.logoUrl}
       initialOrder={orderDetails}
       referenceFromUrl={reference || trxref}
+      showReviews={profile.showReviews}
+      initialReview={
+        rawOrder.review
+          ? {
+              id: rawOrder.review.id,
+              rating: rawOrder.review.rating,
+              comment: rawOrder.review.comment,
+              merchantReply: rawOrder.review.merchantReply,
+              createdAt: rawOrder.review.createdAt.toISOString(),
+            }
+          : null
+      }
     />
   );
 }

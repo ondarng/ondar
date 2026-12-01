@@ -75,6 +75,7 @@ model Merchant {
   orderCounter    OrderCounter?
   storeVisits     StoreVisit[]
   promoCodes      PromoCode[]
+  reviews         OrderReview[]
 }
 
 model BusinessProfile {
@@ -103,6 +104,7 @@ model BusinessProfile {
   pickupEnabled    Boolean @default(false)
   pickupInstructions String? @default("Call on arrival. Please have your order number ready.")
   returnPolicy   String?  @default("Returns accepted within 7 days of delivery. Items must be unused and in their original condition. Message us on WhatsApp to arrange a return. Return delivery is paid by the customer unless the item is faulty.")
+  showReviews    Boolean  @default(true)
 
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
@@ -316,6 +318,7 @@ model Order {
   lines                OrderLine[]
   events               OrderEvent[]
   paymentAttempts      PaymentAttempt[]
+  review               OrderReview?
   createdAt            DateTime      @default(now())
   updatedAt            DateTime      @updatedAt
 
@@ -467,4 +470,21 @@ model PlatformVisit {
   @@index([createdAt])
   @@index([source, createdAt])
   @@index([visitorId])
+}
+
+model OrderReview {
+  id            String    @id @default(cuid())
+  merchantId    String
+  merchant      Merchant  @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  orderId       String    @unique
+  order         Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  customerName  String    // Public-safe display e.g. "Amaka O."
+  productName   String?   // Snapshot of primary item ordered
+  rating        Int       // 1..5
+  comment       String?
+  merchantReply String?
+  repliedAt     DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([merchantId, createdAt])
 }

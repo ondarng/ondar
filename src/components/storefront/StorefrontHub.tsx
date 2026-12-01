@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -121,38 +121,40 @@ export function StorefrontHub({
   const [copiedLink, setCopiedLink] = useState(false);
   const [copiedStoreLink, setCopiedStoreLink] = useState(false);
 
-  // Reviews Screen State
-  const [reviewsList, setReviewsList] = useState<ReviewItem[]>([
-    {
-      id: "rev-1",
-      customerName: "Amaka O.",
-      verified: true,
-      date: "12 Oct 2026",
-      rating: 5,
-      productName: activeProducts[0]?.name || "Everyday mini tote",
-      reviewText:
-        "The Cocoa colour is even lovelier in person. Fits my phone, wallet and keys without feeling bulky.",
-      reply: undefined,
-    },
-    {
-      id: "rev-2",
-      customerName: "Chidi N.",
-      verified: true,
-      date: "8 Oct 2026",
-      rating: 5,
-      productName: activeProducts[0]?.name || "Everyday mini tote",
-      reviewText: "Bought the Black one as a gift. Neat finishing and arrived well packed.",
-      reply: {
-        storeName: businessName,
-        date: "9 Oct",
-        text: "Thanks, Chidi. We hope they love their gift!",
-      },
-    },
-  ]);
-  const [draftReplyText, setDraftReplyText] = useState(
-    "Thank you, Amaka! So glad your everyday essentials have a new home."
-  );
+  // Reviews Screen State (loaded from /api/reviews)
+  const [reviewsList, setReviewsList] = useState<ReviewItem[]>([]);
+  const [draftReplyText, setDraftReplyText] = useState("");
   const [isPostingReply, setIsPostingReply] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/reviews")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (!active || !json) return;
+        if (typeof json.showReviews === "boolean") {
+          setShowReviews(json.showReviews);
+        }
+        if (Array.isArray(json.reviews)) {
+          setReviewsList(
+            json.reviews.map((r: any) => ({
+              id: r.id,
+              customerName: r.customerName,
+              verified: true,
+              date: r.date,
+              rating: r.rating,
+              productName: r.productName,
+              reviewText: r.reviewText,
+              reply: r.reply,
+            }))
+          );
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const selectedProduct =
     activeProducts.find((p) => p.id === selectedProductId) || activeProducts[0];
@@ -200,27 +202,50 @@ export function StorefrontHub({
     }
   };
 
-  const handlePostReply = (reviewId: string) => {
+  const handleToggleReviews = async () => {
+    const next = !showReviews;
+    setShowReviews(next);
+    try {
+      await fetch("/api/reviews", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ showReviews: next }),
+      });
+    } catch {
+      // Revert on failure
+      setShowReviews(!next);
+    }
+  };
+
+  const handlePostReply = async (reviewId: string) => {
     if (!draftReplyText.trim()) return;
     setIsPostingReply(true);
-    setTimeout(() => {
-      setReviewsList((prev) =>
-        prev.map((r) =>
-          r.id === reviewId
-            ? {
-                ...r,
-                reply: {
-                  storeName: businessName,
-                  date: "Today",
-                  text: draftReplyText.trim(),
-                },
-              }
-            : r
-        )
-      );
+    try {
+      const res = await fetch("/api/reviews", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reviewId, reply: draftReplyText.trim() }),
+      });
+      if (res.ok) {
+        setReviewsList((prev) =>
+          prev.map((r) =>
+            r.id === reviewId
+              ? {
+                  ...r,
+                  reply: {
+                    storeName: businessName,
+                    date: "Today",
+                    text: draftReplyText.trim(),
+                  },
+                }
+              : r
+          )
+        );
+        setDraftReplyText("");
+      }
+    } finally {
       setIsPostingReply(false);
-      setDraftReplyText("");
-    }, 400);
+    }
   };
 
   // Nav switcher helper
@@ -997,7 +1022,7 @@ export function StorefrontHub({
                 </div>
                 <button
                   type="button"
-                  onClick={() => setShowReviews(!showReviews)}
+                  onClick={handleToggleReviews}
                   className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer ${
                     showReviews ? "bg-[#00A859]" : "bg-neutral-200"
                   }`}

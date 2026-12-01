@@ -20,6 +20,7 @@ import {
   ExternalLink,
   FileText,
   ShieldCheck,
+  Star,
 } from "lucide-react";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 import { CartProvider } from "@/context/StorefrontCartContext";
@@ -96,6 +97,14 @@ interface StorefrontOrderClientProps {
   logoUrl?: string | null;
   initialOrder: OrderDetails;
   referenceFromUrl?: string;
+  showReviews?: boolean;
+  initialReview?: {
+    id: string;
+    rating: number;
+    comment: string | null;
+    merchantReply: string | null;
+    createdAt: string;
+  } | null;
 }
 
 export function StorefrontOrderClient(props: StorefrontOrderClientProps) {
@@ -123,6 +132,8 @@ function OrderContent({
   logoUrl,
   initialOrder,
   referenceFromUrl,
+  showReviews = true,
+  initialReview = null,
 }: StorefrontOrderClientProps) {
   const [order, setOrder] = useState<OrderDetails>(initialOrder);
   const [isVerifying, setIsVerifying] = useState(false);
@@ -131,6 +142,39 @@ function OrderContent({
   const [isClaimingPayment, setIsClaimingPayment] = useState(false);
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [lastRefreshedAt, setLastRefreshedAt] = useState<Date>(new Date());
+
+  // Verified Buyer Review state
+  const [submittedReview, setSubmittedReview] = useState(initialReview);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState("");
+  const [isSubmittingReview, setIsSubmittingReview] = useState(false);
+  const [reviewError, setReviewError] = useState<string | null>(null);
+
+  const handleSubmitReview = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setReviewError(null);
+    setIsSubmittingReview(true);
+    try {
+      const res = await fetch(`/api/orders/track/${order.publicToken}/review`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          rating: reviewRating,
+          comment: reviewComment.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setReviewError(data.error || "Could not submit review.");
+      } else if (data.review) {
+        setSubmittedReview(data.review);
+      }
+    } catch {
+      setReviewError("Network error submitting review.");
+    } finally {
+      setIsSubmittingReview(false);
+    }
+  };
 
   // Function to refresh order from backend
   const refreshOrder = useCallback(
@@ -693,6 +737,103 @@ function OrderContent({
               </div>
             </div>
           </div>
+
+          {/* ============================================================== */}
+          {/* VERIFIED BUYER RATING & REVIEW (ONLY WHEN COMPLETED) */}
+          {/* ============================================================== */}
+          {isCompleted && showReviews !== false && (
+            <div className="bg-white rounded-3xl p-5 border border-neutral-200 shadow-2xs space-y-3">
+              {submittedReview ? (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-bold text-neutral-900">Your Verified Review</h3>
+                    <span className="px-2 py-0.5 rounded-full bg-[#E8F8EF] text-[#007A41] text-[10px] font-bold">
+                      Submitted
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <Star
+                        key={star}
+                        className={`w-4 h-4 ${
+                          star <= submittedReview.rating
+                            ? "text-amber-400 fill-amber-400"
+                            : "text-neutral-200"
+                        }`}
+                      />
+                    ))}
+                    <span className="text-xs font-bold text-neutral-700 ml-1">
+                      {submittedReview.rating}/5
+                    </span>
+                  </div>
+                  {submittedReview.comment && (
+                    <p className="text-xs text-neutral-700 leading-relaxed">
+                      &ldquo;{submittedReview.comment}&rdquo;
+                    </p>
+                  )}
+                  {submittedReview.merchantReply && (
+                    <div className="mt-2 p-3 rounded-2xl bg-neutral-50 border border-neutral-200/70 text-xs">
+                      <p className="text-[10px] font-bold text-neutral-500 uppercase">
+                        Reply from {businessName}
+                      </p>
+                      <p className="text-neutral-800 mt-0.5">{submittedReview.merchantReply}</p>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <form onSubmit={handleSubmitReview} className="space-y-3">
+                  <div>
+                    <h3 className="text-sm font-bold text-neutral-900">Rate your order</h3>
+                    <p className="text-xs text-neutral-500 mt-0.5">
+                      Share your experience with {businessName}.
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <button
+                        key={star}
+                        type="button"
+                        onClick={() => setReviewRating(star)}
+                        className="p-1 cursor-pointer transition-transform hover:scale-110"
+                        aria-label={`Rate ${star} stars`}
+                      >
+                        <Star
+                          className={`w-7 h-7 ${
+                            star <= reviewRating
+                              ? "text-amber-400 fill-amber-400"
+                              : "text-neutral-200"
+                          }`}
+                        />
+                      </button>
+                    ))}
+                  </div>
+
+                  <textarea
+                    rows={3}
+                    value={reviewComment}
+                    onChange={(e) => setReviewComment(e.target.value)}
+                    placeholder="Optional: How was the item quality and delivery?"
+                    maxLength={500}
+                    className="w-full p-3 rounded-2xl border border-neutral-200 text-xs focus:outline-none focus:border-[#00A859]"
+                  />
+
+                  {reviewError && (
+                    <p className="text-xs text-red-600 font-semibold">{reviewError}</p>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={isSubmittingReview}
+                    className="w-full h-11 rounded-2xl bg-[#00A859] hover:bg-[#00964E] disabled:opacity-50 text-white font-bold text-xs flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    {isSubmittingReview && <Loader2 className="w-4 h-4 animate-spin" />}
+                    <span>Submit Verified Review</span>
+                  </button>
+                </form>
+              )}
+            </div>
+          )}
 
           {/* ============================================================== */}
           {/* DELIVERY OR PICKUP INSTRUCTIONS */}

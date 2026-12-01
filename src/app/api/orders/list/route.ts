@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import { getCurrentMerchant } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { triggerLazyHoldRelease } from "@/lib/holdExpiry";
@@ -28,16 +29,18 @@ export async function GET(req: NextRequest) {
       merchantId: merchant.id,
     };
 
+    const needsAttentionOr: Prisma.OrderWhereInput[] = [
+      { flag: { not: null } },
+      { paymentStatus: "AWAITING_PAYMENT", orderStatus: { not: "CANCELLED" } },
+      {
+        orderStatus: "TO_FULFIL",
+        createdAt: { lt: new Date(Date.now() - 24 * 60 * 60 * 1000) },
+      },
+    ];
+
     // Needs attention filter
     if (tab === "needs_attention") {
-      where.OR = [
-        { flag: { not: null } },
-        { paymentRoute: "BANK_TRANSFER", paymentStatus: "AWAITING_PAYMENT", paymentSentAt: { not: null } },
-        {
-          orderStatus: "TO_FULFIL",
-          createdAt: { lt: new Date(Date.now() - 24 * 60 * 60 * 1000) },
-        },
-      ];
+      where.OR = needsAttentionOr;
     }
 
     // Search by order number, customer name, phone
@@ -132,14 +135,7 @@ export async function GET(req: NextRequest) {
       prisma.order.count({
         where: {
           merchantId: merchant.id,
-          OR: [
-            { flag: { not: null } },
-            { paymentRoute: "BANK_TRANSFER", paymentStatus: "AWAITING_PAYMENT", paymentSentAt: { not: null } },
-            {
-              orderStatus: "TO_FULFIL",
-              createdAt: { lt: new Date(Date.now() - 24 * 60 * 60 * 1000) },
-            },
-          ],
+          OR: needsAttentionOr,
         },
       }),
       hasExtraFilters ? prisma.order.count({ where }) : Promise.resolve(null),

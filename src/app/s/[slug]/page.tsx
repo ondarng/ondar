@@ -14,6 +14,7 @@ import { FashionCatalogClient } from "@/components/storefront/customer/FashionCa
 import { LuxeFashionCatalogClient } from "@/components/storefront/customer/LuxeFashionCatalogClient";
 import { FoodCatalogClient } from "@/components/storefront/customer/FoodCatalogClient";
 import { StorefrontBeacon } from "@/components/storefront/StorefrontBeacon";
+import { StorefrontPromoBanner } from "@/components/storefront/StorefrontPromoBanner";
 
 interface Props {
   params: Promise<{
@@ -143,6 +144,7 @@ export default async function PublicStorefrontPage({ params, searchParams }: Pro
   return (
     <>
       <StorefrontBeacon slug={slug} />
+      <StorefrontPromoBanner storeSlug={slug} />
       {previewBanner}
       {templateId === "food" ? (
         <FoodCatalogClient

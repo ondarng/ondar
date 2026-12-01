@@ -155,7 +155,10 @@ function CheckoutContent({
     code: string;
     label: string;
     discountKobo: number;
+    freeShipping?: boolean;
+    isAutomatic?: boolean;
   } | null>(null);
+  const [promoAutoChecked, setPromoAutoChecked] = useState(false);
   const [promoError, setPromoError] = useState<string | null>(null);
   const [isValidatingPromo, setIsValidatingPromo] = useState(false);
   const [placedOrderSnapshot, setPlacedOrderSnapshot] = useState<{
@@ -462,12 +465,15 @@ function CheckoutContent({
   const [deliveryError, setDeliveryError] = useState("");
 
   // Delivery Pricing
-  const deliveryFeeKobo = useMemo(() => {
+  const rawDeliveryFeeKobo = useMemo(() => {
     if (placedOrderSnapshot) return placedOrderSnapshot.deliveryFeeKobo;
     if (deliveryType === "pickup") return 0;
     if (!selectedArea || !currentSelectedAreaObj) return 0;
     return currentSelectedAreaObj.isFree ? 0 : currentSelectedAreaObj.feeKobo;
   }, [placedOrderSnapshot, deliveryType, selectedArea, currentSelectedAreaObj]);
+
+  const deliveryFeeKobo =
+    !placedOrderSnapshot && appliedPromo?.freeShipping ? 0 : rawDeliveryFeeKobo;
 
   const subtotalKobo = useMemo(() => {
     if (placedOrderSnapshot) return placedOrderSnapshot.subtotalKobo;
@@ -483,14 +489,17 @@ function CheckoutContent({
   const discountedSubtotalKobo = Math.max(0, subtotalKobo - discountKobo);
   const discountFormatted = (discountKobo / 100).toLocaleString("en-NG");
 
-  const handleApplyPromo = async () => {
-    const clean = promoInput.trim().toUpperCase();
+  const validateAndApplyPromo = async (
+    codeToApply: string,
+    opts: { silent?: boolean; isAutomatic?: boolean } = {}
+  ) => {
+    const clean = codeToApply.trim().toUpperCase();
     if (!clean) {
-      setPromoError("Enter a promo code first.");
+      if (!opts.silent) setPromoError("Enter a promo code first.");
       return;
     }
     setIsValidatingPromo(true);
-    setPromoError(null);
+    if (!opts.silent) setPromoError(null);
     try {
       const res = await fetch("/api/promos/validate", {
         method: "POST",
@@ -499,6 +508,13 @@ function CheckoutContent({
           storeSlug,
           code: clean,
           subtotalKobo,
+          deliveryFeeKobo: rawDeliveryFeeKobo,
+          customerPhone: phone,
+          customerEmail: email,
+          items: items.map((it) => ({
+            productId: it.productId,
+            lineTotalKobo: Math.max(0, Number(it.priceKobo || 0)) * (Number(it.quantity) || 1),
+          })),
         }),
       });
       const data = await res.json();
@@ -507,17 +523,62 @@ function CheckoutContent({
           code: data.code,
           label: data.label,
           discountKobo: Number(data.discountKobo || 0),
+          freeShipping: Boolean(data.freeShipping),
+          isAutomatic: opts.isAutomatic,
         });
         setPromoInput("");
-      } else {
+        try {
+          sessionStorage.setItem(`ondar_promo_${storeSlug.toLowerCase().trim()}`, data.code);
+        } catch {
+          // Ignore
+        }
+      } else if (!opts.silent) {
         setPromoError(data.error || "Invalid promo code.");
       }
     } catch {
-      setPromoError("Could not verify promo code.");
+      if (!opts.silent) setPromoError("Could not verify promo code.");
     } finally {
       setIsValidatingPromo(false);
     }
   };
+
+  const handleApplyPromo = () => validateAndApplyPromo(promoInput, { silent: false });
+
+  // Auto-apply ?promo=CODE from URL / sessionStorage or active automatic flash sale
+  useEffect(() => {
+    if (promoAutoChecked || isCustomDeal || placedOrderSnapshot || subtotalKobo <= 0 || appliedPromo) {
+      return;
+    }
+    setPromoAutoChecked(true);
+    const cleanSlug = storeSlug.toLowerCase().trim();
+    let candidateCode = "";
+    try {
+      const qs = new URLSearchParams(window.location.search);
+      const urlPromo = qs.get("promo");
+      if (urlPromo && urlPromo.trim()) {
+        candidateCode = urlPromo.trim().toUpperCase();
+        sessionStorage.setItem(`ondar_promo_${cleanSlug}`, candidateCode);
+      } else {
+        candidateCode = sessionStorage.getItem(`ondar_promo_${cleanSlug}`) || "";
+      }
+    } catch {
+      // Ignore
+    }
+
+    if (candidateCode) {
+      validateAndApplyPromo(candidateCode, { silent: true });
+      return;
+    }
+
+    fetch(`/api/promos/active?storeSlug=${encodeURIComponent(cleanSlug)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (json?.promo?.isAutomatic && json.promo.code) {
+          validateAndApplyPromo(json.promo.code, { silent: true, isAutomatic: true });
+        }
+      })
+      .catch(() => {});
+  }, [promoAutoChecked, isCustomDeal, placedOrderSnapshot, subtotalKobo, appliedPromo, storeSlug]);
 
   // Paystack processing fee gross-up if customer pays (PAY-04 / 4.5)
   // Only applies when paying with Paystack and vendor chose "CUSTOMER"
@@ -1707,6 +1768,11 @@ function CheckoutContent({
                             onClick={() => {
                               setAppliedPromo(null);
                               setPromoError(null);
+                              try {
+                                sessionStorage.removeItem(`ondar_promo_${storeSlug.toLowerCase().trim()}`);
+                              } catch {
+                                // Ignore
+                              }
                             }}
                             className="text-[11px] font-bold text-red-600 hover:underline cursor-pointer"
                           >

@@ -18,6 +18,8 @@ describe("evaluatePromoForSubtotal", () => {
     expect(res).toEqual({
       valid: true,
       discountKobo: BigInt(10_000),
+      shippingDiscountKobo: BigInt(0),
+      freeShipping: false,
       label: "10% off",
     });
   });
@@ -30,6 +32,8 @@ describe("evaluatePromoForSubtotal", () => {
     expect(res).toEqual({
       valid: true,
       discountKobo: BigInt(50_000),
+      shippingDiscountKobo: BigInt(0),
+      freeShipping: false,
       label: "₦500 off",
     });
   });
@@ -42,6 +46,8 @@ describe("evaluatePromoForSubtotal", () => {
     expect(res).toEqual({
       valid: true,
       discountKobo: BigInt(120_000),
+      shippingDiscountKobo: BigInt(0),
+      freeShipping: false,
       label: "₦5,000 off",
     });
   });
@@ -90,5 +96,54 @@ describe("evaluatePromoForSubtotal", () => {
     if (!res.valid) {
       expect(res.error).toContain("Minimum order");
     }
+  });
+
+  it("applies FREE_SHIPPING and returns delivery fee waiver", () => {
+    const res = evaluatePromoForSubtotal(
+      { ...basePromo, type: "FREE_SHIPPING", value: 0 },
+      BigInt(200_000),
+      new Date(),
+      { deliveryFeeKobo: BigInt(150_000) }
+    );
+    expect(res).toEqual({
+      valid: true,
+      discountKobo: BigInt(0),
+      shippingDiscountKobo: BigInt(150_000),
+      freeShipping: true,
+      label: "Free delivery",
+    });
+  });
+
+  it("restricts discount to matching category items only", () => {
+    const res = evaluatePromoForSubtotal(
+      { ...basePromo, type: "PERCENT", value: 20, appliesToCategory: "Bags" },
+      BigInt(300_000),
+      new Date(),
+      {
+        items: [
+          { productId: "p1", category: "Bags", lineTotalKobo: BigInt(100_000) },
+          { productId: "p2", category: "Shoes", lineTotalKobo: BigInt(200_000) },
+        ],
+      }
+    );
+    expect(res).toEqual({
+      valid: true,
+      discountKobo: BigInt(20_000),
+      shippingDiscountKobo: BigInt(0),
+      freeShipping: false,
+      label: "20% off",
+    });
+  });
+
+  it("rejects category-restricted promo when no cart items match", () => {
+    const res = evaluatePromoForSubtotal(
+      { ...basePromo, type: "PERCENT", value: 20, appliesToCategory: "Bags" },
+      BigInt(200_000),
+      new Date(),
+      {
+        items: [{ productId: "p2", category: "Shoes", lineTotalKobo: BigInt(200_000) }],
+      }
+    );
+    expect(res.valid).toBe(false);
   });
 });

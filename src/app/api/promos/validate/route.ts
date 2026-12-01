@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { evaluatePromoForSubtotal } from "@/lib/promo";
+import { evaluatePromoForSubtotal, type PromoCartLine } from "@/lib/promo";
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { storeSlug, code, subtotalKobo } = body;
+    const { storeSlug, code, subtotalKobo, deliveryFeeKobo, customerPhone, customerEmail, items } = body;
 
     if (typeof storeSlug !== "string" || typeof code !== "string" || !code.trim()) {
       return NextResponse.json({ valid: false, error: "Please enter a promo code." }, { status: 400 });
@@ -14,6 +14,7 @@ export async function POST(req: NextRequest) {
     const cleanSlug = storeSlug.trim().toLowerCase();
     const cleanCode = code.trim().toUpperCase();
     const subtotalBigInt = BigInt(Math.max(0, Math.round(Number(subtotalKobo || 0))));
+    const deliveryBigInt = BigInt(Math.max(0, Math.round(Number(deliveryFeeKobo || 0))));
 
     const profile = await prisma.businessProfile.findFirst({
       where: { slug: { equals: cleanSlug, mode: "insensitive" } },
@@ -35,7 +36,56 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ valid: false, error: "Invalid promo code." }, { status: 404 });
     }
 
-    const result = evaluatePromoForSubtotal(promo, subtotalBigInt);
+    if (promo.onePerCustomer && (customerPhone || customerEmail)) {
+      const orClauses: Array<Record<string, unknown>> = [];
+      if (typeof customerPhone === "string" && customerPhone.trim()) {
+        orClauses.push({ customerPhone: customerPhone.trim() });
+      }
+      if (typeof customerEmail === "string" && customerEmail.trim()) {
+        orClauses.push({ customerEmail: { equals: customerEmail.trim(), mode: "insensitive" } });
+      }
+      if (orClauses.length > 0) {
+        const priorUse = await prisma.order.findFirst({
+          where: {
+            merchantId: profile.merchantId,
+            promoCode: promo.code,
+            orderStatus: { not: "CANCELLED" },
+            OR: orClauses,
+          },
+          select: { id: true },
+        });
+        if (priorUse) {
+          return NextResponse.json(
+            { valid: false, error: "You have already used this promo code." },
+            { status: 400 }
+          );
+        }
+      }
+    }
+
+    let resolvedItems: PromoCartLine[] | undefined;
+    if (Array.isArray(items) && items.length > 0) {
+      const productIds = items
+        .map((it: { productId?: unknown }) => (typeof it?.productId === "string" ? it.productId : ""))
+        .filter(Boolean);
+      if (productIds.length > 0) {
+        const dbProducts = await prisma.product.findMany({
+          where: { id: { in: productIds }, merchantId: profile.merchantId },
+          select: { id: true, category: true },
+        });
+        const catById = new Map(dbProducts.map((p) => [p.id, p.category]));
+        resolvedItems = items.map((it: { productId?: string; lineTotalKobo?: number }) => ({
+          productId: String(it.productId || ""),
+          category: catById.get(String(it.productId || "")) ?? null,
+          lineTotalKobo: BigInt(Math.max(0, Math.round(Number(it.lineTotalKobo || 0)))),
+        }));
+      }
+    }
+
+    const result = evaluatePromoForSubtotal(promo, subtotalBigInt, new Date(), {
+      deliveryFeeKobo: deliveryBigInt,
+      items: resolvedItems,
+    });
     if (!result.valid) {
       return NextResponse.json({ valid: false, error: result.error }, { status: 400 });
     }
@@ -43,8 +93,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       valid: true,
       code: promo.code,
+      type: promo.type,
       label: result.label,
       discountKobo: result.discountKobo.toString(),
+      freeShipping: result.freeShipping,
+      shippingDiscountKobo: result.shippingDiscountKobo.toString(),
     });
   } catch (err) {
     console.error("Promo validation error:", err);

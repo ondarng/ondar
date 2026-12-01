@@ -418,22 +418,29 @@ model StoreVisit {
 enum PromoDiscountType {
   PERCENT
   FIXED_KOBO
+  FREE_SHIPPING
 }
 
 model PromoCode {
-  id           String            @id @default(cuid())
-  merchantId   String
-  merchant     Merchant          @relation(fields: [merchantId], references: [id], onDelete: Cascade)
-  code         String            // Uppercase normalized code e.g. SAVE10
-  type         PromoDiscountType
-  value        Int               // Percentage (1-100) or flat kobo amount
-  minOrderKobo BigInt?
-  maxUses      Int?
-  usedCount    Int               @default(0)
-  expiresAt    DateTime?
-  isActive     Boolean           @default(true)
-  createdAt    DateTime          @default(now())
-  updatedAt    DateTime          @updatedAt
+  id                  String            @id @default(cuid())
+  merchantId          String
+  merchant            Merchant          @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  code                String            // Uppercase normalized code e.g. SAVE10
+  type                PromoDiscountType
+  value               Int               // Percentage (1-100), flat kobo amount, or 0 for FREE_SHIPPING
+  minOrderKobo        BigInt?
+  maxUses             Int?
+  usedCount           Int               @default(0)
+  onePerCustomer      Boolean           @default(false)
+  isAutomatic         Boolean           @default(false)
+  appliesToCategory   String?
+  appliesToProductIds String[]          @default([])
+  showTimer           Boolean           @default(false)
+  bannerText          String?
+  expiresAt           DateTime?
+  isActive            Boolean           @default(true)
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
 
   @@unique([merchantId, code])
   @@index([merchantId])

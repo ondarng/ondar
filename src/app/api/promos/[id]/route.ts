@@ -25,6 +25,10 @@ export async function PATCH(
     where: { id: existing.id },
     data: {
       isActive: typeof body.isActive === "boolean" ? body.isActive : existing.isActive,
+      showTimer:
+        typeof body.showTimer === "boolean"
+          ? body.showTimer && Boolean(existing.expiresAt)
+          : existing.showTimer,
     },
   });
 
@@ -33,6 +37,7 @@ export async function PATCH(
       id: updated.id,
       code: updated.code,
       isActive: updated.isActive,
+      showTimer: updated.showTimer,
     },
   });
 }

@@ -115,7 +115,7 @@ export async function POST(req: NextRequest) {
     const holdMinutes =
       paymentRoute === "PAYSTACK" ? 30 : CONFIG.HOLD_DURATION_AWAITING_PAYMENT_MINUTES;
     const order = await prisma.$transaction(async (tx) => {
-      const lines: { productId: string; name: string; priceKobo: bigint; quantity: number; lineTotal: bigint }[] = [];
+      const lines: { productId: string; name: string; priceKobo: bigint; quantity: number; lineTotal: bigint; category?: string | null }[] = [];
       let subtotalKobo = BigInt(0);
       for (const selection of requested.values()) {
         const product = await tx.product.findFirst({ where: { id: selection.productId, merchantId: profile.merchantId, status: "ACTIVE" }, include: { variants: true } });
@@ -149,11 +149,37 @@ export async function POST(req: NextRequest) {
 
         const lineTotal = priceKobo * BigInt(selection.quantity);
         subtotalKobo += lineTotal;
-        lines.push({ productId: product.id, name: variant ? `${product.name} — ${variant.title}` : product.name, priceKobo, quantity: selection.quantity, lineTotal });
+        lines.push({ productId: product.id, name: variant ? `${product.name} — ${variant.title}` : product.name, priceKobo, quantity: selection.quantity, lineTotal, category: product.category });
       }
       let appliedPromoCode: string | null = null;
       let discountKobo = BigInt(0);
-      if (!customLink && typeof promoCode === "string" && promoCode.trim()) {
+      let finalDeliveryFeeKobo = deliveryFeeKobo;
+      const evalItems = lines.map((l) => ({
+        productId: l.productId,
+        category: l.category,
+        lineTotalKobo: l.lineTotal,
+      }));
+
+      const checkOnePerCustomer = async (promoCodeStr: string) => {
+        const orClauses: Array<Record<string, unknown>> = [];
+        if (customerPhone.trim()) orClauses.push({ customerPhone: customerPhone.trim() });
+        if (typeof customerEmail === "string" && customerEmail.trim()) {
+          orClauses.push({ customerEmail: { equals: customerEmail.trim(), mode: "insensitive" } });
+        }
+        if (orClauses.length === 0) return false;
+        const prior = await tx.order.findFirst({
+          where: {
+            merchantId: profile.merchantId,
+            promoCode: promoCodeStr,
+            orderStatus: { not: "CANCELLED" },
+            OR: orClauses,
+          },
+          select: { id: true },
+        });
+        return Boolean(prior);
+      };
+
+      if (!customLink && typeof promoCode === "string" && promoCode.trim() && tx.promoCode) {
         const cleanCode = promoCode.trim().toUpperCase();
         const promo = await tx.promoCode.findFirst({
           where: { merchantId: profile.merchantId, code: cleanCode },
@@ -161,21 +187,56 @@ export async function POST(req: NextRequest) {
         if (!promo) {
           throw new Error("Invalid promo code.");
         }
-        const evalRes = evaluatePromoForSubtotal(promo, subtotalKobo);
+        if (promo.onePerCustomer && (await checkOnePerCustomer(promo.code))) {
+          throw new Error("You have already used this promo code.");
+        }
+        const evalRes = evaluatePromoForSubtotal(promo, subtotalKobo, new Date(), {
+          deliveryFeeKobo,
+          items: evalItems,
+        });
         if (!evalRes.valid) {
           throw new Error(evalRes.error);
         }
         appliedPromoCode = promo.code;
         discountKobo = evalRes.discountKobo;
+        if (evalRes.freeShipping) {
+          finalDeliveryFeeKobo = BigInt(0);
+        }
         await tx.promoCode.update({
           where: { id: promo.id },
           data: { usedCount: { increment: 1 } },
         });
+      } else if (!customLink && tx.promoCode?.findMany) {
+        const autoPromos = await tx.promoCode.findMany({
+          where: { merchantId: profile.merchantId, isActive: true, isAutomatic: true },
+          orderBy: { createdAt: "desc" },
+        });
+        for (const promo of autoPromos) {
+          if (promo.onePerCustomer && (await checkOnePerCustomer(promo.code))) {
+            continue;
+          }
+          const evalRes = evaluatePromoForSubtotal(promo, subtotalKobo, new Date(), {
+            deliveryFeeKobo,
+            items: evalItems,
+          });
+          if (evalRes.valid) {
+            appliedPromoCode = promo.code;
+            discountKobo = evalRes.discountKobo;
+            if (evalRes.freeShipping) {
+              finalDeliveryFeeKobo = BigInt(0);
+            }
+            await tx.promoCode.update({
+              where: { id: promo.id },
+              data: { usedCount: { increment: 1 } },
+            });
+            break;
+          }
+        }
       }
 
       const counter = await tx.orderCounter.upsert({ where: { merchantId: profile.merchantId }, create: { merchantId: profile.merchantId, nextOrderNumber: 1002 }, update: { nextOrderNumber: { increment: 1 } } });
       const discountedSubtotal = subtotalKobo > discountKobo ? subtotalKobo - discountKobo : BigInt(0);
-      const totalKobo = discountedSubtotal + deliveryFeeKobo + processingFeeKobo;
+      const totalKobo = discountedSubtotal + finalDeliveryFeeKobo + processingFeeKobo;
       const created = await tx.order.create({
         data: {
           merchantId: profile.merchantId,
@@ -189,7 +250,7 @@ export async function POST(req: NextRequest) {
           customerEmail: typeof customerEmail === "string" ? customerEmail.trim() || null : null,
           customerNote: typeof customerNote === "string" ? customerNote.trim() || null : null,
           deliveryType,
-          deliveryFeeKobo,
+          deliveryFeeKobo: finalDeliveryFeeKobo,
           processingFeeKobo,
           deliveryState: deliveryType === "delivery" && typeof deliveryState === "string" ? deliveryState.trim() || null : null,
           deliveryArea: deliveryType === "delivery" && typeof deliveryArea === "string" ? deliveryArea.trim() || null : null,
@@ -201,7 +262,7 @@ export async function POST(req: NextRequest) {
           totalKobo,
           ondarCutKobo: computeOndarCutKobo(discountedSubtotal),
           holdExpiresAt: new Date(Date.now() + holdMinutes * 60_000),
-          lines: { create: lines }
+          lines: { create: lines.map(({ productId, name, priceKobo, quantity, lineTotal }) => ({ productId, name, priceKobo, quantity, lineTotal })) }
         }
       });
       if (customLink) {

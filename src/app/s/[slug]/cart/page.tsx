@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { generateCoveragePreview, ShippingStateRate } from "@/lib/shipping";
 import { StorefrontCartClient } from "@/components/storefront/customer/StorefrontCartClient";
+import { StorefrontPromoBanner } from "@/components/storefront/StorefrontPromoBanner";
 
 interface Props {
   params: Promise<{
@@ -79,17 +80,20 @@ export default async function PublicCartPage({ params, searchParams }: Props) {
   );
 
   return (
-    <StorefrontCartClient
-      businessName={profile.businessName}
-      storeSlug={slug}
-      city={profile.city}
-      state={profile.state}
-      tagline={profile.description}
-      whatsappNumber={profile.whatsappNumber}
-      phoneNumber={profile.phoneNumber || undefined}
-      returnPolicy={profile.returnPolicy}
-      coveragePreview={coveragePreview}
-      previewTemplate={previewTemplate}
-    />
+    <>
+      <StorefrontPromoBanner storeSlug={slug} />
+      <StorefrontCartClient
+        businessName={profile.businessName}
+        storeSlug={slug}
+        city={profile.city}
+        state={profile.state}
+        tagline={profile.description}
+        whatsappNumber={profile.whatsappNumber}
+        phoneNumber={profile.phoneNumber || undefined}
+        returnPolicy={profile.returnPolicy}
+        coveragePreview={coveragePreview}
+        previewTemplate={previewTemplate}
+      />
+    </>
   );
 }

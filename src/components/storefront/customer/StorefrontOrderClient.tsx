@@ -999,9 +999,19 @@ function OrderContent({
             </div>
           </div>
 
-          <p className="text-[11px] text-neutral-400 text-center leading-relaxed pt-2 pb-4">
-            Need help with your order? Contact <strong className="text-neutral-700">{businessName}</strong> directly for support.
-          </p>
+          <div className="pt-2 pb-4 text-center space-y-3">
+            <p className="text-[11px] text-neutral-400 leading-relaxed">
+              Need help with your order? Contact <strong className="text-neutral-700">{businessName}</strong> directly for support.
+            </p>
+            <StorefrontSocialLinks
+              instagram={instagram}
+              tiktok={tiktok}
+              twitter={twitter}
+              whatsappNumber={whatsappNumber || phoneNumber}
+              variant="pills"
+              className="justify-center"
+            />
+          </div>
         </main>
       </div>
 

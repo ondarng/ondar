@@ -78,8 +78,12 @@ export default function PromoSettingsPage() {
     }
   };
 
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
   useEffect(() => {
     loadPromos();
+    const id = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(id);
   }, []);
 
   const resetForm = () => {
@@ -464,7 +468,11 @@ export default function PromoSettingsPage() {
                 <input
                   type="datetime-local"
                   value={expiresAt}
-                  onChange={(e) => setExpiresAt(e.target.value)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setExpiresAt(val);
+                    if (val) setShowTimer(true);
+                  }}
                   className="w-full h-10 px-3 rounded-xl border border-neutral-200 text-xs focus:outline-none focus:border-[#00A859]"
                 />
               </div>
@@ -639,11 +647,23 @@ export default function PromoSettingsPage() {
                           </span>
                         </button>
                       )}
-                      {promo.expiresAt && (
-                        <span className="text-[11px] text-neutral-400">
-                          Ends {new Date(promo.expiresAt).toLocaleDateString()}
-                        </span>
-                      )}
+                      {promo.expiresAt && (() => {
+                        const diffMs = new Date(promo.expiresAt).getTime() - nowMs;
+                        if (diffMs <= 0) {
+                          return <span className="text-[11px] font-semibold text-red-500">Expired</span>;
+                        }
+                        const totalSec = Math.floor(diffMs / 1000);
+                        const d = Math.floor(totalSec / 86400);
+                        const h = String(Math.floor((totalSec % 86400) / 3600)).padStart(2, "0");
+                        const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, "0");
+                        const s = String(totalSec % 60).padStart(2, "0");
+                        return (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-[10px] font-mono font-bold text-amber-800">
+                            <Clock className="w-2.5 h-2.5" />
+                            {d > 0 ? `${d}d ${h}:${m}:${s}` : `${h}:${m}:${s}`}
+                          </span>
+                        );
+                      })()}
                     </div>
 
                     <button

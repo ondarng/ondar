@@ -76,6 +76,12 @@ export function HelpCenterClient({ initialTopic }: { initialTopic?: string }) {
 
           <div className="flex items-center gap-2">
             <Link
+              href="/academy"
+              className="px-3 py-1.5 rounded-xl border border-[#00A859]/30 bg-[#F0FDF4] text-xs font-bold text-[#007A41] hover:bg-[#DCFCE7]"
+            >
+              Ondar Academy
+            </Link>
+            <Link
               href="/login"
               className="px-3 py-1.5 rounded-xl border border-neutral-200 text-xs font-bold text-neutral-700 hover:bg-neutral-50"
             >

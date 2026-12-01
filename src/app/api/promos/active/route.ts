@@ -24,9 +24,13 @@ export async function GET(req: NextRequest) {
       where: {
         merchantId: profile.merchantId,
         isActive: true,
-        OR: [{ isAutomatic: true }, { showTimer: true }],
+        OR: [
+          { isAutomatic: true },
+          { showTimer: true },
+          { expiresAt: { gt: now } },
+        ],
       },
-      orderBy: [{ isAutomatic: "desc" }, { createdAt: "desc" }],
+      orderBy: [{ isAutomatic: "desc" }, { showTimer: "desc" }, { createdAt: "desc" }],
     });
 
     const active = candidates.find((p) => {
@@ -46,7 +50,7 @@ export async function GET(req: NextRequest) {
         value: active.value,
         label: formatPromoLabel(active.type, active.value),
         isAutomatic: active.isAutomatic,
-        showTimer: active.showTimer,
+        showTimer: Boolean(active.expiresAt),
         expiresAt: active.expiresAt ? active.expiresAt.toISOString() : null,
         bannerText: active.bannerText,
         minOrderKobo: active.minOrderKobo ? active.minOrderKobo.toString() : null,

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { ShippingStateRate } from "@/lib/shipping";
 import { StorefrontCheckoutClient } from "@/components/storefront/customer/StorefrontCheckoutClient";
+import { StorefrontPromoBanner } from "@/components/storefront/StorefrontPromoBanner";
 
 interface Props {
   params: Promise<{
@@ -243,23 +244,26 @@ export default async function PublicCheckoutPage({ params, searchParams }: Props
   }
 
   return (
-    <StorefrontCheckoutClient
-      businessName={profile.businessName}
-      storeSlug={slug}
-      city={profile.city}
-      state={profile.state}
-      tagline={profile.description}
-      pickupAddress={profile.address}
-      whatsappNumber={profile.whatsappNumber}
-      phoneNumber={profile.phoneNumber || undefined}
-      deliveryEnabled={profile.deliveryEnabled}
-      pickupEnabled={profile.pickupEnabled}
-      shippingRates={stateRates}
-      initialBankDetails={bankDetails}
-      hasPaystack={hasPaystack}
-      feeBearer={paymentConfig?.feeBearer === "CUSTOMER" ? "CUSTOMER" : "MERCHANT"}
-      customCheckout={customCheckoutData}
-      directItem={directCheckoutItem}
-    />
+    <>
+      <StorefrontPromoBanner storeSlug={slug} />
+      <StorefrontCheckoutClient
+        businessName={profile.businessName}
+        storeSlug={slug}
+        city={profile.city}
+        state={profile.state}
+        tagline={profile.description}
+        pickupAddress={profile.address}
+        whatsappNumber={profile.whatsappNumber}
+        phoneNumber={profile.phoneNumber || undefined}
+        deliveryEnabled={profile.deliveryEnabled}
+        pickupEnabled={profile.pickupEnabled}
+        shippingRates={stateRates}
+        initialBankDetails={bankDetails}
+        hasPaystack={hasPaystack}
+        feeBearer={paymentConfig?.feeBearer === "CUSTOMER" ? "CUSTOMER" : "MERCHANT"}
+        customCheckout={customCheckoutData}
+        directItem={directCheckoutItem}
+      />
+    </>
   );
 }

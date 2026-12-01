@@ -551,6 +551,14 @@ export function MoreMenuScreen({
             </p>
 
             <div className="space-y-2">
+              <Link
+                href="/help"
+                onClick={() => setIsHelpModalOpen(false)}
+                className="w-full h-12 rounded-2xl border border-[#00A859]/30 bg-[#F0FDF4] hover:bg-[#DCFCE7] text-[#007A41] font-bold text-xs flex items-center justify-center gap-2 transition-colors"
+              >
+                <HelpCircle className="w-4 h-4" />
+                <span>Browse Help Articles &amp; Guides</span>
+              </Link>
               <a
                 href={`https://wa.me/${ONDAR_SUPPORT_WHATSAPP}?text=${encodeURIComponent(
                   "Hello Ondar Support, I need help with my store."

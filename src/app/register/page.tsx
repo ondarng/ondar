@@ -123,12 +123,21 @@ export default function RegisterPage() {
           <Link href="/">
             <OndarLogo />
           </Link>
-          <Link
-            href="/login"
-            className="text-neutral-500 hover:text-neutral-900 transition-colors text-sm font-semibold py-1 px-2 rounded-lg"
-          >
-            Log in
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/help?topic=signup"
+              className="flex items-center gap-1 text-neutral-500 hover:text-neutral-900 transition-colors text-sm font-medium py-1 px-2 rounded-lg"
+            >
+              <HelpCircle className="w-4 h-4 text-neutral-500" />
+              <span>Help</span>
+            </Link>
+            <Link
+              href="/login"
+              className="text-neutral-500 hover:text-neutral-900 transition-colors text-sm font-semibold py-1 px-2 rounded-lg"
+            >
+              Log in
+            </Link>
+          </div>
         </header>
 
         {/* Hero Copy */}

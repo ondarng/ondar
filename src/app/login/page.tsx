@@ -201,13 +201,13 @@ export default function LoginPage() {
         {/* Top Header */}
         <header className="flex items-center justify-between pt-2 pb-6">
           <OndarLogo />
-          <button
-            type="button"
+          <Link
+            href="/help?topic=login"
             className="flex items-center gap-1.5 text-neutral-500 hover:text-neutral-900 transition-colors text-sm font-medium py-1 px-2 rounded-lg"
           >
             <HelpCircle className="w-4 h-4 text-neutral-500" />
             <span>Help</span>
-          </button>
+          </Link>
         </header>
 
         {/* Hero Copy */}

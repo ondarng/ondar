@@ -2,7 +2,7 @@
 
 import React, { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Clock, Sparkles, Check } from "lucide-react";
+import { Clock, Check } from "lucide-react";
 
 interface ActivePromo {
   code: string;
@@ -97,7 +97,6 @@ function StorefrontPromoBannerInner({ storeSlug }: { storeSlug: string }) {
     <div className="sticky top-0 z-40 bg-neutral-900 text-white px-4 py-2.5 text-xs border-b border-neutral-800 shadow-xs">
       <div className="max-w-[480px] mx-auto flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
-          <Sparkles className="w-3.5 h-3.5 text-[#00A859] shrink-0" />
           <span className="font-semibold truncate">{headline}</span>
           {promo.appliesToCategory && (
             <span className="text-[10px] text-neutral-300 hidden sm:inline">

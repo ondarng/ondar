@@ -53,8 +53,8 @@ export async function POST(
       );
     }
 
-    // Calculate 48-hour locked hold from now (PRD v2 Section 6: stock is never released while claimed payment is waiting)
-    const holdUntil = new Date(Date.now() + 48 * 60 * 60 * 1000);
+    // Calculate 6-hour locked hold from now while vendor verifies claimed payment
+    const holdUntil = new Date(Date.now() + 6 * 60 * 60 * 1000);
     const now = new Date();
 
     const [updatedOrder] = await prisma.$transaction([

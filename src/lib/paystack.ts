@@ -165,7 +165,7 @@ export async function updatePaystackSubaccount(
 /**
  * Ensures an Ondar subaccount exists on the merchant's Paystack account.
  * If one already exists with Ondar's settlement account, reuses it.
- * Otherwise creates a new subaccount with the 1% platform fee split.
+ * Otherwise creates a new subaccount with 0% platform fee split (subscription-only).
  */
 export async function ensureOndarSubaccountOnMerchant(
   merchantSecretKey: string
@@ -175,7 +175,7 @@ export async function ensureOndarSubaccountOnMerchant(
   }
   const ondarBank = process.env.ONDAR_SETTLEMENT_BANK || "058";
   const ondarAccount = process.env.ONDAR_SETTLEMENT_ACCOUNT_NUMBER || "0123456789";
-  const percentage = parseFloat(process.env.ONDAR_PERCENTAGE_CHARGE || "1.0");
+  const percentage = parseFloat(process.env.ONDAR_PERCENTAGE_CHARGE || "0");
 
   try {
     // 1. Check existing subaccounts under this merchant's Paystack
@@ -211,7 +211,7 @@ export async function ensureOndarSubaccountOnMerchant(
       settlementBank: ondarBank,
       accountNumber: ondarAccount,
       percentageCharge: percentage,
-      description: "Ondar platform maintenance and software fee (1%)",
+      description: "Ondar platform subaccount (0% sales cut)",
     },
     merchantSecretKey
   );

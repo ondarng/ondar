@@ -3,18 +3,11 @@ import { computeOndarCutKobo, computePaystackProcessingFeeKobo } from "@/lib/fee
 
 describe("Fee Calculations", () => {
   describe("computeOndarCutKobo", () => {
-    it("computes 1% of goods subtotal", () => {
-      // ₦10,000 = 1,000,000 kobo -> 1% = 10,000 kobo (₦100)
-      expect(computeOndarCutKobo(1_000_000)).toBe(BigInt(10_000));
-      // ₦50,000 = 5,000,000 kobo -> 1% = 50,000 kobo (₦500)
-      expect(computeOndarCutKobo(5_000_000)).toBe(BigInt(50_000));
-    });
-
-    it("caps Ondar cut at ₦1,000 (100,000 kobo)", () => {
-      // ₦200,000 = 20,000,000 kobo -> 1% would be ₦2,000 -> capped at ₦1,000
-      expect(computeOndarCutKobo(20_000_000)).toBe(BigInt(100_000));
-      // ₦1,000,000 = 100,000,000 kobo -> capped at ₦1,000
-      expect(computeOndarCutKobo(100_000_000)).toBe(BigInt(100_000));
+    it("returns 0 (subscription-only model: 0% cut)", () => {
+      expect(computeOndarCutKobo(1_000_000)).toBe(BigInt(0));
+      expect(computeOndarCutKobo(5_000_000)).toBe(BigInt(0));
+      expect(computeOndarCutKobo(20_000_000)).toBe(BigInt(0));
+      expect(computeOndarCutKobo(100_000_000)).toBe(BigInt(0));
     });
   });
 

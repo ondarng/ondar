@@ -292,8 +292,8 @@ function CheckoutContent({
   const [isClaimingPayment, setIsClaimingPayment] = useState(false);
   const [copiedField, setCopiedField] = useState<string | null>(null);
 
-  // 2-hour stock hold countdown (120 minutes)
-  const [secondsRemaining, setSecondsRemaining] = useState(120 * 60);
+  // 6-hour stock hold countdown (360 minutes)
+  const [secondsRemaining, setSecondsRemaining] = useState(360 * 60);
 
   useEffect(() => {
     if (currentStep !== 4) return;
@@ -340,8 +340,8 @@ function CheckoutContent({
       const data = await res.json();
       if (res.ok) {
         setIsPaymentSent(true);
-        // Lock hold for 48 hours
-        setSecondsRemaining(48 * 3600);
+        // Lock hold for 6 hours
+        setSecondsRemaining(6 * 3600);
 
         // Open merchant WhatsApp so customer can attach & send transfer proof screenshot directly
         if (cleanWhatsapp && typeof window !== "undefined") {
@@ -958,7 +958,7 @@ function CheckoutContent({
                 </p>
               </div>
 
-              {/* 2-Hour Stock Hold Countdown Card */}
+              {/* 6-Hour Stock Hold Countdown Card */}
               <div className="bg-[#FEF3C7]/50 border border-[#FDE68A] rounded-2xl p-4 flex items-start gap-3">
                 <div className="w-6 h-6 rounded-full border-2 border-[#92400E] flex items-center justify-center text-[#92400E] flex-shrink-0 mt-0.5">
                   <Clock className="w-3.5 h-3.5 stroke-[2.5]" />
@@ -969,8 +969,8 @@ function CheckoutContent({
                   </p>
                   <p className="mt-1 leading-relaxed text-[#A16207]">
                     {isPaymentSent
-                      ? "Your payment claim has been submitted. Your stock hold is extended for up to 48 hours while the vendor confirms receipt."
-                      : "Your items are held for 2 hours while waiting for payment. Transfer the exact amount or tap 'I have sent the payment' to secure your reservation."}
+                      ? "Your payment claim has been submitted. Your stock hold is locked for 6 hours while the vendor confirms receipt."
+                      : "Your items are held for 6 hours while waiting for payment. Transfer the exact amount or tap 'I have sent the payment' to secure your reservation."}
                   </p>
                 </div>
               </div>
@@ -1123,7 +1123,7 @@ function CheckoutContent({
                             className="w-full border border-neutral-200 rounded-xl px-3.5 py-2.5 text-xs text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:border-[#00A859] bg-neutral-50/50 focus:bg-white transition-colors"
                           />
                           <p className="text-[11px] text-neutral-400">
-                            Tapping &ldquo;I have sent the payment&rdquo; locks your hold for 48h and opens WhatsApp to send your receipt screenshot.
+                            Tapping &ldquo;I have sent the payment&rdquo; locks your hold for 6 hours and opens WhatsApp to send your receipt screenshot.
                           </p>
                         </div>
                       )}
@@ -1989,7 +1989,7 @@ function CheckoutContent({
                         Your price locks when you place the order
                       </h4>
                       <p className="mt-1 leading-relaxed">
-                        We&apos;ll recheck price and stock first. If anything changed, you&apos;ll review it before confirming. Your item is then held for 2 hours to complete payment.
+                        We&apos;ll recheck price and stock first. If anything changed, you&apos;ll review it before confirming. Your item is then held for 6 hours to complete payment.
                       </p>
                     </div>
                   </div>

@@ -69,8 +69,8 @@ export default function LandingPage() {
       a: "Yes, 100% safe. Customers pay directly into your own bank account (OPay, GTBank, Kuda, Zenith, etc.). Ondar never holds your sales money or delays your payout.",
     },
     {
-      q: "How does the 2-hour stock hold work?",
-      a: "The moment a customer places an order, Ondar atomically reserves that item for 2 hours so nobody else can buy the last piece. Once they tap 'I have sent payment', it locks for up to 48 hours while you confirm your bank alert. Unpaid expired holds release automatically every 15 minutes.",
+      q: "How does the 6-hour stock hold work?",
+      a: "The moment a customer places an order, Ondar atomically reserves that item for 6 hours so nobody else can buy the last piece. Once they tap 'I have sent payment', it stays locked for 6 hours while you confirm your bank alert. Unpaid expired holds release automatically every 15 minutes.",
     },
     {
       q: "What if my customers still want to negotiate in DMs?",
@@ -355,7 +355,7 @@ export default function LandingPage() {
             <div className="space-y-1 pb-5 border-b border-neutral-800 md:pb-0 md:border-b-0 md:border-l md:border-neutral-800 md:pl-6">
               <p className="text-sm font-bold text-white">Your stock stays in sync.</p>
               <p className="text-xs text-neutral-400">
-                Automatically reserved for 2 hours at checkout. No double-selling.
+                Automatically reserved for 6 hours at checkout. No double-selling.
               </p>
             </div>
             <div className="space-y-1 md:border-l md:border-neutral-800 md:pl-6">
@@ -431,12 +431,12 @@ export default function LandingPage() {
                 </span>
                 <h3 className="text-lg font-black text-neutral-950">Take orders. Stay in control.</h3>
                 <p className="text-xs text-neutral-600 leading-relaxed">
-                  Buyers check out in 60 seconds, lock stock for 2 hours, and transfer straight to your bank while you track every sale.
+                  Buyers check out in 60 seconds, lock stock for 6 hours, and transfer straight to your bank while you track every sale.
                 </p>
               </div>
               <div className="rounded-xl border border-neutral-200 bg-neutral-50 px-3.5 py-2.5 flex items-center justify-between text-xs">
                 <span className="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 font-bold text-[10px]">
-                  2h stock hold active
+                  6h stock hold active
                 </span>
                 <span className="font-bold text-neutral-700">Alert confirmed ✓</span>
               </div>
@@ -472,7 +472,7 @@ export default function LandingPage() {
                     Never sell the same item twice.
                   </h3>
                   <p className="text-xs sm:text-sm text-neutral-600 leading-relaxed">
-                    The moment a customer places an order, Ondar locks that item for <strong>2 hours</strong> (and up to 48h once payment is claimed). Expired unpaid orders auto-release every 15 minutes.
+                    The moment a customer places an order, Ondar locks that item for <strong>6 hours</strong> (including while payment is being verified). Expired unpaid orders auto-release every 15 minutes.
                   </p>
                 </div>
 
@@ -820,7 +820,7 @@ export default function LandingPage() {
                 Your next &ldquo;Order received&rdquo; starts with one link.
               </h2>
               <p className="text-xs sm:text-sm text-emerald-50/90 max-w-lg">
-                Turn messy Instagram and WhatsApp chats into calm, trackable sales with 2-hour stock holds and direct bank payouts.
+                Turn messy Instagram and WhatsApp chats into calm, trackable sales with 6-hour stock holds and direct bank payouts.
               </p>
               <div className="pt-1 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 sm:gap-4">
                 <Link

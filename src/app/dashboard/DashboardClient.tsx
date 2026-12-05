@@ -9,6 +9,7 @@ import { NotificationsModal } from "@/components/merchant/NotificationsModal";
 import { StoreLiveIllustration } from "@/components/StoreLiveIllustration";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { AddProductFlow } from "@/components/inventory/AddProductFlow";
+import { CustomCheckoutModal } from "@/components/inventory/CustomCheckoutModal";
 import {
   Bell,
   ChevronDown,
@@ -58,6 +59,7 @@ interface ProductItem {
   slug: string;
   priceKobo: string;
   stockOnHand: number;
+  stockReserved?: number;
   status: string;
   images: { url: string }[];
 }
@@ -185,7 +187,7 @@ export function DashboardClient({
       return {
         paidSales: metrics.todaySales,
         paidOrdersCount: metrics.todayTransactionsCount,
-        estProfit: Math.round(metrics.todaySales * 0.99),
+        estProfit: metrics.todaySales,
         transactionsCount: metrics.todayTransactionsCount,
         growthPct: metrics.salesGrowthPct,
       };
@@ -213,6 +215,9 @@ export function DashboardClient({
   // Share Modal
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+
+  // Custom DM Checkout Link Modal
+  const [isCustomCheckoutOpen, setIsCustomCheckoutOpen] = useState(false);
 
   // Add Product Modal
   const [isAddProductOpen, setIsAddProductOpen] = useState(false);
@@ -471,7 +476,7 @@ export function DashboardClient({
         {/* ============================================================== */}
         {/* GREETING HEADER */}
         {/* ============================================================== */}
-        <section className="mb-5">
+        <section className="mb-4">
           <h1 className="text-[26px] leading-tight font-black tracking-tight text-neutral-900 flex items-center gap-1.5">
             <span>{getGreeting()}, {merchantName}</span>
             <span className="text-2xl">👋</span>
@@ -479,6 +484,32 @@ export function DashboardClient({
           <p className="text-[13px] text-neutral-500 font-normal mt-0.5">
             Here’s what’s happening with your store today.
           </p>
+        </section>
+
+        {/* ============================================================== */}
+        {/* PRIMARY WEDGE: CUSTOM DM CHECKOUT LINK */}
+        {/* ============================================================== */}
+        <section className="mb-4">
+          <button
+            type="button"
+            onClick={() => setIsCustomCheckoutOpen(true)}
+            className="w-full rounded-2xl bg-[#00A859] hover:bg-[#00964E] text-white p-4 shadow-sm flex items-center justify-between transition-all active:scale-[0.99] cursor-pointer text-left"
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center flex-shrink-0">
+                <Link2 className="w-5 h-5 text-white" />
+              </div>
+              <div>
+                <p className="text-sm font-extrabold leading-tight">
+                  Create DM Checkout Link
+                </p>
+                <p className="text-[11px] text-emerald-50 font-medium mt-0.5">
+                  Lock agreed price &amp; reserve stock for WhatsApp/IG buyers
+                </p>
+              </div>
+            </div>
+            <ChevronRight className="w-5 h-5 text-white/90 flex-shrink-0" />
+          </button>
         </section>
 
         {/* ============================================================== */}
@@ -1246,6 +1277,19 @@ export function DashboardClient({
           </div>
         </div>
       )}
+
+      <CustomCheckoutModal
+        isOpen={isCustomCheckoutOpen}
+        onClose={() => setIsCustomCheckoutOpen(false)}
+        products={productsList.map((p) => ({
+          id: p.id,
+          name: p.name,
+          priceKobo: p.priceKobo,
+          stockOnHand: p.stockOnHand,
+          stockReserved: p.stockReserved ?? 0,
+        }))}
+        storeSlug={slug}
+      />
     </div>
   );
 }

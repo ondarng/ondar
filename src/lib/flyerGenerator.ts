@@ -189,7 +189,7 @@ export async function generateStoryFlyerDataUrl(opts: FlyerOptions): Promise<str
     ctx.fillText("Browse our catalog & order", imgBoxX, textY);
     ctx.fillStyle = "#4B5563";
     ctx.font = "600 30px system-ui, -apple-system, sans-serif";
-    ctx.fillText("2-hour stock hold • Direct bank transfer", imgBoxX, textY + 54);
+    ctx.fillText("6-hour stock hold • Direct bank transfer", imgBoxX, textY + 54);
   }
 
   // Bottom strip inside card: Link pill + QR code

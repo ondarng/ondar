@@ -7,10 +7,9 @@
  * Delivery and payment fees are strictly excluded.
  */
 export function computeOndarCutKobo(goodsSubtotalKobo: number | bigint): bigint {
-  const subtotal = BigInt(goodsSubtotalKobo);
-  const onePercent = subtotal / BigInt(100);
-  const capKobo = BigInt(1000 * 100); // ₦1,000 max cap
-  return onePercent > capKobo ? capKobo : onePercent;
+  // Subscription-only model: Ondar takes 0% cut from merchant sales.
+  void goodsSubtotalKobo;
+  return BigInt(0);
 }
 
 /**

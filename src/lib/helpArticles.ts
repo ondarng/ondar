@@ -64,7 +64,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     steps: [
       "At checkout, buyers see your bank name, account number, and account name.",
       "Once they transfer, they enter their sender name and tap 'I have sent the payment'.",
-      "Ondar locks the stock for 48 hours and opens their WhatsApp to send the transfer receipt directly to your WhatsApp.",
+      "Ondar locks the stock for 6 hours and opens their WhatsApp to send the transfer receipt directly to your WhatsApp.",
       "Verify the credit alert in your bank app, then open Orders → Needs Attention and tap 'Confirm Payment Received'.",
     ],
     tip: "Ondar never holds or takes a cut from your bank transfer sales.",

@@ -109,8 +109,8 @@ export default async function DashboardPage() {
     ordersGrowthPct = 100;
   }
 
-  // Est. profit (settlement is 99% of total paid sales after Ondar 1% split)
-  const estProfitNaira = Math.round(totalPaidNaira * 0.99);
+  // Est. profit (0% platform cut — merchant keeps 100% of total paid sales)
+  const estProfitNaira = totalPaidNaira;
 
   // 4. Pending payments
   const pendingOrders = orders.filter((o: any) => o.paymentStatus === "AWAITING_PAYMENT");
@@ -131,7 +131,7 @@ export default async function DashboardPage() {
     const kobo: bigint = orderList.reduce((acc: bigint, o: any) => acc + toSafeBigInt(o.totalKobo), BigInt(0));
     const paidSales = Math.round(Number(kobo) / 100);
     const paidOrdersCount = orderList.length;
-    const estProfit = Math.round(paidSales * 0.99);
+    const estProfit = paidSales;
     return {
       paidSales,
       paidOrdersCount,
@@ -288,6 +288,7 @@ export default async function DashboardPage() {
     slug: p.slug,
     priceKobo: p.priceKobo ? p.priceKobo.toString() : "0",
     stockOnHand: p.stockOnHand ?? 0,
+    stockReserved: p.stockReserved ?? 0,
     status: p.status,
     images: (p.images || []).map((img: any) => ({ url: img.url })),
   }));

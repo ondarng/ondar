@@ -1249,7 +1249,7 @@ export default function OnboardingPage() {
                     Ondar will create your Paystack payout subaccount for this bank account.
                   </p>
                   <p className="text-xs text-neutral-500 leading-relaxed font-normal">
-                    Ondar takes a 1% split on payments. Paystack’s processing fees also apply, so your final payout may be less than 99% of a sale.
+                    Ondar takes 0% of your sales (subscription-only). Paystack’s standard processing fees apply only if you enable card/Paystack payments.
                   </p>
                 </div>
 

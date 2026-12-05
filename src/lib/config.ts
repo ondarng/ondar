@@ -11,10 +11,10 @@ export const CONFIG = {
   ENABLE_PAYSTACK: process.env.NEXT_PUBLIC_ENABLE_PAYSTACK === "true",
 
   // Stock hold durations
-  HOLD_DURATION_AWAITING_PAYMENT_MINUTES: 120, // 2 hours initial hold (PRD v2 Section 6)
-  HOLD_DURATION_PAYMENT_SENT_HOURS: 48,        // up to 48 hours while vendor verifies claimed transfer
+  HOLD_DURATION_AWAITING_PAYMENT_MINUTES: 360, // 6 hours initial hold
+  HOLD_DURATION_PAYMENT_SENT_HOURS: 6,         // 6 hours while vendor verifies claimed transfer
 
-  // Platform cut (Only applies when Paystack is live, PENDING in Stage C)
-  ONDAR_CUT_PERCENT: 0.01,
-  ONDAR_CUT_CAP_NAIRA: 1000,
+  // Platform cut (Subscription-only model: 0% cut)
+  ONDAR_CUT_PERCENT: 0,
+  ONDAR_CUT_CAP_NAIRA: 0,
 } as const;

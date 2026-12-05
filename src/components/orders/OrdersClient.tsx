@@ -14,19 +14,28 @@ import {
   WifiOff,
   CheckCircle2,
   Share2,
+  Link2,
 } from "lucide-react";
 import { MerchantBottomNav } from "@/components/merchant/MerchantBottomNav";
 import { OrderFiltersDrawer, OrderFilterState } from "./OrderFiltersDrawer";
 import { OrderDetailView, OrderDetailData } from "./OrderDetailView";
+import { CustomCheckoutModal } from "@/components/inventory/CustomCheckoutModal";
 import { getStoreUrls } from "@/lib/urls";
 
 interface OrdersClientProps {
   storeSlug: string;
   initialOrders?: OrderDetailData[];
   initialCounts?: { total: number; needsAttention: number };
+  products?: {
+    id: string;
+    name: string;
+    priceKobo: string;
+    stockOnHand: number;
+    stockReserved: number;
+  }[];
 }
 
-export function OrdersClient({ storeSlug, initialOrders, initialCounts }: OrdersClientProps) {
+export function OrdersClient({ storeSlug, initialOrders, initialCounts, products = [] }: OrdersClientProps) {
   const [activeTab, setActiveTab] = useState<"all" | "needs_attention">("all");
   const [search, setSearch] = useState("");
   const [orders, setOrders] = useState<OrderDetailData[]>(initialOrders || []);
@@ -37,6 +46,7 @@ export function OrdersClient({ storeSlug, initialOrders, initialCounts }: Orders
   const [hasNetworkError, setHasNetworkError] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState<OrderDetailData | null>(null);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [isCustomCheckoutOpen, setIsCustomCheckoutOpen] = useState(false);
   const [copiedShopLink, setCopiedShopLink] = useState(false);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
@@ -197,14 +207,24 @@ export function OrdersClient({ storeSlug, initialOrders, initialCounts }: Orders
   return (
     <div className="min-h-screen bg-neutral-50 pb-24 text-neutral-900">
       <div className="max-w-[430px] mx-auto px-4 pt-4 space-y-4">
-        {/* Top Header CTA: + Record a sale */}
-        <Link
-          href="/orders/record"
-          className="w-full h-12 bg-[#00A859] hover:bg-[#00924c] text-white rounded-2xl font-bold text-[14px] flex items-center justify-center gap-2 transition-colors shadow-sm"
-        >
-          <Plus className="w-5 h-5 stroke-[2.5]" />
-          Record a sale
-        </Link>
+        {/* Top Header CTAs: DM Checkout Link (primary) + Record a sale */}
+        <div className="grid grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            onClick={() => setIsCustomCheckoutOpen(true)}
+            className="h-12 bg-[#00A859] hover:bg-[#00924c] text-white rounded-2xl font-bold text-[13px] flex items-center justify-center gap-1.5 transition-colors shadow-sm cursor-pointer px-3"
+          >
+            <Link2 className="w-4 h-4 stroke-[2.5]" />
+            <span>DM Checkout Link</span>
+          </button>
+          <Link
+            href="/orders/record"
+            className="h-12 bg-white hover:bg-neutral-50 border border-neutral-200 text-neutral-900 rounded-2xl font-bold text-[13px] flex items-center justify-center gap-1.5 transition-colors shadow-2xs px-3"
+          >
+            <Plus className="w-4 h-4 stroke-[2.5]" />
+            <span>Record a sale</span>
+          </Link>
+        </div>
 
         {/* Segmented Tabs: All orders vs Needs attention */}
         <div className="bg-neutral-200/70 p-1 rounded-2xl flex items-center">
@@ -499,6 +519,13 @@ export function OrdersClient({ storeSlug, initialOrders, initialCounts }: Orders
         filters={filters}
         onApply={(newFilters) => setFilters(newFilters)}
         filteredCount={orders.length}
+      />
+
+      <CustomCheckoutModal
+        isOpen={isCustomCheckoutOpen}
+        onClose={() => setIsCustomCheckoutOpen(false)}
+        products={products}
+        storeSlug={storeSlug}
       />
 
       <MerchantBottomNav active="orders" pendingBadgeCount={counts.needsAttention} />

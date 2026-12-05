@@ -11,6 +11,7 @@ export default async function OrdersPage() {
 
   let profile: { slug: string | null } | null = null;
   let orders: any[] = [];
+  let products: any[] = [];
   let totalOrdersCount = 0;
   let needsAttentionCount = 0;
 
@@ -58,11 +59,23 @@ export default async function OrdersPage() {
           ],
         },
       }),
+      prisma.product.findMany({
+        where: { merchantId: merchant.id },
+        orderBy: { createdAt: "desc" },
+        select: {
+          id: true,
+          name: true,
+          priceKobo: true,
+          stockOnHand: true,
+          stockReserved: true,
+        },
+      }),
     ]);
     profile = results[0];
     orders = results[1] || [];
     totalOrdersCount = results[2] || 0;
     needsAttentionCount = results[3] || 0;
+    products = results[4] || [];
   } catch (error) {
     console.error("OrdersPage query notice:", error);
   }
@@ -118,6 +131,14 @@ export default async function OrdersPage() {
     })),
   }));
 
+  const serializedProducts = (products || []).map((p) => ({
+    id: p.id,
+    name: p.name || "Product",
+    priceKobo: p.priceKobo ? p.priceKobo.toString() : "0",
+    stockOnHand: p.stockOnHand ?? 0,
+    stockReserved: p.stockReserved ?? 0,
+  }));
+
   return (
     <OrdersClient
       storeSlug={profile?.slug || ""}
@@ -126,6 +147,7 @@ export default async function OrdersPage() {
         total: totalOrdersCount,
         needsAttention: needsAttentionCount,
       }}
+      products={serializedProducts}
     />
   );
 }

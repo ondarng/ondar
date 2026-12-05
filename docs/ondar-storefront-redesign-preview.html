@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ondar Storefront Redesign — Interactive Preview</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root { --emerald: #00a859; }
+    body {
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #f7f7f5;
+      color: #171717;
+    }
+    .standard-preview { max-width: 1180px !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+    .standard-preview header { border-bottom: 1px solid #e5e7eb; }
+    .standard-preview header > div { max-width: 1180px; margin: 0 auto; height: 72px; }
+    .standard-preview > div { max-width: 1180px; margin: 0 auto; }
+    #standard-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .product-card:hover .product-image { transform: scale(1.02); }
+    .product-image { transition: transform 300ms ease; }
+    @media (min-width: 768px) {
+      body { background: #fff; }
+      #standard-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px 18px; }
+      #standard-categories { padding-bottom: 8px; }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-white text-neutral-900 antialiased">
+  <main class="standard-preview mx-auto w-full max-w-[1180px] overflow-hidden bg-[#FDFDFD]">
+    <div class="bg-neutral-950 px-4 py-2 text-center text-[11px] font-semibold text-white">
+      Secure checkout · Delivery calculated at checkout
+    </div>
+    <header class="sticky top-0 z-20 border-b border-neutral-200 bg-white">
+      <div class="flex h-16 items-center justify-between px-4 md:px-8">
+        <a href="#" class="flex items-center gap-2" aria-label="Ada's Edit home">
+          <span class="flex h-9 w-9 items-center justify-center rounded-full bg-neutral-950 text-sm font-bold text-white">AE</span>
+          <span class="text-lg font-black tracking-tight">ADA'S EDIT</span>
+        </a>
+
+        <nav class="hidden items-center gap-7 text-sm font-semibold md:flex" aria-label="Main navigation">
+          <a href="#shop" class="hover:text-[#007A41]">Shop</a>
+          <a href="#standard-categories" class="hover:text-[#007A41]">Categories</a>
+          <a href="#delivery" class="hover:text-[#007A41]">Delivery</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <button type="button" class="hidden h-10 w-10 items-center justify-center rounded-full border border-neutral-200 md:flex" aria-label="Search">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+          </button>
+          <button type="button" class="relative flex h-10 items-center gap-2 rounded-full border border-neutral-200 px-3 text-sm font-bold" aria-label="View bag">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 8h12l-1 12H7L6 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
+            <span class="hidden md:inline">Bag</span>
+            <span id="standard-bag-count" class="hidden min-w-5 rounded-full bg-[#00A859] px-1.5 py-0.5 text-center text-[10px] font-bold text-white">0</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="px-4 pb-12 pt-4 md:px-8 md:pt-8">
+      <section class="mb-8 overflow-hidden rounded-2xl bg-[#EEE8DF] md:grid md:grid-cols-[1.15fr_.85fr]">
+        <div class="flex min-h-[270px] flex-col justify-end p-7 md:min-h-[390px] md:p-12">
+          <p class="mb-3 text-xs font-bold uppercase tracking-[0.16em] text-neutral-600">New in store</p>
+          <h1 class="max-w-md text-3xl font-black leading-tight tracking-tight md:text-5xl">Everyday pieces, thoughtfully chosen.</h1>
+          <p class="mt-4 max-w-sm text-sm leading-relaxed text-neutral-600">Discover bags, sets and accessories made for modern Nigerian life.</p>
+          <a href="#shop" class="mt-6 inline-flex h-11 w-fit items-center rounded-full bg-neutral-950 px-6 text-xs font-bold text-white">Shop collection</a>
+        </div>
+        <div class="hidden items-center justify-center bg-[#E2D7C8] md:flex">
+          <div class="h-56 w-56 rounded-[50%] border-[18px] border-white/70 bg-[#7C4D3A] shadow-2xl"></div>
+        </div>
+      </section>
+
+      <section id="shop" class="mb-8 flex h-12 items-center rounded-full border border-neutral-200 bg-white px-4">
+        <svg class="mr-3 h-4 w-4 text-neutral-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        <input id="standard-search" type="search" placeholder="Search the store" class="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-neutral-400" />
+      </section>
+
+      <nav id="standard-categories" class="mb-4 flex gap-2 overflow-x-auto pb-1" aria-label="Product categories">
+        <button data-category="All" class="category-button shrink-0 rounded-full bg-[#171717] px-4 py-2 text-xs font-bold text-white">All</button>
+        <button data-category="Mini Totes" class="category-button shrink-0 rounded-full bg-[#F4F4F4] px-4 py-2 text-xs font-bold text-neutral-700">Mini Totes</button>
+        <button data-category="2-Piece Sets" class="category-button shrink-0 rounded-full bg-[#F4F4F4] px-4 py-2 text-xs font-bold text-neutral-700">2-Piece Sets</button>
+        <button data-category="Silk Scarves" class="category-button shrink-0 rounded-full bg-[#F4F4F4] px-4 py-2 text-xs font-bold text-neutral-700">Silk Scarves</button>
+      </nav>
+
+      <div class="mb-3 flex items-center justify-between">
+        <h3 id="standard-section-title" class="text-base font-bold tracking-tight">All products</h3>
+        <span id="standard-count" class="text-xs text-neutral-400">4 products</span>
+      </div>
+
+      <div id="standard-grid" class="grid grid-cols-2 gap-3.5"></div>
+
+      <section class="mt-8 flex items-start gap-3 rounded-2xl border border-neutral-200/80 bg-[#F9FAF9] p-3.5">
+        <svg class="mt-0.5 h-4 w-4 shrink-0 text-[#00A859]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h11v11H3zM14 10h4l3 3v4h-7z"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg>
+        <div class="text-xs leading-relaxed"><p class="font-bold">Lagos delivery · 2–4 business days</p><p class="text-neutral-500">Delivery calculated at checkout.</p></div>
+      </section>
+
+      <footer class="mt-8 border-t border-neutral-100 pt-4 text-center text-xs text-neutral-400">
+        <p>Shop powered by <strong class="text-neutral-700">ondar.</strong></p>
+      </footer>
+    </div>
+  </main>
+
+  <div id="standard-sheet" class="fixed inset-0 z-50 hidden items-end justify-center bg-black/50 p-3 sm:items-center">
+    <section class="w-full max-w-[380px] rounded-3xl bg-white p-5 text-neutral-900 shadow-2xl">
+      <div class="flex items-start justify-between gap-3"><div><p id="standard-sheet-category" class="text-xs font-medium text-neutral-500"></p><h2 id="standard-sheet-title" class="mt-1 text-base font-bold"></h2><p id="standard-sheet-price" class="mt-1 text-sm font-black"></p></div><button id="standard-close" type="button" class="rounded-full bg-neutral-100 px-3 py-1.5 text-xs font-bold">Close</button></div>
+      <div class="mt-4"><p class="mb-2 text-xs font-bold">Options</p><div id="standard-options" class="flex flex-wrap gap-2"></div></div>
+      <button id="standard-add" type="button" class="mt-5 h-11 w-full rounded-xl bg-[#171717] text-xs font-bold text-white">Add to bag</button>
+    </section>
+  </div>
+
+  <script>
+    const standardProducts = [
+      { id: 1, name: "Cocoa Everyday Mini Tote", category: "Mini Totes", price: 24500, stock: 3, image: "#EAE0D5", variants: ["Cocoa", "Onyx Black", "Olive"] },
+      { id: 2, name: "Linen 2-Piece Resort Set", category: "2-Piece Sets", price: 32000, stock: 5, image: "#E6E4DD", variants: ["S", "M", "L", "XL"] },
+      { id: 3, name: "Adire Silk Head Scarf", category: "Silk Scarves", price: 9500, stock: 2, image: "#DCECE4", variants: ["Emerald", "Royal Blue"] },
+      { id: 4, name: "Structured Buckle Crossbody", category: "Mini Totes", price: 28000, stock: 8, image: "#E5E5E5", variants: ["Black", "Cream"] }
+    ];
+    let standardCategory = "All";
+    let standardQuery = "";
+    let standardBag = 0;
+
+    function renderStandard() {
+      const items = standardProducts.filter(p => (standardCategory === "All" || p.category === standardCategory) && (!standardQuery || `${p.name} ${p.category}`.toLowerCase().includes(standardQuery)));
+      document.getElementById("standard-section-title").textContent = standardCategory === "All" ? "All products" : standardCategory;
+      document.getElementById("standard-count").textContent = `${items.length} product${items.length === 1 ? "" : "s"}`;
+      document.getElementById("standard-grid").innerHTML = items.map(p => `<article class="product-card group flex cursor-pointer flex-col" data-product="${p.id}"><div class="product-image relative aspect-[4/5] overflow-hidden bg-[#F1F1EF]" style="background:${p.image}"><div class="absolute inset-0 flex items-center justify-center"><div class="h-20 w-20 rounded-full border-[8px] border-white/80 shadow-sm md:h-28 md:w-28" style="background:${p.image === "#EAE0D5" ? "#7C4D3A" : p.image === "#E6E4DD" ? "#A69076" : p.image === "#DCECE4" ? "#00A859" : "#171717"}"></div></div>${p.stock <= 3 ? `<span class="absolute left-3 top-3 rounded-full bg-white px-2.5 py-1 text-[10px] font-bold text-neutral-900 shadow-sm">Only ${p.stock} left</span>` : ""}<button type="button" class="absolute bottom-3 right-3 flex h-9 w-9 items-center justify-center rounded-full bg-white text-lg font-bold shadow-md md:h-11 md:w-11" aria-label="Quick add ${p.name}">+</button></div><div class="pt-3"><p class="text-sm font-semibold leading-snug md:text-base">${p.name}</p><p class="mt-1 text-sm font-black">₦${p.price.toLocaleString("en-NG")}</p><p class="mt-1 text-xs ${p.stock <= 3 ? "font-medium text-[#A16207]" : "text-neutral-500"}">${p.stock <= 3 ? `Only ${p.stock} left` : "In stock"}</p></div></article>`).join("");
+      document.querySelectorAll("[data-product]").forEach(card => card.addEventListener("click", () => openStandard(Number(card.dataset.product))));
+    }
+
+    function openStandard(id) {
+      const p = standardProducts.find(item => item.id === id);
+      if (!p) return;
+      document.getElementById("standard-sheet-category").textContent = p.category;
+      document.getElementById("standard-sheet-title").textContent = p.name;
+      document.getElementById("standard-sheet-price").textContent = `₦${p.price.toLocaleString("en-NG")}`;
+      document.getElementById("standard-options").innerHTML = p.variants.map((v, i) => `<button type="button" class="option-chip rounded-xl border px-3 py-1.5 text-xs font-bold ${i === 0 ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-200 bg-white text-neutral-700"}">${v}</button>`).join("");
+      document.querySelectorAll(".option-chip").forEach(button => button.addEventListener("click", () => { document.querySelectorAll(".option-chip").forEach(b => b.className = "option-chip rounded-xl border border-neutral-200 bg-white px-3 py-1.5 text-xs font-bold text-neutral-700"); button.className = "option-chip rounded-xl border border-neutral-900 bg-neutral-900 px-3 py-1.5 text-xs font-bold text-white"; }));
+      const sheet = document.getElementById("standard-sheet"); sheet.classList.remove("hidden"); sheet.classList.add("flex");
+    }
+
+    document.querySelectorAll(".category-button").forEach(button => button.addEventListener("click", () => { standardCategory = button.dataset.category; document.querySelectorAll(".category-button").forEach(b => b.className = "category-button shrink-0 rounded-full bg-[#F4F4F4] px-4 py-2 text-xs font-bold text-neutral-700"); button.className = "category-button shrink-0 rounded-full bg-[#171717] px-4 py-2 text-xs font-bold text-white"; renderStandard(); }));
+    document.getElementById("standard-search").addEventListener("input", e => { standardQuery = e.target.value.trim().toLowerCase(); renderStandard(); });
+    document.getElementById("standard-close").addEventListener("click", () => { const sheet = document.getElementById("standard-sheet"); sheet.classList.add("hidden"); sheet.classList.remove("flex"); });
+    document.getElementById("standard-add").addEventListener("click", () => { standardBag++; const count = document.getElementById("standard-bag-count"); count.textContent = standardBag; count.classList.remove("hidden"); const sheet = document.getElementById("standard-sheet"); sheet.classList.add("hidden"); sheet.classList.remove("flex"); });
+    renderStandard();
+  </script>
+  <div class="legacy-preview">
+    <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ondar Storefront Redesign — Interactive Preview</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #f5f5f4;
+    }
+    .store-phone {
+      max-width: 440px;
+      border: 1px solid #e5e7eb;
+      border-radius: 28px;
+      background: #fdfdfd;
+    }
+    body > div:not(.standard-preview) { display: none !important; }
+  </style>
+</head>
+<body class="min-h-screen bg-stone-100 text-neutral-900 antialiased">
+  <div class="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+    <!-- Left Column: Design Notes & Rating -->
+    <div class="lg:col-span-5 bg-white border border-neutral-200 rounded-3xl p-6 shadow-sm space-y-5">
+      <div>
+        <span class="inline-block px-3 py-1 rounded-full bg-[#E8F8EF] text-[#007A41] text-xs font-bold">
+          Ondar Storefront Redesign Concept
+        </span>
+        <h1 class="text-2xl font-black tracking-tight text-neutral-900 mt-2">
+          High-Trust + Urgency Mobile Storefront
+        </h1>
+        <p class="text-sm text-neutral-500 mt-1 leading-relaxed">
+          Designed specifically for Nigerian Instagram &amp; WhatsApp buyers who decide within 15 seconds whether to trust a seller and transfer.
+        </p>
+      </div>
+
+      <div class="p-4 rounded-2xl bg-neutral-900 text-white space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-neutral-300 uppercase tracking-wider">Overall UX Rating</span>
+          <span class="text-lg font-black text-[#00A859]">9.0 / 10</span>
+        </div>
+        <p class="text-xs text-neutral-300 leading-relaxed">
+          Strong urgency hierarchy, fast 1-tap quick-add, and clear trust signals above the fold without cluttering the 2-column grid.
+        </p>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <h2 class="text-xs font-extrabold uppercase tracking-wider text-neutral-400">
+          Key Upgrades Included
+        </h2>
+        <div class="p-3 rounded-xl bg-neutral-50 border border-neutral-200/80">
+          <p class="font-bold text-neutral-900">1. 3-Layer Urgency Timers</p>
+          <p class="text-neutral-600 mt-0.5">Sticky Flash Sale bar, Same-Day Dispatch cutoff timer, and Product-level Drop countdown + Low-stock pill.</p>
+        </div>
+        <div class="p-3 rounded-xl bg-neutral-50 border border-neutral-200/80">
+          <p class="font-bold text-neutral-900">2. Instant Trust Above the Fold</p>
+          <p class="text-neutral-600 mt-0.5">Verified rating badge (★ 4.9), location, and 48h stock-hold reassurance right on the store header.</p>
+        </div>
+        <div class="p-3 rounded-xl bg-neutral-50 border border-neutral-200/80">
+          <p class="font-bold text-neutral-900">3. Zero-Reload Quick-View Sheet</p>
+          <p class="text-neutral-600 mt-0.5">Tap any product card to pick options/variants and add to bag immediately — ideal for slow 3G/4G.</p>
+        </div>
+      </div>
+
+      <button id="reset-timers-btn" type="button" class="w-full h-11 rounded-xl border border-neutral-200 hover:bg-neutral-50 text-xs font-bold text-neutral-800 cursor-pointer">
+        Reset Countdown Timers
+      </button>
+    </div>
+
+    <!-- Right Column: Interactive Phone Mockup -->
+    <div class="lg:col-span-7 flex justify-center">
+      <div class="w-full max-w-[400px] rounded-[36px] border-[6px] border-neutral-900 bg-[#FAF9F7] overflow-hidden shadow-2xl relative">
+        <!-- Sticky Flash Sale Urgency Bar -->
+        <div class="bg-neutral-900 text-white px-4 py-2.5 flex items-center justify-between gap-2 text-xs">
+          <div class="font-semibold truncate">
+            Flash Sale: <span class="text-emerald-400 font-bold">15% off</span> storewide
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span id="top-timer" class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-mono font-bold text-xs">
+              02:14:38
+            </span>
+            <button id="apply-flash-btn" type="button" class="px-2.5 py-1 rounded-full bg-[#00A859] hover:bg-[#00964E] text-white font-bold text-xs cursor-pointer">
+              Apply
+            </button>
+          </div>
+        </div>
+
+        <!-- Store Hero & Trust Strip -->
+        <div class="bg-white px-4 pt-4 pb-3 border-b border-neutral-200/80 space-y-3">
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#00A859] to-emerald-700 text-white font-black text-base flex items-center justify-center shrink-0 shadow-sm">
+                AE
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <h3 class="text-base font-black text-neutral-900 truncate">Ada&rsquo;s Edit</h3>
+                  <span class="px-2 py-0.5 rounded-full bg-[#E8F8EF] text-[#007A41] text-xs font-bold shrink-0">
+                    ★ 4.9 (28)
+                  </span>
+                </div>
+                <p class="text-xs text-neutral-500 truncate">Lagos, Nigeria · Fast bank transfer</p>
+              </div>
+            </div>
+
+            <button type="button" id="bag-pill" class="px-3 py-2 rounded-full bg-neutral-900 text-white text-xs font-bold flex items-center gap-1.5 shrink-0 cursor-pointer">
+              <span>Bag</span>
+              <span id="bag-count" class="px-1.5 py-0.5 rounded-full bg-[#00A859] text-white text-xs font-black">0</span>
+            </button>
+          </div>
+
+          <!-- Same-Day Dispatch Cutoff Urgency Pill -->
+          <div class="rounded-xl bg-amber-50 border border-amber-200/80 px-3 py-2 flex items-center justify-between gap-2 text-xs">
+            <span class="font-semibold text-amber-900">Same-day Lagos dispatch in</span>
+            <span id="dispatch-timer" class="font-mono font-black text-amber-800 shrink-0">01:42:19</span>
+          </div>
+
+          <!-- Search + Vendor-Defined Categories -->
+          <div class="space-y-2.5">
+            <input id="search-input" type="text" placeholder="Search Ada's Edit..." class="w-full h-10 px-3.5 rounded-xl border border-neutral-200 bg-neutral-50 text-xs text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:border-[#00A859]" />
+            <div id="category-pills" class="flex items-center gap-1.5 overflow-x-auto pb-1">
+              <button data-cat="All" class="cat-pill px-3 py-1.5 rounded-full text-xs font-bold bg-neutral-900 text-white cursor-pointer shrink-0">All</button>
+              <button data-cat="2-Piece Sets" class="cat-pill px-3 py-1.5 rounded-full text-xs font-bold bg-white border border-neutral-200 text-neutral-700 cursor-pointer shrink-0">2-Piece Sets</button>
+              <button data-cat="Mini Totes" class="cat-pill px-3 py-1.5 rounded-full text-xs font-bold bg-white border border-neutral-200 text-neutral-700 cursor-pointer shrink-0">Mini Totes</button>
+              <button data-cat="Silk Scarves" class="cat-pill px-3 py-1.5 rounded-full text-xs font-bold bg-white border border-neutral-200 text-neutral-700 cursor-pointer shrink-0">Silk Scarves</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Featured Urgent Drop Card -->
+        <div class="p-4 space-y-4">
+          <div id="featured-card" class="rounded-2xl bg-white border border-neutral-200 p-3.5 shadow-sm space-y-3 cursor-pointer hover:border-[#00A859] transition-colors">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">
+                Drop ends in <span id="product-timer" class="font-mono">02:14:38</span>
+              </span>
+              <span class="text-xs font-bold text-amber-700">Only 3 left</span>
+            </div>
+            <div class="flex items-center gap-3.5">
+              <div class="w-20 h-24 rounded-xl bg-gradient-to-br from-emerald-100 to-teal-50 border border-emerald-200/60 flex items-center justify-center shrink-0">
+                <svg class="w-9 h-9 text-emerald-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007Z" />
+                </svg>
+              </div>
+              <div class="min-w-0 flex-1">
+                <p class="text-xs font-bold text-[#00A859]">Featured Drop</p>
+                <h4 class="text-sm font-black text-neutral-900 truncate">Cocoa Everyday Mini Tote</h4>
+                <div class="flex items-baseline gap-2 mt-1">
+                  <span class="text-sm font-black text-neutral-900">₦24,500</span>
+                  <span class="text-xs text-neutral-400 line-through">₦29,000</span>
+                </div>
+                <p class="text-xs text-neutral-500 mt-1">48h stock hold on transfer</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2-Column Product Grid -->
+          <div>
+            <div class="flex items-center justify-between mb-2.5">
+              <h4 class="text-xs font-extrabold uppercase tracking-wider text-neutral-500">Catalog</h4>
+              <span id="showing-count" class="text-xs font-semibold text-neutral-500">4 items</span>
+            </div>
+            <div id="product-grid" class="grid grid-cols-2 gap-3"></div>
+          </div>
+
+          <!-- Verified Buyer Review Snippet -->
+          <div class="rounded-2xl bg-white border border-neutral-200 p-3.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-neutral-900">Verified Buyer Reviews</span>
+              <span class="text-xs font-bold text-amber-600">★ 4.9</span>
+            </div>
+            <p class="text-xs text-neutral-600 leading-relaxed">
+              &ldquo;Delivered to Lekki in 3 hours. The Cocoa colour looks even better in person.&rdquo;
+            </p>
+            <p class="text-xs font-bold text-neutral-500">— Amaka O. · Verified Purchase</p>
+          </div>
+
+          <!-- Storefront Footer -->
+          <div class="pt-2 pb-3 text-center space-y-2 border-t border-neutral-200/80">
+            <div class="flex items-center justify-center gap-2 flex-wrap text-xs font-bold">
+              <span class="px-2.5 py-1 rounded-full bg-white border border-neutral-200 text-neutral-700">WhatsApp</span>
+              <span class="px-2.5 py-1 rounded-full bg-white border border-neutral-200 text-neutral-700">Instagram</span>
+              <span class="px-2.5 py-1 rounded-full bg-white border border-neutral-200 text-neutral-700">X</span>
+              <span class="px-2.5 py-1 rounded-full bg-white border border-neutral-200 text-neutral-700">Return Policy</span>
+            </div>
+            <p class="text-xs text-neutral-400">
+              Shop powered by <strong class="text-neutral-700">ondar.</strong>
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive Product Quick-View Modal -->
+  <div id="quick-sheet" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-3">
+    <div class="bg-white w-full max-w-[380px] rounded-3xl p-5 space-y-3.5 shadow-2xl text-neutral-900">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <span id="sheet-urgency" class="inline-block px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">
+            Offer ends in 02:14:38
+          </span>
+          <h3 id="sheet-title" class="text-base font-black mt-1.5">Product Name</h3>
+          <p id="sheet-price" class="text-sm font-black text-[#00A859]">₦0</p>
+        </div>
+        <button id="close-sheet" type="button" class="px-2.5 py-1 rounded-full bg-neutral-100 text-neutral-600 text-xs font-bold cursor-pointer">
+          Close
+        </button>
+      </div>
+
+      <div class="space-y-1.5">
+        <p class="text-xs font-bold text-neutral-700">Select Option</p>
+        <div id="sheet-variants" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <div class="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] p-2.5 text-xs text-[#065F46]">
+        Direct bank transfer · Stock held for <strong>48 hours</strong> once you place order.
+      </div>
+
+      <button id="sheet-add-btn" type="button" class="w-full h-11 rounded-xl bg-[#00A859] hover:bg-[#00964E] text-white text-xs font-bold cursor-pointer">
+        Add to Bag &amp; Checkout
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const PRODUCTS = [
+      { id: 1, name: "Cocoa Everyday Mini Tote", category: "Mini Totes", price: 24500, oldPrice: 29000, stock: 3, swatch: "#7C4D3A", variants: ["Cocoa", "Onyx Black", "Olive"] },
+      { id: 2, name: "Linen 2-Piece Resort Set", category: "2-Piece Sets", price: 32000, oldPrice: null, stock: 5, swatch: "#D6C7B2", variants: ["S", "M", "L", "XL"] },
+      { id: 3, name: "Adire Silk Head Scarf", category: "Silk Scarves", price: 9500, oldPrice: 12000, stock: 2, swatch: "#00A859", variants: ["Emerald", "Royal Blue"] },
+      { id: 4, name: "Structured Buckle Crossbody", category: "Mini Totes", price: 28000, oldPrice: null, stock: 8, swatch: "#171717", variants: ["Black", "Cream"] }
+    ];
+
+    let activeCategory = "All";
+    let searchQuery = "";
+    let bagCount = 0;
+    let selectedProduct = null;
+    let topSeconds = 2 * 3600 + 14 * 60 + 38;
+    let dispatchSeconds = 1 * 3600 + 42 * 60 + 19;
+
+    const fmt = (sec) => {
+      const s = Math.max(0, sec);
+      const h = String(Math.floor(s / 3600)).padStart(2, "0");
+      const m = String(Math.floor((s % 3600) / 60)).padStart(2, "0");
+      const r = String(s % 60).padStart(2, "0");
+      return `${h}:${m}:${r}`;
+    };
+
+    setInterval(() => {
+      if (topSeconds > 0) topSeconds--;
+      if (dispatchSeconds > 0) dispatchSeconds--;
+      document.getElementById("top-timer").textContent = fmt(topSeconds);
+      document.getElementById("product-timer").textContent = fmt(topSeconds);
+      document.getElementById("dispatch-timer").textContent = fmt(dispatchSeconds);
+      if (selectedProduct) {
+        document.getElementById("sheet-urgency").textContent = `Offer ends in ${fmt(topSeconds)}`;
+      }
+    }, 1000);
+
+    function renderGrid() {
+      const grid = document.getElementById("product-grid");
+      const list = PRODUCTS.filter((p) => {
+        const catOk = activeCategory === "All" || p.category === activeCategory;
+        const qOk = !searchQuery || p.name.toLowerCase().includes(searchQuery) || p.category.toLowerCase().includes(searchQuery);
+        return catOk && qOk;
+      });
+      document.getElementById("showing-count").textContent = `${list.length} item${list.length === 1 ? "" : "s"}`;
+      grid.innerHTML = list.map((p) => `
+        <div data-id="${p.id}" class="prod-card rounded-2xl bg-white border border-neutral-200 overflow-hidden shadow-2xs cursor-pointer hover:border-[#00A859] transition-colors flex flex-col">
+          <div class="h-28 relative flex items-center justify-center" style="background: ${p.swatch}18">
+            <div class="w-10 h-10 rounded-full border-2 border-white shadow-sm" style="background: ${p.swatch}"></div>
+            ${p.stock <= 3 ? `<span class="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-xs font-bold">${p.stock} left</span>` : ""}
+          </div>
+          <div class="p-2.5 flex-1 flex flex-col justify-between space-y-2">
+            <div>
+              <p class="text-xs font-bold text-neutral-900 leading-snug">${p.name}</p>
+              <p class="text-xs text-neutral-400 mt-0.5">${p.category}</p>
+            </div>
+            <div class="flex items-center justify-between gap-1">
+              <div>
+                <span class="text-xs font-black text-neutral-900">₦${p.price.toLocaleString()}</span>
+                ${p.oldPrice ? `<span class="block text-xs text-neutral-400 line-through">₦${p.oldPrice.toLocaleString()}</span>` : ""}
+              </div>
+              <button type="button" data-quickadd="${p.id}" class="px-2.5 py-1 rounded-lg bg-[#E8F8EF] text-[#007A41] text-xs font-bold cursor-pointer">+ Add</button>
+            </div>
+          </div>
+        </div>
+      `).join("");
+
+      grid.querySelectorAll(".prod-card").forEach((el) => {
+        el.addEventListener("click", (e) => {
+          if (e.target.closest("[data-quickadd]")) return;
+          openSheet(Number(el.getAttribute("data-id")));
+        });
+      });
+
+      grid.querySelectorAll("[data-quickadd]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          bagCount++;
+          document.getElementById("bag-count").textContent = bagCount;
+          btn.textContent = "Added ✓";
+          setTimeout(() => (btn.textContent = "+ Add"), 1200);
+        });
+      });
+    }
+
+    function openSheet(id) {
+      selectedProduct = PRODUCTS.find((p) => p.id === id);
+      if (!selectedProduct) return;
+      document.getElementById("sheet-title").textContent = selectedProduct.name;
+      document.getElementById("sheet-price").textContent = `₦${selectedProduct.price.toLocaleString()}`;
+      document.getElementById("sheet-urgency").textContent = `Offer ends in ${fmt(topSeconds)}`;
+      const varsEl = document.getElementById("sheet-variants");
+      varsEl.innerHTML = selectedProduct.variants.map((v, i) => `
+        <button type="button" class="var-btn px-3 py-1.5 rounded-xl border text-xs font-bold cursor-pointer ${i === 0 ? "bg-neutral-900 text-white border-neutral-900" : "bg-white text-neutral-700 border-neutral-200"}">${v}</button>
+      `).join("");
+      varsEl.querySelectorAll(".var-btn").forEach((b) => {
+        b.addEventListener("click", () => {
+          varsEl.querySelectorAll(".var-btn").forEach((x) => {
+            x.className = "var-btn px-3 py-1.5 rounded-xl border text-xs font-bold cursor-pointer bg-white text-neutral-700 border-neutral-200";
+          });
+          b.className = "var-btn px-3 py-1.5 rounded-xl border text-xs font-bold cursor-pointer bg-neutral-900 text-white border-neutral-900";
+        });
+      });
+      document.getElementById("quick-sheet").classList.remove("hidden");
+    }
+
+    document.getElementById("featured-card").addEventListener("click", () => openSheet(1));
+    document.getElementById("close-sheet").addEventListener("click", () => {
+      document.getElementById("quick-sheet").classList.add("hidden");
+      selectedProduct = null;
+    });
+    document.getElementById("sheet-add-btn").addEventListener("click", () => {
+      bagCount++;
+      document.getElementById("bag-count").textContent = bagCount;
+      document.getElementById("quick-sheet").classList.add("hidden");
+      selectedProduct = null;
+    });
+
+    document.getElementById("apply-flash-btn").addEventListener("click", (e) => {
+      e.target.textContent = "Applied ✓";
+    });
+    document.getElementById("reset-timers-btn").addEventListener("click", () => {
+      topSeconds = 2 * 3600 + 14 * 60 + 38;
+      dispatchSeconds = 1 * 3600 + 42 * 60 + 19;
+    });
+
+    document.querySelectorAll(".cat-pill").forEach((pill) => {
+      pill.addEventListener("click", () => {
+        activeCategory = pill.getAttribute("data-cat");
+        document.querySelectorAll(".cat-pill").forEach((p) => {
+          p.className = "cat-pill px-3 py-1.5 rounded-full text-xs font-bold bg-white border border-neutral-200 text-neutral-700 cursor-pointer shrink-0";
+        });
+        pill.className = "cat-pill px-3 py-1.5 rounded-full text-xs font-bold bg-neutral-900 text-white cursor-pointer shrink-0";
+        renderGrid();
+      });
+    });
+
+    document.getElementById("search-input").addEventListener("input", (e) => {
+      searchQuery = e.target.value.trim().toLowerCase();
+      renderGrid();
+    });
+
+    renderGrid();
+  </script>
+</body>
+</html>

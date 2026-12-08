@@ -97,6 +97,7 @@ interface DashboardClientProps {
   merchantInitial: string;
   merchantEmail: string;
   businessName: string;
+  logoUrl?: string | null;
   slug: string;
   fullStoreUrl: string;
   displayStoreUrl: string;
@@ -118,6 +119,7 @@ export function DashboardClient({
   merchantInitial,
   merchantEmail,
   businessName,
+  logoUrl,
   slug,
   fullStoreUrl,
   displayStoreUrl,
@@ -1308,6 +1310,7 @@ export function DashboardClient({
         isOpen={isDailyPostOpen}
         onClose={() => setIsDailyPostOpen(false)}
         businessName={businessName}
+        logoUrl={logoUrl}
         displayUrl={effectiveDisplayUrl}
         fullUrl={effectiveFullUrl}
         products={productsList}

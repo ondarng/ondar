@@ -285,11 +285,14 @@ function drawImageContain(
 }
 
 /**
- * Generates 2 ready-designed daily multi-product business cards (1080x1350)
- * for merchants to post on WhatsApp Status, Instagram, or X every day.
+ * Generates 2 agency-grade 1080x1350 daily multi-product business cards:
+ * - "grid": Warm Editorial Lookbook (cream canvas, floating price pills, crisp shadows)
+ * - "festive": Midnight Gold Drop (deep obsidian-emerald spotlight, gold accents)
+ * Dynamically adapts layout for 1 to 6 products with uncropped `contain` framing.
  */
 export async function generateDailyBusinessCardDataUrl(opts: {
   businessName: string;
+  logoUrl?: string | null;
   displayPath: string;
   targetUrl: string;
   products: DailyCardProduct[];
@@ -305,123 +308,248 @@ export async function generateDailyBusinessCardDataUrl(opts: {
 
   const isFestive = opts.version === "festive";
   const dayIdx = new Date().getDate() % DAILY_HEADLINES.length;
-  const headline = isFestive ? "Festive December Showcase" : DAILY_HEADLINES[dayIdx];
+  const headline = isFestive ? "DECEMBER DROP · LIMITED STOCK" : DAILY_HEADLINES[dayIdx].toUpperCase();
+  const dateLabel = new Date().toLocaleDateString("en-NG", { day: "numeric", month: "short" }).toUpperCase();
 
-  // Background
-  const bg = ctx.createLinearGradient(0, 0, width, height);
+  // 1. Canvas Background + Atmospheric Accent
   if (isFestive) {
-    bg.addColorStop(0, "#052E23");
-    bg.addColorStop(1, "#0B4F39");
+    const bg = ctx.createLinearGradient(0, 0, width, height);
+    bg.addColorStop(0, "#021811");
+    bg.addColorStop(0.5, "#063626");
+    bg.addColorStop(1, "#031D15");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, width, height);
+
+    // Warm radial spotlight behind showcase
+    const glow = ctx.createRadialGradient(width / 2, 560, 60, width / 2, 560, 560);
+    glow.addColorStop(0, "rgba(251, 191, 36, 0.16)");
+    glow.addColorStop(0.6, "rgba(16, 185, 129, 0.12)");
+    glow.addColorStop(1, "rgba(2, 24, 17, 0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, width, height);
+
+    // Outer hairline gold frame
+    ctx.strokeStyle = "rgba(252, 211, 77, 0.35)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(28, 28, width - 56, height - 56);
   } else {
-    bg.addColorStop(0, "#00A859");
-    bg.addColorStop(1, "#047857");
+    // Warm editorial cream
+    ctx.fillStyle = "#F6F3EC";
+    ctx.fillRect(0, 0, width, height);
+
+    // Subtle top emerald accent band
+    ctx.fillStyle = "#064E3B";
+    ctx.fillRect(0, 0, width, 14);
+
+    // Editorial outer hairline frame
+    ctx.strokeStyle = "#E2DDD2";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(28, 34, width - 56, height - 62);
   }
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, width, height);
 
-  // Header
-  ctx.textAlign = "center";
-  ctx.fillStyle = isFestive ? "#FCD34D" : "rgba(255,255,255,0.88)";
-  ctx.font = "800 28px system-ui, -apple-system, sans-serif";
-  ctx.fillText(headline.toUpperCase(), width / 2, 74);
+  // 2. Masthead: Optional Merchant Logo + Eyebrow Pill + Brand Name
+  let cursorY = 72;
+  if (opts.logoUrl) {
+    const logoImg = await loadImageSafe(opts.logoUrl);
+    if (logoImg) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(width / 2, cursorY + 34, 34, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.clip();
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(width / 2 - 34, cursorY, 68, 68);
+      drawImageContain(ctx, logoImg, width / 2 - 30, cursorY + 4, 60, 60);
+      ctx.restore();
 
-  ctx.fillStyle = "#FFFFFF";
-  ctx.font = "900 56px system-ui, -apple-system, sans-serif";
-  ctx.fillText(opts.businessName.slice(0, 26), width / 2, 138);
+      ctx.strokeStyle = isFestive ? "#FCD34D" : "#00A859";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(width / 2, cursorY + 34, 35, 0, Math.PI * 2);
+      ctx.stroke();
+      cursorY += 86;
+    }
+  }
 
-  // White Showcase Card
-  const cardX = 56;
-  const cardY = 178;
-  const cardW = width - 112;
-  const cardH = 1030;
-
-  ctx.fillStyle = "#FFFFFF";
+  // Eyebrow Pill
+  const pillText = `${headline}  ·  ${dateLabel}`;
+  ctx.font = "800 21px system-ui, -apple-system, sans-serif";
+  const pillW = Math.min(width - 140, ctx.measureText(pillText).width + 44);
+  ctx.fillStyle = isFestive ? "rgba(252, 211, 77, 0.14)" : "#111827";
   ctx.beginPath();
-  ctx.roundRect(cardX, cardY, cardW, cardH, 38);
+  ctx.roundRect((width - pillW) / 2, cursorY, pillW, 40, 20);
   ctx.fill();
+  if (isFestive) {
+    ctx.strokeStyle = "rgba(252, 211, 77, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+  ctx.textAlign = "center";
+  ctx.fillStyle = isFestive ? "#FCD34D" : "#FFFFFF";
+  ctx.fillText(pillText, width / 2, cursorY + 27);
 
-  const items = opts.products.slice(0, 4);
-  const cols = 2;
-  const gap = 24;
-  const pad = 36;
-  const cellW = (cardW - pad * 2 - gap) / cols;
-  const cellH = 370;
+  cursorY += 96;
+  ctx.fillStyle = isFestive ? "#FFFFFF" : "#111827";
+  ctx.font = "900 54px system-ui, -apple-system, sans-serif";
+  ctx.fillText(opts.businessName.slice(0, 26), width / 2, cursorY);
+
+  // 3. Adaptive Showcase Grid (1 to 6 products)
+  const items = opts.products.slice(0, 6);
+  const gridTop = cursorY + 34;
+  const footerTop = 1104;
+  const gridX = 58;
+  const gridW = width - 116;
+  const gridH = footerTop - gridTop - 24;
+  const gap = 22;
+
+  type CellBox = { x: number; y: number; w: number; h: number };
+  const cells: CellBox[] = [];
+
+  if (items.length <= 1) {
+    cells.push({ x: gridX, y: gridTop, w: gridW, h: gridH });
+  } else if (items.length === 2) {
+    const cw = (gridW - gap) / 2;
+    cells.push({ x: gridX, y: gridTop, w: cw, h: gridH });
+    cells.push({ x: gridX + cw + gap, y: gridTop, w: cw, h: gridH });
+  } else if (items.length === 3) {
+    const topH = Math.round(gridH * 0.52);
+    const botH = gridH - topH - gap;
+    const cw = (gridW - gap) / 2;
+    cells.push({ x: gridX, y: gridTop, w: gridW, h: topH });
+    cells.push({ x: gridX, y: gridTop + topH + gap, w: cw, h: botH });
+    cells.push({ x: gridX + cw + gap, y: gridTop + topH + gap, w: cw, h: botH });
+  } else if (items.length === 4) {
+    const cw = (gridW - gap) / 2;
+    const ch = (gridH - gap) / 2;
+    for (let r = 0; r < 2; r++) {
+      for (let c = 0; c < 2; c++) {
+        cells.push({ x: gridX + c * (cw + gap), y: gridTop + r * (ch + gap), w: cw, h: ch });
+      }
+    }
+  } else {
+    // 5 or 6 products: 3 columns x 2 rows
+    const cols = 3;
+    const rows = 2;
+    const cw = (gridW - gap * (cols - 1)) / cols;
+    const ch = (gridH - gap * (rows - 1)) / rows;
+    for (let i = 0; i < items.length; i++) {
+      const r = Math.floor(i / cols);
+      const c = i % cols;
+      cells.push({ x: gridX + c * (cw + gap), y: gridTop + r * (ch + gap), w: cw, h: ch });
+    }
+  }
 
   for (let i = 0; i < items.length; i++) {
     const item = items[i];
-    const col = i % cols;
-    const row = Math.floor(i / cols);
-    const x = cardX + pad + col * (cellW + gap);
-    const y = cardY + pad + row * (cellH + gap);
+    const box = cells[i];
 
-    ctx.fillStyle = "#F9FAFB";
+    // Soft card drop shadow
+    ctx.save();
+    ctx.shadowColor = isFestive ? "rgba(0, 0, 0, 0.45)" : "rgba(17, 24, 39, 0.08)";
+    ctx.shadowBlur = 24;
+    ctx.shadowOffsetY = 10;
+    ctx.fillStyle = "#FFFFFF";
     ctx.beginPath();
-    ctx.roundRect(x, y, cellW, cellH, 24);
+    ctx.roundRect(box.x, box.y, box.w, box.h, 26);
     ctx.fill();
-    ctx.strokeStyle = "#E5E7EB";
+    ctx.restore();
+
+    // Crisp border
+    ctx.strokeStyle = isFestive ? "rgba(252, 211, 77, 0.25)" : "#E7E2D8";
     ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(box.x, box.y, box.w, box.h, 26);
     ctx.stroke();
 
-    const imgBoxH = 246;
+    // Inner photo stage
+    const footerStripH = items.length >= 5 ? 74 : 84;
+    const stageH = box.h - footerStripH - 16;
+    ctx.fillStyle = "#F8F7F4";
+    ctx.beginPath();
+    ctx.roundRect(box.x + 12, box.y + 12, box.w - 24, stageH, 18);
+    ctx.fill();
+
     if (item.imageUrl) {
       const img = await loadImageSafe(item.imageUrl);
       if (img) {
-        drawImageContain(ctx, img, x + 12, y + 12, cellW - 24, imgBoxH - 12);
+        drawImageContain(ctx, img, box.x + 20, box.y + 20, box.w - 40, stageH - 16);
       }
     }
 
+    // Floating Price Tag Pill (top-right of photo stage)
+    const priceLabel = `₦${item.priceNaira}`;
+    ctx.font = items.length >= 5 ? "900 22px system-ui, -apple-system, sans-serif" : "900 26px system-ui, -apple-system, sans-serif";
+    const tagW = ctx.measureText(priceLabel).width + 28;
+    const tagH = items.length >= 5 ? 38 : 44;
+    const tagX = box.x + box.w - tagW - 22;
+    const tagY = box.y + 22;
+
+    ctx.fillStyle = isFestive ? "#064E3B" : "#111827";
+    ctx.beginPath();
+    ctx.roundRect(tagX, tagY, tagW, tagH, 14);
+    ctx.fill();
+    if (isFestive) {
+      ctx.strokeStyle = "#FCD34D";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = isFestive ? "#FCD34D" : "#FFFFFF";
+    ctx.fillText(priceLabel, tagX + tagW / 2, tagY + (items.length >= 5 ? 26 : 30));
+
+    // Product Title in bottom strip
     ctx.textAlign = "left";
     ctx.fillStyle = "#111827";
-    ctx.font = "800 26px system-ui, -apple-system, sans-serif";
-    ctx.fillText(item.name.slice(0, 22), x + 18, y + imgBoxH + 42);
-
-    ctx.fillStyle = "#00A859";
-    ctx.font = "900 32px system-ui, -apple-system, sans-serif";
-    ctx.fillText(`₦${item.priceNaira}`, x + 18, y + imgBoxH + 88);
+    ctx.font = items.length >= 5 ? "800 21px system-ui, -apple-system, sans-serif" : "800 25px system-ui, -apple-system, sans-serif";
+    const maxChars = items.length >= 5 ? 18 : items.length === 1 ? 42 : 24;
+    ctx.fillText(item.name.slice(0, maxChars), box.x + 20, box.y + box.h - (footerStripH / 2) + 8);
   }
 
-  // Footer inside card: Link + QR
-  const footerY = cardY + cardH - 185;
-  ctx.strokeStyle = "#E5E7EB";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(cardX + pad, footerY - 20);
-  ctx.lineTo(cardX + cardW - pad, footerY - 20);
-  ctx.stroke();
+  // 4. Bottom CTA Card + QR Code
+  const ctaX = 58;
+  const ctaY = footerTop;
+  const ctaW = width - 116;
+  const ctaH = 180;
 
-  ctx.textAlign = "left";
-  ctx.fillStyle = "#6B7280";
-  ctx.font = "700 24px system-ui, -apple-system, sans-serif";
-  ctx.fillText("SHOP ALL ITEMS ONLINE", cardX + pad, footerY + 26);
-
-  ctx.fillStyle = isFestive ? "#FEF3C7" : "#E8F8EF";
+  ctx.fillStyle = isFestive ? "#FFFFFF" : "#064E3B";
   ctx.beginPath();
-  ctx.roundRect(cardX + pad, footerY + 48, 560, 74, 18);
+  ctx.roundRect(ctaX, ctaY, ctaW, ctaH, 28);
   ctx.fill();
 
-  ctx.fillStyle = isFestive ? "#92400E" : "#007A41";
-  ctx.font = "800 28px ui-monospace, SFMono-Regular, monospace";
-  ctx.fillText(opts.displayPath.slice(0, 32), cardX + pad + 22, footerY + 94);
+  ctx.textAlign = "left";
+  ctx.fillStyle = isFestive ? "#047857" : "#A7F3D0";
+  ctx.font = "800 21px system-ui, -apple-system, sans-serif";
+  ctx.fillText("TAP LINK OR SCAN TO ORDER · 6H STOCK HOLD", ctaX + 32, ctaY + 52);
+
+  ctx.fillStyle = isFestive ? "#F3F4F6" : "rgba(255,255,255,0.14)";
+  ctx.beginPath();
+  ctx.roundRect(ctaX + 32, ctaY + 72, 650, 72, 16);
+  ctx.fill();
+
+  ctx.fillStyle = isFestive ? "#111827" : "#FFFFFF";
+  ctx.font = "800 27px ui-monospace, SFMono-Regular, monospace";
+  ctx.fillText(opts.displayPath.slice(0, 34), ctaX + 54, ctaY + 117);
 
   const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=4&data=${encodeURIComponent(
     opts.targetUrl
   )}`;
   const qrImg = await loadImageSafe(qrUrl);
-  const qrSize = 148;
-  const qrX = cardX + cardW - pad - qrSize;
-  const qrY = footerY - 4;
+  const qrSize = 136;
+  const qrX = ctaX + ctaW - qrSize - 24;
+  const qrY = ctaY + 22;
   ctx.fillStyle = "#FFFFFF";
   ctx.beginPath();
-  ctx.roundRect(qrX - 6, qrY - 6, qrSize + 12, qrSize + 12, 16);
+  ctx.roundRect(qrX - 6, qrY - 6, qrSize + 12, qrSize + 12, 14);
   ctx.fill();
   if (qrImg) {
     ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize);
   }
 
   ctx.textAlign = "center";
-  ctx.fillStyle = "rgba(255,255,255,0.88)";
-  ctx.font = "700 26px system-ui, -apple-system, sans-serif";
-  ctx.fillText("Powered by ondar.ng · 6-hour stock hold · Direct bank transfer", width / 2, 1278);
+  ctx.fillStyle = isFestive ? "rgba(255,255,255,0.65)" : "#6B7280";
+  ctx.font = "600 21px system-ui, -apple-system, sans-serif";
+  ctx.fillText("Powered by ondar.ng · Direct Bank Transfer", width / 2, 1316);
 
   return canvas.toDataURL("image/png");
 }

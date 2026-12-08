@@ -299,6 +299,7 @@ export default async function DashboardPage() {
       merchantInitial={initial}
       merchantEmail={merchant.email}
       businessName={business?.businessName || "Your Shop"}
+      logoUrl={business?.logoUrl || null}
       slug={slug}
       fullStoreUrl={urls.fullStore}
       displayStoreUrl={urls.displayStore}

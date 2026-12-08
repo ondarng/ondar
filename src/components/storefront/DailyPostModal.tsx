@@ -8,6 +8,7 @@ interface DailyPostModalProps {
   isOpen: boolean;
   onClose: () => void;
   businessName: string;
+  logoUrl?: string | null;
   displayUrl: string;
   fullUrl: string;
   products: Array<{
@@ -22,6 +23,7 @@ export function DailyPostModal({
   isOpen,
   onClose,
   businessName,
+  logoUrl,
   displayUrl,
   fullUrl,
   products,
@@ -36,7 +38,7 @@ export function DailyPostModal({
     let active = true;
     setIsGenerating(true);
 
-    const cardProducts = products.slice(0, 4).map((p) => ({
+    const cardProducts = products.slice(0, 6).map((p) => ({
       name: p.name,
       priceNaira: Math.round(Number(p.priceKobo || 0) / 100).toLocaleString("en-NG"),
       imageUrl: p.images?.[0]?.url || "/sample-product.png",
@@ -44,6 +46,7 @@ export function DailyPostModal({
 
     generateDailyBusinessCardDataUrl({
       businessName,
+      logoUrl,
       displayPath: displayUrl,
       targetUrl: fullUrl,
       products: cardProducts,
@@ -60,7 +63,7 @@ export function DailyPostModal({
     return () => {
       active = false;
     };
-  }, [isOpen, version, businessName, displayUrl, fullUrl, products]);
+  }, [isOpen, version, businessName, logoUrl, displayUrl, fullUrl, products]);
 
   if (!isOpen) return null;
 
@@ -119,16 +122,16 @@ export function DailyPostModal({
                 version === "grid" ? "bg-white text-neutral-900 shadow-xs" : "text-neutral-500"
               }`}
             >
-              Version 1 · Clean Grid
+              Version 1 · Editorial Lookbook
             </button>
             <button
               type="button"
               onClick={() => setVersion("festive")}
               className={`py-2 rounded-xl transition-all cursor-pointer ${
-                version === "festive" ? "bg-[#064E3B] text-white shadow-xs" : "text-neutral-500"
+                version === "festive" ? "bg-[#064E3B] text-amber-200 shadow-xs" : "text-neutral-500"
               }`}
             >
-              Version 2 · Festive Xmas
+              Version 2 · Midnight Gold
             </button>
           </div>
 

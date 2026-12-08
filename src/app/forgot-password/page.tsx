@@ -3,7 +3,6 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { OndarLogo } from "@/components/OndarLogo";
-import { supabase } from "@/lib/supabase";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 import {
   HelpCircle,
@@ -40,24 +39,19 @@ export default function ForgotPasswordPage() {
 
     try {
       const cleanEmail = email.trim().toLowerCase();
-      const redirectUrl =
-        typeof window !== "undefined" ? `${window.location.origin}/reset-password` : "";
-
-      const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
-        redirectTo: redirectUrl,
+      const res = await fetch("/api/auth/forgot-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: cleanEmail }),
       });
 
-      if (error) {
-        if (
-          error.message?.toLowerCase().includes("recovery email") ||
-          error.message?.toLowerCase().includes("rate limit")
-        ) {
-          setErrorMessage(
-            "Email service rate limit reached. Please message our support on WhatsApp below for instant account verification and password reset."
-          );
-        } else {
-          setErrorMessage(error.message);
-        }
+      const data = await res.json();
+
+      if (!res.ok || !data.success) {
+        setErrorMessage(
+          data.error ||
+            "Could not send reset email. Please message our support on WhatsApp below."
+        );
         return;
       }
 
@@ -105,10 +99,10 @@ export default function ForgotPasswordPage() {
               <CheckCircle2 className="w-5 h-5 text-[#00A859] shrink-0 mt-0.5" />
               <div>
                 <h2 className="text-xs font-bold text-[#065F46]">
-                  Request submitted for {email}
+                  Check your inbox for {email}
                 </h2>
                 <p className="text-xs text-[#047857] leading-relaxed mt-1">
-                  Our merchant security team will verify your account. For instant recovery, message support directly on WhatsApp.
+                  If an account exists for that email, we sent a password reset link from noreply@ondar.ng (expires in 30 minutes). Still stuck? Message support on WhatsApp.
                 </p>
               </div>
             </div>

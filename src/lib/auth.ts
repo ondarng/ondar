@@ -58,6 +58,56 @@ function readMerchantIdFromSession(token: string) {
   return merchantId;
 }
 
+function getPasswordFingerprint(passwordHash: string | null) {
+  return createHmac("sha256", getSessionSecret())
+    .update(passwordHash || "no-password-hash")
+    .digest("hex")
+    .slice(0, 16);
+}
+
+export function createPasswordResetToken(merchantId: string, passwordHash: string | null) {
+  const expiresAt = Math.floor(Date.now() / 1000) + 30 * 60; // 30 minutes
+  const fingerprint = getPasswordFingerprint(passwordHash);
+  const payload = `reset_v1.${merchantId}.${expiresAt}.${fingerprint}`;
+  const sig = signSessionPayload(payload);
+  return `${payload}.${sig}`;
+}
+
+export function verifyPasswordResetToken(token: string, currentPasswordHash: string | null) {
+  const parts = token.split(".");
+  if (parts.length !== 5) return null;
+  const [version, merchantId, expiresAtValue, fingerprint, signature] = parts;
+  if (version !== "reset_v1" || !merchantId || !fingerprint || !signature) {
+    return null;
+  }
+
+  const expiresAt = Number(expiresAtValue);
+  if (!Number.isSafeInteger(expiresAt) || expiresAt <= Math.floor(Date.now() / 1000)) {
+    return null;
+  }
+
+  const expectedFingerprint = getPasswordFingerprint(currentPasswordHash);
+  if (fingerprint !== expectedFingerprint) {
+    return null;
+  }
+
+  const payload = `${version}.${merchantId}.${expiresAt}.${fingerprint}`;
+  const expectedSig = signSessionPayload(payload);
+  const expected = Buffer.from(expectedSig, "utf8");
+  const received = Buffer.from(signature, "utf8");
+  if (expected.length !== received.length || !timingSafeEqual(expected, received)) {
+    return null;
+  }
+
+  return merchantId;
+}
+
+export function decodeResetTokenMerchantId(token: string): string | null {
+  const parts = token.split(".");
+  if (parts.length !== 5 || parts[0] !== "reset_v1" || !parts[1]) return null;
+  return parts[1];
+}
+
 export async function hashPassword(password: string): Promise<string> {
   const salt = await bcrypt.genSalt(10);
   return bcrypt.hash(password, salt);

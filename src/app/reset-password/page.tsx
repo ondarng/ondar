@@ -15,6 +15,15 @@ export default function ResetPasswordPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [resetToken, setResetToken] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const t = params.get("token");
+      if (t) setResetToken(t);
+    }
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -33,6 +42,24 @@ export default function ResetPasswordPage() {
     setIsLoading(true);
 
     try {
+      if (resetToken) {
+        const res = await fetch("/api/auth/reset-password", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token: resetToken, password }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          setErrorMessage(data.error || "Invalid or expired reset link.");
+          return;
+        }
+        setSuccess(true);
+        setTimeout(() => {
+          window.location.href = data.redirectTo || "/dashboard";
+        }, 1500);
+        return;
+      }
+
       const { error } = await supabase.auth.updateUser({
         password,
       });

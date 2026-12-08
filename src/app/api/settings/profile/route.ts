@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentMerchant } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { validateAndNormalizeCustomerPhone } from "@/lib/phone";
 
 const TEMPLATE_IDS = ["default", "fashion", "food", "electronics"] as const;
 type TemplateId = (typeof TEMPLATE_IDS)[number];
@@ -48,14 +49,42 @@ export async function POST(req: NextRequest) {
       returnPolicy,
     } = body;
 
+    let normalizedWhatsapp: string | undefined;
+    if (whatsappNumber !== undefined && String(whatsappNumber).trim()) {
+      const check = validateAndNormalizeCustomerPhone(String(whatsappNumber));
+      if (!check.isValid) {
+        return NextResponse.json(
+          { success: false, error: check.error || "Please enter a valid WhatsApp number." },
+          { status: 400 }
+        );
+      }
+      normalizedWhatsapp = check.normalized;
+    }
+
+    let normalizedSecondary: string | null | undefined;
+    if (secondaryPhone !== undefined) {
+      if (!String(secondaryPhone || "").trim()) {
+        normalizedSecondary = null;
+      } else {
+        const secCheck = validateAndNormalizeCustomerPhone(String(secondaryPhone));
+        if (!secCheck.isValid) {
+          return NextResponse.json(
+            { success: false, error: secCheck.error || "Please enter a valid secondary phone number." },
+            { status: 400 }
+          );
+        }
+        normalizedSecondary = secCheck.normalized;
+      }
+    }
+
     const updatedProfile = await prisma.businessProfile.upsert({
       where: { merchantId: merchant.id },
       update: {
         ...(businessName !== undefined ? { businessName: businessName?.trim() || undefined } : {}),
         ...(description !== undefined ? { description: description?.trim() || null } : {}),
         ...(logoUrl !== undefined ? { logoUrl: logoUrl || null } : {}),
-        ...(whatsappNumber !== undefined ? { whatsappNumber: whatsappNumber?.trim() || undefined } : {}),
-        ...(secondaryPhone !== undefined ? { secondaryPhone: secondaryPhone?.trim() || null } : {}),
+        ...(normalizedWhatsapp !== undefined ? { whatsappNumber: normalizedWhatsapp } : {}),
+        ...(normalizedSecondary !== undefined ? { secondaryPhone: normalizedSecondary } : {}),
         ...(publicEmail !== undefined ? { publicEmail: publicEmail?.trim() || null } : {}),
         ...(instagram !== undefined ? { instagram: instagram?.trim() || null } : {}),
         ...(tiktok !== undefined ? { tiktok: tiktok?.trim() || null } : {}),

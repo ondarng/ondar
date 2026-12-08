@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentMerchant } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { CONFIG } from "@/lib/config";
+import { validateAndNormalizeCustomerPhone } from "@/lib/phone";
 
 export async function GET() {
   const merchant = await getCurrentMerchant();
@@ -104,12 +105,20 @@ export async function POST(req: NextRequest) {
         );
       }
 
+      const phoneCheck = validateAndNormalizeCustomerPhone(String(whatsappNumber));
+      if (!phoneCheck.isValid) {
+        return NextResponse.json(
+          { success: false, error: phoneCheck.error || "Please enter a valid WhatsApp number." },
+          { status: 400 }
+        );
+      }
+
       await prisma.businessProfile.update({
         where: { merchantId: merchant.id },
         data: {
           description: description?.trim() || null,
           logoUrl: logoUrl || null,
-          whatsappNumber: whatsappNumber.trim(),
+          whatsappNumber: phoneCheck.normalized,
           city: city.trim(),
           state: state.trim(),
         },

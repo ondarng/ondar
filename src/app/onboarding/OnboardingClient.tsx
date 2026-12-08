@@ -24,6 +24,7 @@ import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { NIGERIAN_STATES } from "@/lib/constants";
 import { getStoreUrls } from "@/lib/urls";
 import { compressImageFileToDataUrl } from "@/lib/imageCompress";
+import { validateAndNormalizeCustomerPhone } from "@/lib/phone";
 
 
 
@@ -89,7 +90,9 @@ export function OnboardingClient({ initialData }: { initialData?: OnboardingInit
       "Everyday bags, thoughtfully picked for work, weekends and everything in between."
   );
   const [logoPreview, setLogoPreview] = useState<string | null>(initialData?.profile?.logoUrl || null);
-  const [whatsappNumber, setWhatsappNumber] = useState(initialData?.profile?.whatsappNumber || "+234 803 456 7890");
+  const [whatsappNumber, setWhatsappNumber] = useState<string>(
+    String(initialData?.profile?.whatsappNumber || "")
+  );
   const [city, setCity] = useState(initialData?.profile?.city || "Ikeja");
   const [selectedState, setSelectedState] = useState(initialData?.profile?.state || "Lagos");
 
@@ -316,10 +319,13 @@ export function OnboardingClient({ initialData }: { initialData?: OnboardingInit
     e.preventDefault();
     setErrorMessage(null);
 
-    if (!whatsappNumber.trim()) {
-      setErrorMessage("WhatsApp number is required.");
+    const phoneCheck = validateAndNormalizeCustomerPhone(whatsappNumber);
+    if (!phoneCheck.isValid) {
+      setErrorMessage(phoneCheck.error || "Please enter a valid WhatsApp number.");
       return;
     }
+    const normalizedWhatsapp = phoneCheck.normalized;
+    setWhatsappNumber(normalizedWhatsapp);
     if (!city.trim()) {
       setErrorMessage("City is required.");
       return;
@@ -329,7 +335,7 @@ export function OnboardingClient({ initialData }: { initialData?: OnboardingInit
     try {
       localStorage.setItem(
         "ondar_onboarding_step2",
-        JSON.stringify({ description, whatsappNumber, city, state: selectedState })
+        JSON.stringify({ description, whatsappNumber: normalizedWhatsapp, city, state: selectedState })
       );
     } catch {
       // ignore storage quota
@@ -342,7 +348,7 @@ export function OnboardingClient({ initialData }: { initialData?: OnboardingInit
       step: 2,
       description,
       logoUrl: logoPreview,
-      whatsappNumber,
+      whatsappNumber: normalizedWhatsapp,
       city,
       state: selectedState,
     });
@@ -788,17 +794,42 @@ export function OnboardingClient({ initialData }: { initialData?: OnboardingInit
               <label htmlFor="whatsappNumber" className="block text-sm font-bold text-neutral-900 mb-2">
                 WhatsApp number · required
               </label>
-              <input
-                id="whatsappNumber"
-                type="tel"
-                required
-                value={whatsappNumber}
-                onChange={(e) => setWhatsappNumber(e.target.value)}
-                placeholder="+234 803 456 7890"
-                className="w-full px-4 py-3.5 rounded-2xl border border-neutral-200 bg-white text-neutral-900 text-[15px] placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-[#00A859]/20 focus:border-[#00A859] transition-all shadow-sm"
-              />
+              <div className="flex items-center rounded-2xl border border-neutral-200 bg-white focus-within:ring-2 focus-within:ring-[#00A859]/20 focus-within:border-[#00A859] transition-all shadow-sm overflow-hidden">
+                <span className="px-3.5 py-3.5 bg-neutral-50 border-r border-neutral-200 text-xs font-bold text-neutral-700 shrink-0 select-none">
+                  🇳🇬 +234
+                </span>
+                <input
+                  id="whatsappNumber"
+                  type="tel"
+                  inputMode="tel"
+                  required
+                  value={whatsappNumber}
+                  onChange={(e) => setWhatsappNumber(e.target.value)}
+                  onBlur={() => {
+                    if (whatsappNumber.trim()) {
+                      const check = validateAndNormalizeCustomerPhone(whatsappNumber);
+                      if (check.isValid) setWhatsappNumber(check.normalized);
+                    }
+                  }}
+                  placeholder="0803 456 7890"
+                  className="w-full px-3.5 py-3.5 bg-white text-neutral-900 text-[15px] placeholder:text-neutral-400 focus:outline-none"
+                />
+              </div>
+              {(() => {
+                if (!whatsappNumber.trim()) return null;
+                const check = validateAndNormalizeCustomerPhone(whatsappNumber);
+                return check.isValid ? (
+                  <p className="text-[11px] text-[#00A859] font-semibold mt-1.5">
+                    ✓ Valid WhatsApp format: {check.normalized} (wa.me/{check.whatsappDigits})
+                  </p>
+                ) : (
+                  <p className="text-[11px] text-amber-700 font-medium mt-1.5">
+                    {check.error}
+                  </p>
+                );
+              })()}
               <p className="text-xs text-neutral-500 mt-1.5 font-normal leading-relaxed">
-                For customer click-to-chat and order notifications. This is not an identity-verification step.
+                Enter 0803... or +234 803... — we automatically format it with country code +234 for customer WhatsApp links.
               </p>
             </div>
 

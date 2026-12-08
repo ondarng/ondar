@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { OndarLogo } from "@/components/OndarLogo";
 import { NIGERIAN_STATES } from "@/lib/constants";
+import { validateAndNormalizeCustomerPhone } from "@/lib/phone";
 import {
   HelpCircle,
   Store,
@@ -326,15 +327,40 @@ export default function BusinessProfileSettingsPage() {
               <label htmlFor="whatsappInput" className="block text-xs font-bold text-neutral-900 mb-1.5">
                 WhatsApp number
               </label>
-              <input
-                id="whatsappInput"
-                type="tel"
-                required
-                value={whatsappNumber}
-                onChange={(e) => setWhatsappNumber(e.target.value)}
-                placeholder="+234 803 456 7890"
-                className="w-full px-4 py-3.5 rounded-2xl border border-neutral-200 bg-white text-neutral-900 text-[15px] focus:outline-none focus:ring-2 focus:ring-[#00A859]/20 focus:border-[#00A859] transition-all shadow-xs"
-              />
+              <div className="flex items-center rounded-2xl border border-neutral-200 bg-white focus-within:ring-2 focus-within:ring-[#00A859]/20 focus-within:border-[#00A859] transition-all shadow-xs overflow-hidden">
+                <span className="px-3.5 py-3.5 bg-neutral-50 border-r border-neutral-200 text-xs font-bold text-neutral-700 shrink-0 select-none">
+                  🇳🇬 +234
+                </span>
+                <input
+                  id="whatsappInput"
+                  type="tel"
+                  inputMode="tel"
+                  required
+                  value={whatsappNumber}
+                  onChange={(e) => setWhatsappNumber(e.target.value)}
+                  onBlur={() => {
+                    if (whatsappNumber.trim()) {
+                      const check = validateAndNormalizeCustomerPhone(whatsappNumber);
+                      if (check.isValid) setWhatsappNumber(check.normalized);
+                    }
+                  }}
+                  placeholder="0803 456 7890"
+                  className="w-full px-3.5 py-3.5 bg-white text-neutral-900 text-[15px] focus:outline-none"
+                />
+              </div>
+              {(() => {
+                if (!whatsappNumber.trim()) return null;
+                const check = validateAndNormalizeCustomerPhone(whatsappNumber);
+                return check.isValid ? (
+                  <p className="text-[11px] text-[#00A859] font-semibold mt-1">
+                    ✓ Valid WhatsApp format: {check.normalized} (wa.me/{check.whatsappDigits})
+                  </p>
+                ) : (
+                  <p className="text-[11px] text-amber-700 font-medium mt-1">
+                    {check.error}
+                  </p>
+                );
+              })()}
               <p className="text-[11px] text-neutral-400 mt-1 font-normal">
                 For customer click-to-chat and order notifications.
               </p>

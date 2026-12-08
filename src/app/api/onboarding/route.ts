@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentMerchant } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { CONFIG } from "@/lib/config";
 
 export async function GET() {
   const merchant = await getCurrentMerchant();
@@ -228,20 +229,21 @@ export async function POST(req: NextRequest) {
       const businessName = merchant.businessProfile?.businessName || "Ondar Merchant";
 
       let subaccountCode = `SUB_${merchant.id.slice(0, 10)}`;
-      try {
-        const { createPaystackSubaccount } = await import("@/lib/paystack");
-        const sub = await createPaystackSubaccount({
-          businessName,
-          settlementBank: bankCode,
-          accountNumber,
-          percentageCharge: 0,
-        });
-        if (sub?.subaccount_code) {
-          subaccountCode = sub.subaccount_code;
+      if (CONFIG.ENABLE_PAYSTACK) {
+        try {
+          const { createPaystackSubaccount } = await import("@/lib/paystack");
+          const sub = await createPaystackSubaccount({
+            businessName,
+            settlementBank: bankCode,
+            accountNumber,
+            percentageCharge: 0,
+          });
+          if (sub?.subaccount_code) {
+            subaccountCode = sub.subaccount_code;
+          }
+        } catch (paystackErr: unknown) {
+          console.warn("Paystack subaccount creation warning in onboarding:", paystackErr);
         }
-      } catch (paystackErr: unknown) {
-        console.warn("Paystack subaccount creation warning in onboarding:", paystackErr);
-        // Resilient fallback: keep subaccountCode so test mode does not block onboarding
       }
 
       await prisma.payoutAccount.upsert({

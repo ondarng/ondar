@@ -47,6 +47,7 @@ export async function POST(req: NextRequest) {
       state,
       address,
       returnPolicy,
+      announcementText,
     } = body;
 
     let normalizedWhatsapp: string | undefined;
@@ -93,6 +94,7 @@ export async function POST(req: NextRequest) {
         ...(state !== undefined ? { state: state?.trim() || undefined } : {}),
         ...(address !== undefined ? { address: address?.trim() || null } : {}),
         ...(returnPolicy !== undefined ? { returnPolicy: returnPolicy?.trim() || undefined } : {}),
+        ...(announcementText !== undefined ? { announcementText: announcementText?.trim() || null } : {}),
       },
       create: {
         merchantId: merchant.id,

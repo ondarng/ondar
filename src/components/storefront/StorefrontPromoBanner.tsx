@@ -31,7 +31,13 @@ function formatCountdown(msRemaining: number): string {
   return `${pad(hours)}:${pad(mins)}:${pad(secs)}`;
 }
 
-function StorefrontPromoBannerInner({ storeSlug }: { storeSlug: string }) {
+function StorefrontPromoBannerInner({
+  storeSlug,
+  announcementText,
+}: {
+  storeSlug: string;
+  announcementText?: string | null;
+}) {
   const searchParams = useSearchParams();
   const [promo, setPromo] = useState<ActivePromo | null>(null);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
@@ -72,18 +78,21 @@ function StorefrontPromoBannerInner({ storeSlug }: { storeSlug: string }) {
     return () => clearInterval(id);
   }, [promo?.showTimer, promo?.expiresAt]);
 
-  if (!promo) return null;
+  const cleanAnnouncement = announcementText?.trim() || "";
+  const expiresMs = promo?.expiresAt ? new Date(promo.expiresAt).getTime() : null;
+  const hasActivePromo = Boolean(promo && (expiresMs === null || expiresMs > nowMs));
 
-  const expiresMs = promo.expiresAt ? new Date(promo.expiresAt).getTime() : null;
-  if (expiresMs !== null && expiresMs <= nowMs) return null;
+  if (!cleanAnnouncement && !hasActivePromo) return null;
 
-  const headline =
-    promo.bannerText ||
-    (promo.isAutomatic
-      ? `${promo.label} applied automatically at checkout`
-      : `Use code ${promo.code} for ${promo.label}`);
+  const headline = promo
+    ? promo.bannerText ||
+      (promo.isAutomatic
+        ? `${promo.label} applied automatically at checkout`
+        : `Use code ${promo.code} for ${promo.label}`)
+    : "";
 
   const handleSaveCode = () => {
+    if (!promo) return;
     try {
       sessionStorage.setItem(`ondar_promo_${cleanSlug}`, promo.code);
       setSavedCodeToast(true);
@@ -94,51 +103,69 @@ function StorefrontPromoBannerInner({ storeSlug }: { storeSlug: string }) {
   };
 
   return (
-    <div className="sticky top-0 z-40 bg-neutral-900 text-white px-4 py-2.5 text-xs border-b border-neutral-800 shadow-xs">
-      <div className="max-w-[480px] mx-auto flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 min-w-0">
-          <span className="font-semibold truncate">{headline}</span>
-          {promo.appliesToCategory && (
-            <span className="text-[10px] text-neutral-300 hidden sm:inline">
-              ({promo.appliesToCategory})
-            </span>
-          )}
+    <div className="sticky top-0 z-40">
+      {cleanAnnouncement && (
+        <div className="bg-[#064E3B] text-emerald-50 py-1.5 text-[11px] font-bold overflow-hidden border-b border-emerald-900/40">
+          <div className="animate-ondar-marquee px-4">
+            {cleanAnnouncement}
+          </div>
         </div>
+      )}
 
-        <div className="flex items-center gap-2 shrink-0 ml-auto">
-          {promo.showTimer && expiresMs !== null && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-mono text-[11px] font-bold">
-              <Clock className="w-3 h-3" />
-              {formatCountdown(expiresMs - nowMs)}
-            </span>
-          )}
-
-          {!promo.isAutomatic && (
-            <button
-              type="button"
-              onClick={handleSaveCode}
-              className="px-2 py-0.5 rounded-full bg-[#00A859] hover:bg-[#00964E] text-white font-bold text-[10px] inline-flex items-center gap-1 cursor-pointer transition-colors"
-            >
-              {savedCodeToast ? (
-                <>
-                  <Check className="w-3 h-3" />
-                  <span>Saved</span>
-                </>
-              ) : (
-                <span>Apply {promo.code}</span>
+      {hasActivePromo && promo && (
+        <div className="bg-neutral-900 text-white px-4 py-2.5 text-xs border-b border-neutral-800 shadow-xs">
+          <div className="max-w-[480px] mx-auto flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="font-semibold truncate">{headline}</span>
+              {promo.appliesToCategory && (
+                <span className="text-[10px] text-neutral-300 hidden sm:inline">
+                  ({promo.appliesToCategory})
+                </span>
               )}
-            </button>
-          )}
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0 ml-auto">
+              {promo.showTimer && expiresMs !== null && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-mono text-[11px] font-bold">
+                  <Clock className="w-3 h-3" />
+                  {formatCountdown(expiresMs - nowMs)}
+                </span>
+              )}
+
+              {!promo.isAutomatic && (
+                <button
+                  type="button"
+                  onClick={handleSaveCode}
+                  className="px-2 py-0.5 rounded-full bg-[#00A859] hover:bg-[#00964E] text-white font-bold text-[10px] inline-flex items-center gap-1 cursor-pointer transition-colors"
+                >
+                  {savedCodeToast ? (
+                    <>
+                      <Check className="w-3 h-3" />
+                      <span>Saved</span>
+                    </>
+                  ) : (
+                    <span>Apply {promo.code}</span>
+                  )}
+                </button>
+              )}
+            </div>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }
 
-export function StorefrontPromoBanner({ storeSlug }: { storeSlug: string }) {
+export function StorefrontPromoBanner({
+  storeSlug,
+  announcementText,
+}: {
+  storeSlug: string;
+  announcementText?: string | null;
+}) {
   return (
     <Suspense fallback={null}>
-      <StorefrontPromoBannerInner storeSlug={storeSlug} />
+      <StorefrontPromoBannerInner storeSlug={storeSlug} announcementText={announcementText} />
     </Suspense>
   );
 }

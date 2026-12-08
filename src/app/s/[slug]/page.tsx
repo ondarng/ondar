@@ -148,7 +148,7 @@ export default async function PublicStorefrontPage({ params, searchParams }: Pro
   return (
     <>
       <StorefrontBeacon slug={slug} />
-      <StorefrontPromoBanner storeSlug={slug} />
+      <StorefrontPromoBanner storeSlug={slug} announcementText={profile.announcementText} />
       {previewBanner}
       {templateId === "food" ? (
         <FoodCatalogClient

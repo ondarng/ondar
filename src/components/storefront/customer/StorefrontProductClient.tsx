@@ -181,11 +181,11 @@ function ProductContent({
           </div>
 
           {/* Product Hero Image */}
-          <div className="w-full aspect-[4/3] sm:aspect-square rounded-3xl bg-[#F6F5F2] overflow-hidden border border-gray-100 flex items-center justify-center">
+          <div className="w-full aspect-square rounded-3xl bg-[#F6F5F2] overflow-hidden border border-gray-100 flex items-center justify-center p-2">
             <img
               src={currentImage}
               alt={product.name}
-              className="w-full h-full object-cover"
+              className="w-full h-full object-contain rounded-2xl"
             />
           </div>
 

@@ -245,7 +245,9 @@ export function OnboardingClient({ initialData }: { initialData?: OnboardingInit
   // Dynamic store & product URLs (adapts automatically to localhost vs production)
   const activeSlug = slug || "adas-edit";
   const activeProductSlug = productSlug || "everyday-tote";
-  const urls = getStoreUrls(activeSlug, activeProductSlug);
+  const clientHost = typeof window !== "undefined" ? window.location.host : undefined;
+  const clientProto = typeof window !== "undefined" ? window.location.protocol.replace(":", "") : undefined;
+  const urls = getStoreUrls(activeSlug, activeProductSlug, clientHost, clientProto);
   const displayStoreUrl = urls.displayStore;
   const fullStoreUrl = urls.fullStore;
   const displayProductUrl = urls.displayProduct;
@@ -952,12 +954,12 @@ export function OnboardingClient({ initialData }: { initialData?: OnboardingInit
                 className="hidden"
               />
 
-              <div className="rounded-2xl overflow-hidden border border-neutral-200 bg-neutral-100 aspect-[16/10] relative shadow-sm">
+              <div className="rounded-2xl overflow-hidden border border-neutral-200 bg-neutral-50 aspect-square max-h-[260px] mx-auto relative shadow-sm flex items-center justify-center p-2">
                 {productPhotoPreview ? (
                   <img
                     src={productPhotoPreview}
                     alt="Product preview"
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-contain rounded-xl"
                   />
                 ) : (
                   <div className="w-full h-full flex flex-col items-center justify-center text-neutral-400">
@@ -1192,9 +1194,9 @@ export function OnboardingClient({ initialData }: { initialData?: OnboardingInit
                     <Building2 className="w-5 h-5" />
                   </div>
                   <div>
-                    <h2 className="text-sm font-bold text-[#065F46]">Direct bank settlements</h2>
+                    <h2 className="text-sm font-bold text-[#065F46]">Direct bank transfers</h2>
                     <p className="text-xs text-[#047857] leading-relaxed mt-1 font-normal">
-                      Customer card and transfer payments settle directly into this bank account via Paystack.
+                      Customers transfer straight into this bank account and send payment proof on WhatsApp. Ondar never holds your money.
                     </p>
                   </div>
                 </div>

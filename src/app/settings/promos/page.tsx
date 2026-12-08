@@ -211,6 +211,58 @@ export default function PromoSettingsPage() {
           </button>
         </header>
 
+        {/* 1-Click December / Xmas Presets */}
+        <section className="bg-[#ECFDF5] border border-emerald-200 rounded-2xl p-3.5 space-y-2.5">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-extrabold text-emerald-950">🎄 December / Xmas Quick Presets</p>
+            <span className="text-[10px] font-bold text-emerald-700">1-tap fill</span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setIsAutomatic(false);
+                setCode("XMAS10");
+                setType("PERCENT");
+                setValueInput("10");
+                setBannerText("🎄 Xmas Sale: Use code XMAS10 for 10% off!");
+                setShowForm(true);
+              }}
+              className="px-2.5 py-1.5 rounded-xl bg-white border border-emerald-200 text-[11px] font-bold text-emerald-900 hover:bg-emerald-50 cursor-pointer"
+            >
+              XMAS10 · 10% Off
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIsAutomatic(false);
+                setCode("DEC_FREE");
+                setType("FREE_SHIPPING");
+                setValueInput("0");
+                setBannerText("🚚 December Free Delivery with code DEC_FREE!");
+                setShowForm(true);
+              }}
+              className="px-2.5 py-1.5 rounded-xl bg-white border border-emerald-200 text-[11px] font-bold text-emerald-900 hover:bg-emerald-50 cursor-pointer"
+            >
+              DEC_FREE · Free Delivery
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIsAutomatic(true);
+                setCode("XMASFLASH");
+                setType("PERCENT");
+                setValueInput("15");
+                setBannerText("✨ Festive Flash Sale: 15% off automatically at checkout!");
+                setShowForm(true);
+              }}
+              className="px-2.5 py-1.5 rounded-xl bg-white border border-emerald-200 text-[11px] font-bold text-emerald-900 hover:bg-emerald-50 cursor-pointer"
+            >
+              Auto 15% Flash Sale
+            </button>
+          </div>
+        </section>
+
         {/* Create Form */}
         {showForm && (
           <form

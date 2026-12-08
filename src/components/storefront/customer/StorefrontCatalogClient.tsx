@@ -358,11 +358,11 @@ export function StorefrontCatalogClient({
                     className="flex flex-col group cursor-pointer"
                   >
                     {/* Square Image Card */}
-                    <div className="aspect-square w-full rounded-2xl bg-[#F7F7F7] overflow-hidden border border-neutral-100 shadow-2xs relative">
+                    <div className="aspect-square w-full rounded-2xl bg-[#F7F7F7] overflow-hidden border border-neutral-100 shadow-2xs relative p-1.5 flex items-center justify-center">
                       <img
                         src={imageUrl}
                         alt={p.name}
-                        className={`w-full h-full object-cover transition-transform duration-300 group-hover:scale-105 ${
+                        className={`w-full h-full object-contain rounded-xl transition-transform duration-300 group-hover:scale-105 ${
                           isOutOfStock ? "opacity-60 grayscale-[25%]" : ""
                         }`}
                       />

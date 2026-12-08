@@ -93,6 +93,8 @@ export interface OrderDetailData {
 interface OrderDetailViewProps {
   order: OrderDetailData;
   storeSlug: string;
+  businessName?: string;
+  logoUrl?: string | null;
   onBack: () => void;
   onRefresh: () => void;
 }
@@ -100,6 +102,8 @@ interface OrderDetailViewProps {
 export function OrderDetailView({
   order,
   storeSlug,
+  businessName,
+  logoUrl,
   onBack,
   onRefresh,
 }: OrderDetailViewProps) {
@@ -829,6 +833,23 @@ export function OrderDetailView({
           </div>
 
           <div className="bg-white rounded-2xl p-5 border border-neutral-200/80 shadow-sm space-y-4">
+            {(logoUrl || businessName) && (
+              <div className="flex items-center gap-3 pb-3 border-b border-neutral-100">
+                {logoUrl && (
+                  <img
+                    src={logoUrl}
+                    alt={businessName || "Store logo"}
+                    className="w-10 h-10 rounded-xl object-contain bg-neutral-50 border border-neutral-200/70 p-0.5 shrink-0"
+                  />
+                )}
+                <div className="min-w-0">
+                  <p className="text-[14px] font-black text-neutral-900 truncate">
+                    {businessName || "Ondar Store"}
+                  </p>
+                  <p className="text-[11px] text-neutral-500">Official Store Receipt</p>
+                </div>
+              </div>
+            )}
             <div>
               <h2 className="text-[18px] font-bold text-neutral-900">Receipt · #{order.orderNumber}</h2>
               <p className="text-[13px] font-medium text-neutral-600 mt-0.5">
@@ -910,13 +931,22 @@ export function OrderDetailView({
             </div>
           </div>
 
-          <button
-            onClick={handleShareReceipt}
-            className="w-full h-12 bg-white border border-neutral-200 text-[#00A859] hover:bg-neutral-50 rounded-2xl text-[14px] font-bold flex items-center justify-center gap-2 transition-colors shadow-2xs"
-          >
-            <Share2 className="w-4 h-4" />
-            {copiedLink ? "Receipt link copied!" : "Share receipt"}
-          </button>
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              onClick={handleShareReceipt}
+              className="h-12 bg-white border border-neutral-200 text-[#00A859] hover:bg-neutral-50 rounded-2xl text-[13px] font-bold flex items-center justify-center gap-2 transition-colors shadow-2xs cursor-pointer"
+            >
+              <Share2 className="w-4 h-4" />
+              {copiedLink ? "Link copied!" : "Share receipt"}
+            </button>
+            <button
+              type="button"
+              onClick={() => typeof window !== "undefined" && window.print()}
+              className="h-12 bg-[#00A859] hover:bg-[#00924c] text-white rounded-2xl text-[13px] font-bold flex items-center justify-center gap-2 transition-colors shadow-2xs cursor-pointer"
+            >
+              <span>Print / Save PDF</span>
+            </button>
+          </div>
 
           <div className="bg-white rounded-2xl p-5 border border-neutral-200/80 shadow-sm space-y-4">
             <h3 className="text-[14px] font-bold text-neutral-900">Order activity</h3>

@@ -71,8 +71,9 @@ export default function BusinessProfileSettingsPage() {
   const [selectedState, setSelectedState] = useState("Lagos");
   const [address, setAddress] = useState("");
 
-  // Return policy
+  // Return policy & moving announcement
   const [returnPolicy, setReturnPolicy] = useState("");
+  const [announcementText, setAnnouncementText] = useState("");
 
   useEffect(() => {
     async function loadProfile() {
@@ -97,6 +98,7 @@ export default function BusinessProfileSettingsPage() {
             if (p.state) setSelectedState(p.state);
             setAddress(p.address ?? "");
             setReturnPolicy(p.returnPolicy ?? "");
+            setAnnouncementText(p.announcementText ?? "");
           }
         }
       } catch (err) {
@@ -147,6 +149,7 @@ export default function BusinessProfileSettingsPage() {
           state: selectedState,
           address,
           returnPolicy,
+          announcementText,
         }),
       });
 
@@ -382,7 +385,7 @@ export default function BusinessProfileSettingsPage() {
             </div>
 
             {/* Public business email (optional) */}
-            <div>
+            <div className="mb-4">
               <label htmlFor="publicEmailInput" className="block text-xs font-bold text-neutral-900 mb-1.5">
                 Public business email <span className="text-neutral-400 font-normal">(optional)</span>
               </label>
@@ -396,6 +399,34 @@ export default function BusinessProfileSettingsPage() {
               />
               <p className="text-[11px] text-neutral-400 mt-1 font-normal">
                 Shown to customers on your shop.
+              </p>
+            </div>
+
+            {/* Moving Storefront Announcement Bar */}
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label htmlFor="announcementInput" className="block text-xs font-bold text-neutral-900">
+                  Top moving announcement bar <span className="text-neutral-400 font-normal">(optional)</span>
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setAnnouncementText("🎄 Xmas Sale: Order now for fast dispatch & direct bank transfer!")}
+                  className="text-[11px] font-bold text-[#00A859] hover:underline cursor-pointer"
+                >
+                  Use Xmas preset
+                </button>
+              </div>
+              <input
+                id="announcementInput"
+                type="text"
+                maxLength={140}
+                value={announcementText}
+                onChange={(e) => setAnnouncementText(e.target.value)}
+                placeholder="e.g. 🎄 December Sale: Free Lagos delivery on orders over ₦30,000!"
+                className="w-full px-4 py-3.5 rounded-2xl border border-neutral-200 bg-white text-neutral-900 text-[14px] placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-[#00A859]/20 focus:border-[#00A859] transition-all shadow-xs"
+              />
+              <p className="text-[11px] text-neutral-400 mt-1 font-normal">
+                Scrolls across the very top of your storefront. Leave blank to hide.
               </p>
             </div>
           </div>

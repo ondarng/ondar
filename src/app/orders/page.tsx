@@ -9,7 +9,7 @@ export default async function OrdersPage() {
     redirect("/login");
   }
 
-  let profile: { slug: string | null } | null = null;
+  let profile: { slug: string | null; businessName: string | null; logoUrl: string | null } | null = null;
   let orders: any[] = [];
   let products: any[] = [];
   let totalOrdersCount = 0;
@@ -19,7 +19,7 @@ export default async function OrdersPage() {
     const results = await Promise.all([
       prisma.businessProfile.findUnique({
         where: { merchantId: merchant.id },
-        select: { slug: true },
+        select: { slug: true, businessName: true, logoUrl: true },
       }),
       prisma.order.findMany({
         where: { merchantId: merchant.id },
@@ -142,6 +142,8 @@ export default async function OrdersPage() {
   return (
     <OrdersClient
       storeSlug={profile?.slug || ""}
+      businessName={profile?.businessName || ""}
+      logoUrl={profile?.logoUrl || null}
       initialOrders={serializedOrders}
       initialCounts={{
         total: totalOrdersCount,

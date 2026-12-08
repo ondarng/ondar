@@ -24,6 +24,8 @@ import { getStoreUrls } from "@/lib/urls";
 
 interface OrdersClientProps {
   storeSlug: string;
+  businessName?: string;
+  logoUrl?: string | null;
   initialOrders?: OrderDetailData[];
   initialCounts?: { total: number; needsAttention: number };
   products?: {
@@ -35,7 +37,7 @@ interface OrdersClientProps {
   }[];
 }
 
-export function OrdersClient({ storeSlug, initialOrders, initialCounts, products = [] }: OrdersClientProps) {
+export function OrdersClient({ storeSlug, businessName, logoUrl, initialOrders, initialCounts, products = [] }: OrdersClientProps) {
   const [activeTab, setActiveTab] = useState<"all" | "needs_attention">("all");
   const [search, setSearch] = useState("");
   const [orders, setOrders] = useState<OrderDetailData[]>(initialOrders || []);
@@ -210,6 +212,8 @@ export function OrdersClient({ storeSlug, initialOrders, initialCounts, products
       <OrderDetailView
         order={selectedOrder}
         storeSlug={storeSlug}
+        businessName={businessName}
+        logoUrl={logoUrl}
         onBack={() => setSelectedOrder(null)}
         onRefresh={() => loadOrders(1, false)}
       />

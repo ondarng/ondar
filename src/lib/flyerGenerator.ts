@@ -252,3 +252,176 @@ export async function generateStoryFlyerDataUrl(opts: FlyerOptions): Promise<str
 
   return canvas.toDataURL("image/png");
 }
+
+export interface DailyCardProduct {
+  name: string;
+  priceNaira: string;
+  imageUrl?: string | null;
+}
+
+const DAILY_HEADLINES = [
+  "Fresh Picks Available Today",
+  "December Deals · Ready to Ship",
+  "Shop Today · Fast Dispatch",
+  "Customer Favourites In Stock",
+  "Festive Season Picks",
+  "Order Now · Direct Bank Transfer",
+];
+
+function drawImageContain(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  x: number,
+  y: number,
+  w: number,
+  h: number
+) {
+  const scale = Math.min(w / img.width, h / img.height);
+  const drawW = img.width * scale;
+  const drawH = img.height * scale;
+  const dx = x + (w - drawW) / 2;
+  const dy = y + (h - drawH) / 2;
+  ctx.drawImage(img, dx, dy, drawW, drawH);
+}
+
+/**
+ * Generates 2 ready-designed daily multi-product business cards (1080x1350)
+ * for merchants to post on WhatsApp Status, Instagram, or X every day.
+ */
+export async function generateDailyBusinessCardDataUrl(opts: {
+  businessName: string;
+  displayPath: string;
+  targetUrl: string;
+  products: DailyCardProduct[];
+  version: "grid" | "festive";
+}): Promise<string> {
+  const width = 1080;
+  const height = 1350;
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Canvas not supported");
+
+  const isFestive = opts.version === "festive";
+  const dayIdx = new Date().getDate() % DAILY_HEADLINES.length;
+  const headline = isFestive ? "Festive December Showcase" : DAILY_HEADLINES[dayIdx];
+
+  // Background
+  const bg = ctx.createLinearGradient(0, 0, width, height);
+  if (isFestive) {
+    bg.addColorStop(0, "#052E23");
+    bg.addColorStop(1, "#0B4F39");
+  } else {
+    bg.addColorStop(0, "#00A859");
+    bg.addColorStop(1, "#047857");
+  }
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, width, height);
+
+  // Header
+  ctx.textAlign = "center";
+  ctx.fillStyle = isFestive ? "#FCD34D" : "rgba(255,255,255,0.88)";
+  ctx.font = "800 28px system-ui, -apple-system, sans-serif";
+  ctx.fillText(headline.toUpperCase(), width / 2, 74);
+
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = "900 56px system-ui, -apple-system, sans-serif";
+  ctx.fillText(opts.businessName.slice(0, 26), width / 2, 138);
+
+  // White Showcase Card
+  const cardX = 56;
+  const cardY = 178;
+  const cardW = width - 112;
+  const cardH = 1030;
+
+  ctx.fillStyle = "#FFFFFF";
+  ctx.beginPath();
+  ctx.roundRect(cardX, cardY, cardW, cardH, 38);
+  ctx.fill();
+
+  const items = opts.products.slice(0, 4);
+  const cols = 2;
+  const gap = 24;
+  const pad = 36;
+  const cellW = (cardW - pad * 2 - gap) / cols;
+  const cellH = 370;
+
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i];
+    const col = i % cols;
+    const row = Math.floor(i / cols);
+    const x = cardX + pad + col * (cellW + gap);
+    const y = cardY + pad + row * (cellH + gap);
+
+    ctx.fillStyle = "#F9FAFB";
+    ctx.beginPath();
+    ctx.roundRect(x, y, cellW, cellH, 24);
+    ctx.fill();
+    ctx.strokeStyle = "#E5E7EB";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    const imgBoxH = 246;
+    if (item.imageUrl) {
+      const img = await loadImageSafe(item.imageUrl);
+      if (img) {
+        drawImageContain(ctx, img, x + 12, y + 12, cellW - 24, imgBoxH - 12);
+      }
+    }
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#111827";
+    ctx.font = "800 26px system-ui, -apple-system, sans-serif";
+    ctx.fillText(item.name.slice(0, 22), x + 18, y + imgBoxH + 42);
+
+    ctx.fillStyle = "#00A859";
+    ctx.font = "900 32px system-ui, -apple-system, sans-serif";
+    ctx.fillText(`₦${item.priceNaira}`, x + 18, y + imgBoxH + 88);
+  }
+
+  // Footer inside card: Link + QR
+  const footerY = cardY + cardH - 185;
+  ctx.strokeStyle = "#E5E7EB";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(cardX + pad, footerY - 20);
+  ctx.lineTo(cardX + cardW - pad, footerY - 20);
+  ctx.stroke();
+
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#6B7280";
+  ctx.font = "700 24px system-ui, -apple-system, sans-serif";
+  ctx.fillText("SHOP ALL ITEMS ONLINE", cardX + pad, footerY + 26);
+
+  ctx.fillStyle = isFestive ? "#FEF3C7" : "#E8F8EF";
+  ctx.beginPath();
+  ctx.roundRect(cardX + pad, footerY + 48, 560, 74, 18);
+  ctx.fill();
+
+  ctx.fillStyle = isFestive ? "#92400E" : "#007A41";
+  ctx.font = "800 28px ui-monospace, SFMono-Regular, monospace";
+  ctx.fillText(opts.displayPath.slice(0, 32), cardX + pad + 22, footerY + 94);
+
+  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=4&data=${encodeURIComponent(
+    opts.targetUrl
+  )}`;
+  const qrImg = await loadImageSafe(qrUrl);
+  const qrSize = 148;
+  const qrX = cardX + cardW - pad - qrSize;
+  const qrY = footerY - 4;
+  ctx.fillStyle = "#FFFFFF";
+  ctx.beginPath();
+  ctx.roundRect(qrX - 6, qrY - 6, qrSize + 12, qrSize + 12, 16);
+  ctx.fill();
+  if (qrImg) {
+    ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize);
+  }
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = "rgba(255,255,255,0.88)";
+  ctx.font = "700 26px system-ui, -apple-system, sans-serif";
+  ctx.fillText("Powered by ondar.ng · 6-hour stock hold · Direct bank transfer", width / 2, 1278);
+
+  return canvas.toDataURL("image/png");
+}

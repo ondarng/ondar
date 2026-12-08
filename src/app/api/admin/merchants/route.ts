@@ -60,6 +60,21 @@ export async function GET(req: NextRequest) {
       (m) => m.onboardingState === "COMPLETED" || (m.businessProfile?.slug && m.payoutAccount)
     ).length;
 
+    // Aggregate paid revenue across ALL orders per merchant (not just recent 6)
+    const revenueGroups = await prisma.order.groupBy({
+      by: ["merchantId"],
+      where: {
+        OR: [
+          { paymentStatus: "PAID" },
+          { orderStatus: { in: ["COMPLETED", "TO_FULFIL"] } },
+        ],
+      },
+      _sum: { totalKobo: true },
+    });
+    const revenueByMerchant = new Map<string, bigint>(
+      revenueGroups.map((g) => [g.merchantId, g._sum.totalKobo ?? BigInt(0)])
+    );
+
     let totalProductsCount = 0;
     let totalOrdersCount = 0;
     let totalPlatformRevenueKobo = BigInt(0);
@@ -69,12 +84,7 @@ export async function GET(req: NextRequest) {
       totalProductsCount += m._count.products;
       totalOrdersCount += m._count.orders;
 
-      let merchantRevenueKobo = BigInt(0);
-      m.orders.forEach((o) => {
-        if (o.paymentStatus === "PAID" || o.orderStatus === "COMPLETED" || o.orderStatus === "TO_FULFIL") {
-          merchantRevenueKobo += o.totalKobo;
-        }
-      });
+      const merchantRevenueKobo = revenueByMerchant.get(m.id) ?? BigInt(0);
       totalPlatformRevenueKobo += merchantRevenueKobo;
 
       const slug = m.businessProfile?.slug || "";

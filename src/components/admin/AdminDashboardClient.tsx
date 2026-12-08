@@ -98,6 +98,7 @@ export function AdminDashboardClient({ initialAuthenticated }: { initialAuthenti
   const [loginError, setLoginError] = useState<string | null>(null);
 
   const [isLoading, setIsLoading] = useState(false);
+  const [fetchError, setFetchError] = useState<string | null>(null);
   const [summary, setSummary] = useState<MerchantSummary | null>(null);
   const [merchants, setMerchants] = useState<MerchantItem[]>([]);
   const [search, setSearch] = useState("");
@@ -134,23 +135,29 @@ export function AdminDashboardClient({ initialAuthenticated }: { initialAuthenti
 
   const fetchMerchants = async () => {
     setIsLoading(true);
+    setFetchError(null);
     try {
       const params = new URLSearchParams();
       if (search) params.set("search", search);
       if (activeFilter !== "all") params.set("filter", activeFilter);
 
-      const res = await fetch(`/api/admin/merchants?${params.toString()}`);
+      const res = await fetch(`/api/admin/merchants?${params.toString()}`, {
+        cache: "no-store",
+      });
       if (res.status === 401) {
         setIsAuthenticated(false);
         return;
       }
-      const data = await res.json();
-      if (data.success) {
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
         setSummary(data.summary);
         setMerchants(data.merchants || []);
+      } else {
+        setFetchError(data.error || `Failed to load admin metrics (HTTP ${res.status})`);
       }
     } catch (err) {
       console.error("Failed to load merchants:", err);
+      setFetchError("Network error while loading merchants.");
     } finally {
       setIsLoading(false);
     }
@@ -279,10 +286,7 @@ export function AdminDashboardClient({ initialAuthenticated }: { initialAuthenti
 
           <div className="mt-8 pt-6 border-t border-neutral-800/80 text-center">
             <p className="text-[11px] text-neutral-500">
-              Default passcode: <code className="text-neutral-400 bg-neutral-800 px-1.5 py-0.5 rounded">ondar-admin-2026</code>
-            </p>
-            <p className="text-[10px] text-neutral-600 mt-1">
-              Configure <code className="text-neutral-500">ADMIN_PASSWORD</code> in your environment variables to change it.
+              Restricted to Ondar administrators.
             </p>
           </div>
         </div>
@@ -334,6 +338,21 @@ export function AdminDashboardClient({ initialAuthenticated }: { initialAuthenti
       </header>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-8">
+        {fetchError && (
+          <div className="bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs rounded-2xl p-4 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
+              <span>{fetchError}</span>
+            </div>
+            <button
+              type="button"
+              onClick={fetchMerchants}
+              className="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 font-bold cursor-pointer shrink-0"
+            >
+              Retry
+            </button>
+          </div>
+        )}
         {/* KPI Summary Cards */}
         {summary && (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5">

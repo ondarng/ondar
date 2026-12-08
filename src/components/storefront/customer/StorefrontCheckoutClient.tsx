@@ -265,6 +265,7 @@ function CheckoutContent({
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
+  const [showEmailField, setShowEmailField] = useState(false);
   const [orderNote, setOrderNote] = useState("");
   const [detailsError, setDetailsError] = useState("");
 
@@ -463,6 +464,49 @@ function CheckoutContent({
   const [deliveryInstructions, setDeliveryInstructions] = useState("");
   const [shippingOption, setShippingOption] = useState<"standard" | "express">("standard");
   const [deliveryError, setDeliveryError] = useState("");
+
+  // Returning-buyer autofill from localStorage for instant repeat checkouts
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const saved = localStorage.getItem("ondar_buyer_profile_v1");
+      if (!saved) return;
+      const parsed = JSON.parse(saved);
+      if (parsed.fullName && !fullName) setFullName(String(parsed.fullName));
+      if (parsed.phone && !phone) setPhone(String(parsed.phone));
+      if (parsed.email && !email) {
+        setEmail(String(parsed.email));
+        setShowEmailField(true);
+      }
+      if (parsed.streetAddress && !streetAddress) setStreetAddress(String(parsed.streetAddress));
+      if (parsed.selectedState && (!hasRealRates || shippingRates.some((s) => s.state.toLowerCase() === String(parsed.selectedState).toLowerCase()))) {
+        setSelectedState(String(parsed.selectedState));
+      }
+      if (parsed.selectedArea) setSelectedArea(String(parsed.selectedArea));
+    } catch {
+      // ignore storage errors
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || currentStep === 1) return;
+    try {
+      localStorage.setItem(
+        "ondar_buyer_profile_v1",
+        JSON.stringify({
+          fullName: fullName.trim(),
+          phone: phone.trim(),
+          email: email.trim(),
+          selectedState,
+          selectedArea,
+          streetAddress: streetAddress.trim(),
+        })
+      );
+    } catch {
+      // ignore storage errors
+    }
+  }, [currentStep, fullName, phone, email, selectedState, selectedArea, streetAddress]);
 
   // Delivery Pricing
   const rawDeliveryFeeKobo = useMemo(() => {
@@ -1591,23 +1635,33 @@ function CheckoutContent({
                           );
                         })()}
 
-                        {/* Email */}
-                        <div>
-                          <div className="flex items-center justify-between mb-1.5">
-                            <label htmlFor="customer-email-input" className="text-xs font-bold text-neutral-900">
-                              Email address
-                            </label>
-                            <span className="text-xs text-neutral-400">Optional</span>
+                        {/* Email (collapsed unless opened or prefilled for faster checkout) */}
+                        {showEmailField || email ? (
+                          <div>
+                            <div className="flex items-center justify-between mb-1.5">
+                              <label htmlFor="customer-email-input" className="text-xs font-bold text-neutral-900">
+                                Email address
+                              </label>
+                              <span className="text-xs text-neutral-400">Optional</span>
+                            </div>
+                            <input
+                              id="customer-email-input"
+                              type="email"
+                              value={email}
+                              onChange={(e) => setEmail(e.target.value)}
+                              placeholder="Add email for digital payment receipt"
+                              className="w-full border border-neutral-200 rounded-xl px-4 py-3 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:border-[#00A859] bg-white"
+                            />
                           </div>
-                          <input
-                            id="customer-email-input"
-                            type="email"
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                            placeholder="Add email for digital payment receipt"
-                            className="w-full border border-neutral-200 rounded-xl px-4 py-3 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:border-[#00A859] bg-white"
-                          />
-                        </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setShowEmailField(true)}
+                            className="text-xs font-bold text-[#00A859] hover:underline cursor-pointer"
+                          >
+                            + Add email for receipt (optional)
+                          </button>
+                        )}
                       </div>
 
                       {/* 2. FULFILMENT DETAILS */}

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { hashPassword, setSessionCookie } from "@/lib/auth";
 import { checkRateLimit } from "@/lib/rateLimit";
@@ -78,6 +79,15 @@ export async function POST(req: NextRequest) {
       redirectTo: "/onboarding",
     });
   } catch (error: unknown) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "An account with this email already exists. Please log in.",
+        },
+        { status: 409 }
+      );
+    }
     console.error("Registration error:", error);
     return NextResponse.json(
       { success: false, error: "An unexpected error occurred during registration. Please try again." },

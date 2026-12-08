@@ -111,6 +111,69 @@ export function decodeResetTokenMerchantId(token: string): string | null {
   return parts[1];
 }
 
+export function createEmailOtpToken(email: string, passwordHash: string, code: string): string {
+  const expiresAt = Math.floor(Date.now() / 1000) + 10 * 60; // 10 minutes
+  const codeHash = createHmac("sha256", getSessionSecret())
+    .update(`otp:${email.toLowerCase().trim()}:${code.trim()}`)
+    .digest("hex");
+  const payloadObj = {
+    v: "otp_v1",
+    email: email.toLowerCase().trim(),
+    passwordHash,
+    codeHash,
+    exp: expiresAt,
+  };
+  const payload = Buffer.from(JSON.stringify(payloadObj), "utf8").toString("base64url");
+  const sig = signSessionPayload(payload);
+  return `${payload}.${sig}`;
+}
+
+export function verifyEmailOtpToken(
+  token: string,
+  code: string
+): { email: string; passwordHash: string } | null {
+  const parts = token.split(".");
+  if (parts.length !== 2) return null;
+  const [payload, sig] = parts;
+  if (!payload || !sig) return null;
+
+  const expectedSig = signSessionPayload(payload);
+  const expectedBuf = Buffer.from(expectedSig, "utf8");
+  const receivedBuf = Buffer.from(sig, "utf8");
+  if (expectedBuf.length !== receivedBuf.length || !timingSafeEqual(expectedBuf, receivedBuf)) {
+    return null;
+  }
+
+  let parsed: { v?: string; email?: string; passwordHash?: string; codeHash?: string; exp?: number };
+  try {
+    parsed = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+  } catch {
+    return null;
+  }
+
+  if (
+    parsed.v !== "otp_v1" ||
+    !parsed.email ||
+    !parsed.passwordHash ||
+    !parsed.codeHash ||
+    !Number.isSafeInteger(parsed.exp) ||
+    (parsed.exp as number) <= Math.floor(Date.now() / 1000)
+  ) {
+    return null;
+  }
+
+  const candidateCodeHash = createHmac("sha256", getSessionSecret())
+    .update(`otp:${parsed.email}:${code.trim()}`)
+    .digest("hex");
+  const a = Buffer.from(parsed.codeHash, "utf8");
+  const b = Buffer.from(candidateCodeHash, "utf8");
+  if (a.length !== b.length || !timingSafeEqual(a, b)) {
+    return null;
+  }
+
+  return { email: parsed.email, passwordHash: parsed.passwordHash };
+}
+
 export async function hashPassword(password: string): Promise<string> {
   const salt = await bcrypt.genSalt(10);
   return bcrypt.hash(password, salt);

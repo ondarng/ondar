@@ -17,6 +17,9 @@ export default function RegisterPage() {
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [otpToken, setOtpToken] = useState<string | null>(null);
+  const [otpCode, setOtpCode] = useState("");
+  const [isVerifyingCode, setIsVerifyingCode] = useState(false);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -63,7 +66,7 @@ export default function RegisterPage() {
     setIsLoading(true);
 
     try {
-      const res = await fetch("/api/auth/register", {
+      const res = await fetch("/api/auth/register/send-code", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
@@ -71,16 +74,46 @@ export default function RegisterPage() {
 
       const data = await res.json();
 
-      if (!res.ok || !data.success) {
-        setErrorMessage(data.error || "Failed to create shop. Please try again.");
+      if (!res.ok || !data.success || !data.otpToken) {
+        setErrorMessage(data.error || "Failed to send verification code. Please try again.");
         return;
       }
 
-      window.location.href = data.redirectTo || "/onboarding";
+      setOtpToken(data.otpToken);
+      setOtpCode("");
     } catch {
       setErrorMessage("Unable to connect to the server. Please check your internet connection.");
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleVerifyCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMessage(null);
+
+    if (!otpToken || otpCode.trim().length !== 6) {
+      setErrorMessage("Please enter the 6-digit code sent to your email.");
+      return;
+    }
+
+    setIsVerifyingCode(true);
+    try {
+      const res = await fetch("/api/auth/register/verify-code", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ otpToken, code: otpCode.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setErrorMessage(data.error || "Invalid or expired code. Please try again.");
+        return;
+      }
+      window.location.href = data.redirectTo || "/onboarding";
+    } catch {
+      setErrorMessage("Unable to connect to the server. Please check your internet connection.");
+    } finally {
+      setIsVerifyingCode(false);
     }
   };
 
@@ -169,7 +202,78 @@ export default function RegisterPage() {
           </div>
         )}
 
-        {/* Registration Form */}
+        {/* Registration Form or 6-Digit Email Verification */}
+        {otpToken ? (
+          <form onSubmit={handleVerifyCode} className="mt-6 flex flex-col gap-4">
+            <div className="p-4 rounded-2xl bg-[#ECFDF5] border border-emerald-100 text-xs text-[#065F46] leading-relaxed">
+              We sent a 6-digit verification code from <strong>noreply@ondar.ng</strong> to{" "}
+              <strong>{email}</strong>. Enter it below to start setting up your shop.
+            </div>
+
+            <div>
+              <label
+                htmlFor="otpCode"
+                className="block text-sm font-bold text-neutral-900 mb-1.5"
+              >
+                6-digit verification code
+              </label>
+              <input
+                id="otpCode"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                required
+                disabled={isVerifyingCode || isLoading}
+                value={otpCode}
+                onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                placeholder="123456"
+                className="w-full px-4 py-3.5 rounded-2xl border border-neutral-200 bg-white text-neutral-900 text-center text-xl font-black tracking-[0.35em] placeholder:text-neutral-300 placeholder:tracking-normal focus:outline-none focus:ring-2 focus:ring-[#00A859]/20 focus:border-[#00A859] transition-all shadow-sm disabled:opacity-60"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={isVerifyingCode || otpCode.length !== 6}
+              className="w-full mt-1 py-4 px-6 rounded-2xl bg-[#00A859] hover:bg-[#00964E] text-white font-bold text-base flex items-center justify-center gap-2 transition-all shadow-sm active:scale-[0.99] disabled:opacity-50 cursor-pointer"
+            >
+              {isVerifyingCode ? (
+                <>
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                  <span>Verifying...</span>
+                </>
+              ) : (
+                <>
+                  <span>Verify &amp; continue</span>
+                  <ArrowRight className="w-4 h-4" />
+                </>
+              )}
+            </button>
+
+            <div className="flex items-center justify-between text-xs pt-1">
+              <button
+                type="button"
+                disabled={isLoading || isVerifyingCode}
+                onClick={handleSubmit}
+                className="font-bold text-[#00A859] hover:underline cursor-pointer disabled:opacity-50"
+              >
+                {isLoading ? "Sending..." : "Resend code"}
+              </button>
+              <button
+                type="button"
+                disabled={isLoading || isVerifyingCode}
+                onClick={() => {
+                  setOtpToken(null);
+                  setOtpCode("");
+                  setErrorMessage(null);
+                }}
+                className="text-neutral-500 hover:text-neutral-800 font-medium cursor-pointer"
+              >
+                Change email
+              </button>
+            </div>
+          </form>
+        ) : (
         <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-4">
           {/* Email Field */}
           <div>
@@ -303,6 +407,7 @@ export default function RegisterPage() {
             .
           </p>
         </form>
+        )}
 
         {/* Divider */}
         <hr className="border-t border-neutral-100 my-7" />

@@ -144,7 +144,7 @@ export async function POST(req: NextRequest) {
     const holdMinutes =
       paymentRoute === "PAYSTACK" ? 30 : CONFIG.HOLD_DURATION_AWAITING_PAYMENT_MINUTES;
     const order = await prisma.$transaction(async (tx) => {
-      const lines: { productId: string; name: string; priceKobo: bigint; quantity: number; lineTotal: bigint; category?: string | null }[] = [];
+      const lines: { productId: string; variantId: string | null; name: string; priceKobo: bigint; quantity: number; lineTotal: bigint; category?: string | null }[] = [];
       let subtotalKobo = BigInt(0);
       for (const selection of requested.values()) {
         const product = await tx.product.findFirst({ where: { id: selection.productId, merchantId: profile.merchantId, status: "ACTIVE" }, include: { variants: true } });
@@ -178,7 +178,7 @@ export async function POST(req: NextRequest) {
 
         const lineTotal = priceKobo * BigInt(selection.quantity);
         subtotalKobo += lineTotal;
-        lines.push({ productId: product.id, name: variant ? `${product.name} — ${variant.title}` : product.name, priceKobo, quantity: selection.quantity, lineTotal, category: product.category });
+        lines.push({ productId: product.id, variantId: variant?.id ?? null, name: variant ? `${product.name} — ${variant.title}` : product.name, priceKobo, quantity: selection.quantity, lineTotal, category: product.category });
       }
       let appliedPromoCode: string | null = null;
       let discountKobo = BigInt(0);
@@ -291,7 +291,7 @@ export async function POST(req: NextRequest) {
           totalKobo,
           ondarCutKobo: computeOndarCutKobo(discountedSubtotal),
           holdExpiresAt: new Date(Date.now() + holdMinutes * 60_000),
-          lines: { create: lines.map(({ productId, name, priceKobo, quantity, lineTotal }) => ({ productId, name, priceKobo, quantity, lineTotal })) }
+          lines: { create: lines.map(({ productId, variantId, name, priceKobo, quantity, lineTotal }) => ({ productId, variantId, name, priceKobo, quantity, lineTotal })) }
         }
       });
       if (customLink) {

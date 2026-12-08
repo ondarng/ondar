@@ -3,11 +3,17 @@ import { prisma } from "./prisma";
 
 export interface ReleaseHoldsResult { releasedOrdersCount: number; releasedItemsCount: number; orderIds: string[]; }
 
-async function releaseProductHold(tx: Prisma.TransactionClient, merchantId: string, productId: string, quantity: number, referenceId: string) {
+async function releaseProductHold(tx: Prisma.TransactionClient, merchantId: string, productId: string, quantity: number, referenceId: string, variantId?: string | null) {
   const product = await tx.product.findFirst({ where: { id: productId, merchantId } });
   if (!product || !product.trackStock) return 0;
   if (product.stockReserved < quantity) throw new Error("Stock reservation is inconsistent; refusing to release.");
   await tx.product.update({ where: { id: product.id }, data: { stockReserved: { decrement: quantity } } });
+  if (variantId) {
+    await tx.productVariant.updateMany({
+      where: { id: variantId, productId: product.id, stockReserved: { gte: quantity } },
+      data: { stockReserved: { decrement: quantity } },
+    });
+  }
   await tx.stockAudit.create({ data: { productId, changeQty: quantity, beforeAvailable: product.stockOnHand - product.stockReserved, afterAvailable: product.stockOnHand - (product.stockReserved - quantity), beforeOnHand: product.stockOnHand, afterOnHand: product.stockOnHand, beforeReserved: product.stockReserved, afterReserved: product.stockReserved - quantity, reason: "RELEASE_HOLD", referenceId, note: "Expired hold released.", actor: "hold-expiry" } });
   return quantity;
 }
@@ -41,7 +47,7 @@ export async function releaseExpiredHolds(): Promise<ReleaseHoldsResult> {
         if (!claimed.count) return { released: 0, processed: false };
         const order = await tx.order.findUniqueOrThrow({ where: { id: candidate.id }, include: { lines: true } });
         let released = 0;
-        for (const line of order.lines) released += await releaseProductHold(tx, order.merchantId, line.productId, line.quantity, order.id);
+        for (const line of order.lines) released += await releaseProductHold(tx, order.merchantId, line.productId, line.quantity, order.id, (line as any).variantId);
         if (order.promoCode) {
           await tx.promoCode.updateMany({
             where: { merchantId: order.merchantId, code: order.promoCode, usedCount: { gt: 0 } },

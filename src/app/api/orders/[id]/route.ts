@@ -213,6 +213,21 @@ export async function PATCH(
               },
             });
 
+            if ((line as any).variantId) {
+              const variant = await tx.productVariant.findUnique({ where: { id: (line as any).variantId } });
+              if (variant) {
+                await tx.productVariant.update({
+                  where: { id: variant.id },
+                  data: {
+                    stockOnHand: Math.max(0, variant.stockOnHand - line.quantity),
+                    stockReserved: wasCancelled
+                      ? variant.stockReserved
+                      : Math.max(0, variant.stockReserved - line.quantity),
+                  },
+                });
+              }
+            }
+
             await tx.stockAudit.create({
               data: {
                 productId: line.productId,
@@ -370,6 +385,13 @@ export async function PATCH(
                 where: { id: product.id },
                 data: { stockReserved: afterReserved },
               });
+
+              if ((line as any).variantId) {
+                await tx.productVariant.updateMany({
+                  where: { id: (line as any).variantId, productId: product.id, stockReserved: { gte: line.quantity } },
+                  data: { stockReserved: { decrement: line.quantity } },
+                });
+              }
 
               await tx.stockAudit.create({
                 data: {

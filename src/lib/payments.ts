@@ -95,6 +95,19 @@ export async function markOrderPaid(
         where: { id: product.id },
         data: { stockOnHand: afterOnHand, stockReserved: afterReserved },
       });
+      if ((line as any).variantId) {
+        const variant = await tx.productVariant.findUnique({ where: { id: (line as any).variantId } });
+        if (variant) {
+          const vAfterOnHand = Math.max(0, variant.stockOnHand - line.quantity);
+          const vAfterReserved = wasExpiredCancelled
+            ? variant.stockReserved
+            : Math.max(0, variant.stockReserved - line.quantity);
+          await tx.productVariant.update({
+            where: { id: variant.id },
+            data: { stockOnHand: vAfterOnHand, stockReserved: vAfterReserved },
+          });
+        }
+      }
       await tx.stockAudit.create({
         data: {
           productId: product.id,

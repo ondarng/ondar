@@ -61,15 +61,26 @@ export async function POST(req: NextRequest) {
       variants,
     } = body;
 
-    if (!name || !name.trim()) {
+    const productStatus = status === "DRAFT" ? "DRAFT" : "ACTIVE";
+    const resolvedName = typeof name === "string" && name.trim()
+      ? name.trim()
+      : productStatus === "DRAFT"
+        ? "Untitled Draft"
+        : "";
+
+    if (!resolvedName) {
       return NextResponse.json(
         { success: false, error: "Product name is required." },
         { status: 400 }
       );
     }
 
-    const parsedPrice = parseFloat(priceNaira);
-    if (isNaN(parsedPrice) || parsedPrice <= 0) {
+    const parsedPrice = priceNaira !== undefined && priceNaira !== null && priceNaira !== ""
+      ? parseFloat(priceNaira)
+      : productStatus === "DRAFT"
+        ? 0
+        : NaN;
+    if (!Number.isFinite(parsedPrice) || (productStatus === "DRAFT" ? parsedPrice < 0 : parsedPrice <= 0)) {
       return NextResponse.json(
         { success: false, error: "Please enter a valid price." },
         { status: 400 }
@@ -105,7 +116,7 @@ export async function POST(req: NextRequest) {
     }
 
     const priceKobo = BigInt(Math.round(parsedPrice * 100));
-    const baseSlug = name
+    const baseSlug = resolvedName
       .toLowerCase()
       .trim()
       .replace(/[^a-z0-9\s-]/g, "")
@@ -114,19 +125,22 @@ export async function POST(req: NextRequest) {
 
     const uniqueSlug = `${baseSlug}-${Date.now().toString().slice(-4)}`;
 
-    const productStatus = status === "DRAFT" ? "DRAFT" : "ACTIVE";
-
     // Variants handling
     const variantsToCreate = Array.isArray(variants)
-      ? variants.map((v: any) => ({
-          title: String(v.title || "").trim() || "Default",
-          sku: v.sku ? String(v.sku).trim() : null,
-          priceKobo: v.priceNaira ? BigInt(Math.round(parseFloat(v.priceNaira) * 100)) : null,
-          costKobo: v.costNaira ? BigInt(Math.round(parseFloat(v.costNaira) * 100)) : null,
-          stockOnHand: typeof v.stockOnHand === "number" ? v.stockOnHand : (parseInt(v.stockOnHand, 10) || 0),
-          imageUrl: v.imageUrl || null,
-          options: v.options || {},
-        }))
+      ? variants.map((v: any) => {
+          const vp = v.priceNaira !== undefined && v.priceNaira !== null && v.priceNaira !== "" ? parseFloat(v.priceNaira) : NaN;
+          const vc = v.costNaira !== undefined && v.costNaira !== null && v.costNaira !== "" ? parseFloat(v.costNaira) : NaN;
+          const rawStock = typeof v.stockOnHand === "number" ? v.stockOnHand : parseInt(v.stockOnHand, 10);
+          return {
+            title: String(v.title || "").trim() || "Default",
+            sku: v.sku ? String(v.sku).trim() : null,
+            priceKobo: Number.isFinite(vp) && vp >= 0 ? BigInt(Math.round(vp * 100)) : null,
+            costKobo: Number.isFinite(vc) && vc >= 0 ? BigInt(Math.round(vc * 100)) : null,
+            stockOnHand: Number.isFinite(rawStock) && rawStock >= 0 ? Math.floor(rawStock) : 0,
+            imageUrl: v.imageUrl || null,
+            options: v.options || {},
+          };
+        })
       : [];
 
     if (variantsToCreate.length > 0) {

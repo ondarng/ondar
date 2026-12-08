@@ -23,11 +23,12 @@ export async function POST(req: NextRequest) {
     // Calculate total agreed price
     let totalKobo = BigInt(0);
     for (const item of items) {
-      const price = BigInt(item.agreedPriceKobo);
+      const parsedPrice = Number(item.agreedPriceKobo);
       const quantity = Number(item.quantity);
-      if (price < 0 || !Number.isSafeInteger(quantity) || quantity <= 0) {
+      if (!Number.isFinite(parsedPrice) || parsedPrice < 0 || !Number.isSafeInteger(quantity) || quantity <= 0) {
         return NextResponse.json({ error: "Custom checkout prices must be non-negative and quantities must be whole numbers above zero." }, { status: 400 });
       }
+      const price = BigInt(Math.round(parsedPrice));
       totalKobo += price * BigInt(quantity);
     }
 

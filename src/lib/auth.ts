@@ -16,12 +16,15 @@ function getSessionSecret() {
   if (secret) {
     return createHmac("sha256", secret).update("ondar_session_salt_2026").digest("hex");
   }
-  // Deterministic stable fallback so missing env never locks out merchants
-  const fallbackSource =
-    process.env.DATABASE_URL ||
-    process.env.NEXT_PUBLIC_SUPABASE_URL ||
-    "ondar_merchant_auth_secret_stable_fallback_salt_2026";
-  return createHmac("sha256", fallbackSource)
+  if (process.env.DATABASE_URL) {
+    return createHmac("sha256", process.env.DATABASE_URL)
+      .update("ondar_session_key_production_guarantee_2026")
+      .digest("hex");
+  }
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("SESSION_SECRET must be configured in production.");
+  }
+  return createHmac("sha256", "ondar_merchant_auth_secret_dev_only_2026")
     .update("ondar_session_key_production_guarantee_2026")
     .digest("hex");
 }

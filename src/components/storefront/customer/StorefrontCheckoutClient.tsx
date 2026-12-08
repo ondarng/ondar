@@ -219,18 +219,6 @@ function CheckoutContent({
         availableStock: Math.max(1, Number(it.quantity || 1)),
       }));
     }
-    if (cartItems.length > 0) {
-      return cartItems.map((it) => ({
-        ...it,
-        variantId:
-          it.variantId ||
-          (it.id !== it.productId && it.id.startsWith(`${it.productId}-`)
-            ? it.id.slice(it.productId.length + 1)
-            : undefined),
-        priceKobo: Math.max(0, Number(it.priceKobo || 0)),
-        quantity: Math.max(1, Number(it.quantity || 1)),
-      }));
-    }
     if (directItem) {
       return [
         {
@@ -246,6 +234,18 @@ function CheckoutContent({
           availableStock: 99,
         },
       ];
+    }
+    if (cartItems.length > 0) {
+      return cartItems.map((it) => ({
+        ...it,
+        variantId:
+          it.variantId ||
+          (it.id !== it.productId && it.id.startsWith(`${it.productId}-`)
+            ? it.id.slice(it.productId.length + 1)
+            : undefined),
+        priceKobo: Math.max(0, Number(it.priceKobo || 0)),
+        quantity: Math.max(1, Number(it.quantity || 1)),
+      }));
     }
     return [];
   }, [placedOrderSnapshot, isCustomDeal, customCheckout, cartItems, directItem]);
@@ -580,6 +580,16 @@ function CheckoutContent({
       .catch(() => {});
   }, [promoAutoChecked, isCustomDeal, placedOrderSnapshot, subtotalKobo, appliedPromo, storeSlug]);
 
+  // Re-evaluate applied promo when delivery area/method changes
+  useEffect(() => {
+    if (appliedPromo?.code && !placedOrderSnapshot && !isCustomDeal && subtotalKobo > 0) {
+      validateAndApplyPromo(appliedPromo.code, {
+        silent: true,
+        isAutomatic: appliedPromo.isAutomatic,
+      });
+    }
+  }, [rawDeliveryFeeKobo, deliveryType]);
+
   // Paystack processing fee gross-up if customer pays (PAY-04 / 4.5)
   // Only applies when paying with Paystack and vendor chose "CUSTOMER"
   const processingFeeKobo = useMemo(() => {
@@ -847,8 +857,11 @@ function CheckoutContent({
       // Ignore clipboard write restrictions in certain browsers
     }
 
+    if (!cleanWhatsapp) return;
     const targetUrl = getWhatsappChatUrl(cleanWhatsapp, whatsappMessage);
-    window.open(targetUrl, "_blank");
+    if (targetUrl !== "#") {
+      window.open(targetUrl, "_blank");
+    }
   };
 
   return (
@@ -1265,11 +1278,12 @@ function CheckoutContent({
               <p className="text-xs text-neutral-600 max-w-[280px] mx-auto leading-relaxed">
                 Custom checkout links are held for 24 hours. The reserved items have been returned to inventory.
               </p>
-              {whatsappNumber && (
+              {cleanWhatsapp && (
                 <a
-                  href={`https://wa.me/${whatsappNumber.replace(/[^0-9]/g, "")}?text=${encodeURIComponent(
+                  href={getWhatsappChatUrl(
+                    cleanWhatsapp,
                     `Hi ${businessName}, my custom checkout link has expired. Could you generate a new link for me?`
-                  )}`}
+                  )}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#25D366] text-white font-bold text-xs shadow-xs"
@@ -1278,6 +1292,22 @@ function CheckoutContent({
                   <span>Message on WhatsApp</span>
                 </a>
               )}
+            </div>
+          ) : customCheckout?.status === "NOT_FOUND" ? (
+            <div className="bg-neutral-50 border border-neutral-200 rounded-3xl p-6 text-center my-6 space-y-3">
+              <div className="w-12 h-12 rounded-full bg-neutral-100 text-neutral-600 flex items-center justify-center mx-auto">
+                <Info className="w-6 h-6" />
+              </div>
+              <h2 className="text-base font-bold text-neutral-900">Offer link not found</h2>
+              <p className="text-xs text-neutral-600 max-w-[280px] mx-auto leading-relaxed">
+                This custom checkout link may be invalid or no longer available.
+              </p>
+              <Link
+                href={`/s/${storeSlug}`}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#00A859] text-white font-bold text-xs"
+              >
+                <span>Visit Storefront</span>
+              </Link>
             </div>
           ) : customCheckout?.status === "USED" ? (
             <div className="bg-emerald-50 border border-emerald-200 rounded-3xl p-6 text-center my-6 space-y-3">

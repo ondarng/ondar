@@ -13,8 +13,10 @@ export async function POST(req: NextRequest) {
 
     const cleanSlug = storeSlug.trim().toLowerCase();
     const cleanCode = code.trim().toUpperCase();
-    const subtotalBigInt = BigInt(Math.max(0, Math.round(Number(subtotalKobo || 0))));
-    const deliveryBigInt = BigInt(Math.max(0, Math.round(Number(deliveryFeeKobo || 0))));
+    const parsedSub = Number(subtotalKobo || 0);
+    const parsedDel = Number(deliveryFeeKobo || 0);
+    const subtotalBigInt = Number.isFinite(parsedSub) && parsedSub >= 0 ? BigInt(Math.round(parsedSub)) : BigInt(0);
+    const deliveryBigInt = Number.isFinite(parsedDel) && parsedDel >= 0 ? BigInt(Math.round(parsedDel)) : BigInt(0);
 
     const profile = await prisma.businessProfile.findFirst({
       where: { slug: { equals: cleanSlug, mode: "insensitive" } },
@@ -77,7 +79,10 @@ export async function POST(req: NextRequest) {
         resolvedItems = items.map((it: { productId?: string; lineTotalKobo?: number }) => ({
           productId: String(it.productId || ""),
           category: catById.get(String(it.productId || "")) ?? null,
-          lineTotalKobo: BigInt(Math.max(0, Math.round(Number(it.lineTotalKobo || 0)))),
+          lineTotalKobo: (() => {
+            const lt = Number(it.lineTotalKobo || 0);
+            return Number.isFinite(lt) && lt >= 0 ? BigInt(Math.round(lt)) : BigInt(0);
+          })(),
         }));
       }
     }

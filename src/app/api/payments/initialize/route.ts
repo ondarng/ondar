@@ -18,6 +18,8 @@ type PayableOrder = {
   holdExpiresAt: Date | null;
   totalKobo: bigint;
   subtotalKobo: bigint;
+  discountKobo: bigint;
+  ondarCutKobo: bigint;
   customerEmail: string | null;
   customerPhone: string;
   merchant: {
@@ -74,7 +76,13 @@ export async function POST(req: NextRequest) {
           reference,
           chargedKobo: order.totalKobo,
           orderTotalKobo: order.totalKobo,
-          ondarShareKobo: computeOndarCutKobo(order.subtotalKobo),
+          ondarShareKobo:
+            order.ondarCutKobo ??
+            computeOndarCutKobo(
+              order.subtotalKobo > (order.discountKobo ?? BigInt(0))
+                ? order.subtotalKobo - (order.discountKobo ?? BigInt(0))
+                : BigInt(0)
+            ),
           subaccountCode: payout.paystackSubaccountCode,
         },
       });

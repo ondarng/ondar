@@ -119,7 +119,7 @@ export function CustomCheckoutModal({
       const payloadItems = selectedItems.map((i) => ({
         productId: i.productId,
         name: i.name,
-        agreedPriceKobo: (Number(i.agreedPriceNaira) * 100).toString(),
+        agreedPriceKobo: Math.round((Number(i.agreedPriceNaira) || 0) * 100).toString(),
         quantity: i.quantity,
       }));
 
@@ -154,6 +154,13 @@ export function CustomCheckoutModal({
     }
   };
 
+  const handleClose = () => {
+    setCreatedUrl(null);
+    setSelectedItems([]);
+    setNote("");
+    onClose();
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-xs p-0 sm:p-4 animate-fade-in">
       <div className="w-full max-w-[430px] bg-white rounded-t-3xl sm:rounded-3xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-slide-up text-neutral-900">
@@ -164,7 +171,7 @@ export function CustomCheckoutModal({
             <p className="text-[11px] text-neutral-500">24-hour stock hold · negotiated price</p>
           </div>
           <button
-            onClick={onClose}
+            onClick={handleClose}
             className="w-8 h-8 rounded-full bg-neutral-100 flex items-center justify-center text-neutral-500 hover:text-neutral-800"
           >
             <X className="w-4 h-4" />
@@ -200,12 +207,7 @@ export function CustomCheckoutModal({
                   {isCopied ? "Copied to clipboard!" : "Copy link for WhatsApp"}
                 </button>
                 <button
-                  onClick={() => {
-                    setCreatedUrl(null);
-                    setSelectedItems([]);
-                    setNote("");
-                    onClose();
-                  }}
+                  onClick={handleClose}
                   className="w-full h-12 border border-neutral-200 text-neutral-700 rounded-2xl text-[14px] font-bold hover:bg-neutral-50 transition-colors"
                 >
                   Done

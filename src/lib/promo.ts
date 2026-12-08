@@ -76,13 +76,15 @@ export function evaluatePromoForSubtotal(
   const hasScopeRestriction = Boolean(targetCat) || targetIds.length > 0;
 
   let eligibleSubtotalKobo = subtotalKobo;
-  if (hasScopeRestriction && Array.isArray(options.items) && options.items.length > 0) {
+  if (hasScopeRestriction) {
     eligibleSubtotalKobo = BigInt(0);
-    for (const item of options.items) {
-      const catMatch = targetCat && (item.category?.trim().toLowerCase() || "") === targetCat;
-      const idMatch = targetIds.length > 0 && targetIds.includes(item.productId);
-      if (catMatch || idMatch) {
-        eligibleSubtotalKobo += item.lineTotalKobo;
+    if (Array.isArray(options.items) && options.items.length > 0) {
+      for (const item of options.items) {
+        const catMatch = targetCat && (item.category?.trim().toLowerCase() || "") === targetCat;
+        const idMatch = targetIds.length > 0 && targetIds.includes(item.productId);
+        if (catMatch || idMatch) {
+          eligibleSubtotalKobo += item.lineTotalKobo;
+        }
       }
     }
 

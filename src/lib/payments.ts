@@ -32,7 +32,7 @@ export async function markOrderPaid(
     }
 
     const nextStatus = order.deliveryType === "pickup" ? "READY_FOR_PICKUP" : "TO_FULFIL";
-    const claimed = await tx.order.updateMany({
+    let claimed = await tx.order.updateMany({
       where: {
         id: orderId,
         paymentStatus: PaymentStatus.AWAITING_PAYMENT,
@@ -48,8 +48,32 @@ export async function markOrderPaid(
         flagDetails: null,
       },
     });
-    if (claimed.count === 0) return "already_processed";
+    let wasExpiredCancelled = false;
+    if (claimed.count === 0) {
+      // Handle late Paystack payment arriving after hold expiry cancelled the order
+      if (order.paymentStatus === PaymentStatus.AWAITING_PAYMENT && order.orderStatus === "CANCELLED") {
+        claimed = await tx.order.updateMany({
+          where: {
+            id: orderId,
+            paymentStatus: PaymentStatus.AWAITING_PAYMENT,
+            orderStatus: "CANCELLED",
+          },
+          data: {
+            paymentStatus: PaymentStatus.PAID,
+            orderStatus: nextStatus,
+            paymentReference: reference,
+            paymentRoute: "PAYSTACK",
+            paymentConfirmedAt: new Date(),
+          },
+        });
+        if (claimed.count === 0) return "already_processed";
+        wasExpiredCancelled = true;
+      } else {
+        return "already_processed";
+      }
+    }
 
+    let stockShortageAfterExpiry = false;
     for (const line of order.lines) {
       const product = await tx.product.findFirst({
         where: { id: line.productId, merchantId: order.merchantId },
@@ -57,7 +81,13 @@ export async function markOrderPaid(
       if (!product || !product.trackStock) continue;
       const beforeAvailable = Math.max(0, product.stockOnHand - product.stockReserved);
       const afterOnHand = product.stockOnHand - line.quantity;
-      const afterReserved = product.stockReserved - line.quantity;
+      const afterReserved = wasExpiredCancelled
+        ? product.stockReserved
+        : product.stockReserved - line.quantity;
+      if (wasExpiredCancelled && beforeAvailable < line.quantity) {
+        stockShortageAfterExpiry = true;
+        continue;
+      }
       if (afterOnHand < 0 || afterReserved < 0) {
         throw new Error("Order stock reservation is inconsistent; refusing to commit stock.");
       }
@@ -77,8 +107,20 @@ export async function markOrderPaid(
           afterReserved,
           reason: "COMMIT_SALE",
           referenceId: reference,
-          note: "Verified Paystack payment committed.",
+          note: wasExpiredCancelled
+            ? "Late Paystack payment committed after hold expiry."
+            : "Verified Paystack payment committed.",
           actor: "payment-service",
+        },
+      });
+    }
+
+    if (stockShortageAfterExpiry) {
+      await tx.order.update({
+        where: { id: orderId },
+        data: {
+          flag: "PAID_AFTER_HOLD_EXPIRY",
+          flagDetails: "Payment succeeded after stock hold expired and item stock is no longer available. Please review or refund.",
         },
       });
     }

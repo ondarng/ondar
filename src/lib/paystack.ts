@@ -191,9 +191,7 @@ export async function ensureOndarSubaccountOnMerchant(
       const listData = await listRes.json();
       if (listData?.status && Array.isArray(listData.data)) {
         const existing = listData.data.find(
-          (sub: any) =>
-            sub.account_number === ondarAccount &&
-            (sub.settlement_bank === ondarBank || !ondarBank)
+          (sub: any) => sub.account_number === ondarAccount
         );
         if (existing?.subaccount_code) {
           return existing.subaccount_code;

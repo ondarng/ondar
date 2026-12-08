@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentMerchant } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { jsonSafe } from "@/lib/json";
 
 function isWholePositiveQuantity(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
@@ -68,7 +69,7 @@ export async function PATCH(
         where: { id },
         data: { privateNote: note || "" },
       });
-      return NextResponse.json({ success: true, order: updated });
+      return NextResponse.json({ success: true, order: jsonSafe(updated) });
     }
 
     if (action === "EDIT_DELIVERY") {
@@ -94,7 +95,7 @@ export async function PATCH(
         },
       });
 
-      return NextResponse.json({ success: true, order: updated });
+      return NextResponse.json({ success: true, order: jsonSafe(updated) });
     }
 
     if (action === "RECORD_REFUND") {
@@ -412,7 +413,7 @@ export async function PATCH(
                   beforeAvailable,
                   afterAvailable,
                   beforeOnHand,
-                  afterOnHand: beforeOnHand,
+                  afterOnHand,
                   beforeReserved,
                   afterReserved: beforeReserved,
                   reason: "MANUAL_RESTOCK",
@@ -423,6 +424,13 @@ export async function PATCH(
               });
             }
           }
+        }
+
+        if (order.paymentStatus === "AWAITING_PAYMENT" && order.promoCode) {
+          await tx.promoCode.updateMany({
+            where: { merchantId: merchant.id, code: order.promoCode, usedCount: { gt: 0 } },
+            data: { usedCount: { decrement: 1 } },
+          });
         }
 
         await tx.order.update({

@@ -17,37 +17,73 @@ export async function releaseExpiredHolds(): Promise<ReleaseHoldsResult> {
     return { releasedOrdersCount: 0, releasedItemsCount: 0, orderIds: [] };
   }
   const now = new Date();
-  const candidates = await prisma.order.findMany({ where: { orderStatus: "AWAITING_PAYMENT", holdExpiresAt: { lt: now } }, select: { id: true } });
+  const candidates = await prisma.order.findMany({
+    where: {
+      orderStatus: { in: ["AWAITING_PAYMENT", "PAYMENT_SENT"] },
+      holdExpiresAt: { lt: now },
+    },
+    select: { id: true, orderStatus: true },
+  });
   const orderIds: string[] = [];
   let releasedItemsCount = 0;
   for (const candidate of candidates) {
-    const result = await prisma.$transaction(async (tx) => {
-      const claimed = await tx.order.updateMany({ where: { id: candidate.id, orderStatus: "AWAITING_PAYMENT", paymentStatus: "AWAITING_PAYMENT", holdExpiresAt: { lt: now } }, data: { orderStatus: "CANCELLED" } });
-      if (!claimed.count) return { released: 0, processed: false };
-      const order = await tx.order.findUniqueOrThrow({ where: { id: candidate.id }, include: { lines: true } });
-      let released = 0;
-      for (const line of order.lines) released += await releaseProductHold(tx, order.merchantId, line.productId, line.quantity, order.id);
-      await tx.orderEvent.create({ data: { orderId: order.id, fromStatus: "AWAITING_PAYMENT", toStatus: "CANCELLED", actor: "system", note: "Stock hold expired and was released." } });
-      return { released, processed: true };
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
-    if (result.processed) { orderIds.push(candidate.id); releasedItemsCount += result.released; }
+    try {
+      const result = await prisma.$transaction(async (tx) => {
+        const claimed = await tx.order.updateMany({
+          where: {
+            id: candidate.id,
+            orderStatus: { in: ["AWAITING_PAYMENT", "PAYMENT_SENT"] },
+            paymentStatus: "AWAITING_PAYMENT",
+            holdExpiresAt: { lt: now },
+          },
+          data: { orderStatus: "CANCELLED" },
+        });
+        if (!claimed.count) return { released: 0, processed: false };
+        const order = await tx.order.findUniqueOrThrow({ where: { id: candidate.id }, include: { lines: true } });
+        let released = 0;
+        for (const line of order.lines) released += await releaseProductHold(tx, order.merchantId, line.productId, line.quantity, order.id);
+        if (order.promoCode) {
+          await tx.promoCode.updateMany({
+            where: { merchantId: order.merchantId, code: order.promoCode, usedCount: { gt: 0 } },
+            data: { usedCount: { decrement: 1 } },
+          });
+        }
+        await tx.orderEvent.create({
+          data: {
+            orderId: order.id,
+            fromStatus: candidate.orderStatus,
+            toStatus: "CANCELLED",
+            actor: "system",
+            note: "Stock hold expired and was released.",
+          },
+        });
+        return { released, processed: true };
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+      if (result.processed) { orderIds.push(candidate.id); releasedItemsCount += result.released; }
+    } catch (err) {
+      console.error(`Failed to release expired hold for order ${candidate.id}:`, err);
+    }
   }
 
   // Custom checkout holds are not orders yet. Claim the link first so this
   // loop is idempotent, then release only its successfully claimed stock.
   const links = await prisma.customCheckoutLink.findMany({ where: { status: "ACTIVE", expiresAt: { lt: now } }, select: { id: true } });
   for (const candidate of links) {
-    await prisma.$transaction(async (tx) => {
-      const claimed = await tx.customCheckoutLink.updateMany({ where: { id: candidate.id, status: "ACTIVE", expiresAt: { lt: now } }, data: { status: "EXPIRED" } });
-      if (!claimed.count) return;
-      const link = await tx.customCheckoutLink.findUniqueOrThrow({ where: { id: candidate.id } });
-      const items = Array.isArray(link.items) ? link.items : [];
-      for (const item of items) {
-        if (item && typeof item === "object" && typeof (item as any).productId === "string" && Number.isSafeInteger((item as any).quantity) && (item as any).quantity > 0) {
-          releasedItemsCount += await releaseProductHold(tx, link.merchantId, (item as any).productId, (item as any).quantity, link.id);
+    try {
+      await prisma.$transaction(async (tx) => {
+        const claimed = await tx.customCheckoutLink.updateMany({ where: { id: candidate.id, status: "ACTIVE", expiresAt: { lt: now } }, data: { status: "EXPIRED" } });
+        if (!claimed.count) return;
+        const link = await tx.customCheckoutLink.findUniqueOrThrow({ where: { id: candidate.id } });
+        const items = Array.isArray(link.items) ? link.items : [];
+        for (const item of items) {
+          if (item && typeof item === "object" && typeof (item as any).productId === "string" && Number.isSafeInteger((item as any).quantity) && (item as any).quantity > 0) {
+            releasedItemsCount += await releaseProductHold(tx, link.merchantId, (item as any).productId, (item as any).quantity, link.id);
+          }
         }
-      }
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    } catch (err) {
+      console.error(`Failed to release expired hold for custom link ${candidate.id}:`, err);
+    }
   }
   return { releasedOrdersCount: orderIds.length, releasedItemsCount, orderIds };
 }

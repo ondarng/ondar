@@ -1,22 +1,31 @@
 import { NextRequest, NextResponse } from "next/server";
-import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
+import { supabase } from "@/lib/supabase";
 import { setSessionCookie, createSessionToken } from "@/lib/auth";
 
 export async function POST(req: NextRequest) {
   try {
-    const { email, supabaseId } = await req.json();
+    const authHeader = req.headers.get("authorization");
+    const bearerToken = authHeader?.startsWith("Bearer ") ? authHeader.slice(7).trim() : null;
 
-    if (!email) {
+    if (!bearerToken) {
       return NextResponse.json(
-        { success: false, error: "Email is required." },
-        { status: 400 }
+        { success: false, error: "Authentication token is required." },
+        { status: 401 }
       );
     }
 
-    const cleanEmail = email.toLowerCase().trim();
+    const { data: userData, error: userError } = await supabase.auth.getUser(bearerToken);
+    if (userError || !userData?.user?.email) {
+      return NextResponse.json(
+        { success: false, error: "Invalid or expired authentication token." },
+        { status: 401 }
+      );
+    }
 
-    // Find or create the merchant in Prisma database
+    const cleanEmail = userData.user.email.toLowerCase().trim();
+    const supabaseId = userData.user.id;
+
     let merchant = await prisma.merchant.findFirst({
       where: {
         OR: [
@@ -51,7 +60,6 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Set Ondar's authoritative 30-day session cookie
     await setSessionCookie(merchant.id);
 
     const redirectTo =
@@ -63,7 +71,6 @@ export async function POST(req: NextRequest) {
       redirectTo,
     });
 
-    // Mirror cookie directly to HTTP response headers for rock-solid delivery across proxies
     const isHttps = req.nextUrl.protocol === "https:";
     const token = createSessionToken(merchant.id);
     response.cookies.set("ondar_session", token, {

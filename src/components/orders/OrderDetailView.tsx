@@ -113,15 +113,15 @@ export function OrderDetailView({
   const [recipientName, setRecipientName] = useState(order.customerName);
   const [recipientPhone, setRecipientPhone] = useState(order.customerPhone);
   const [addressInput, setAddressInput] = useState(order.deliveryAddress || "");
-  const [areaInput, setAreaInput] = useState(order.deliveryArea || "Surulere");
+  const [areaInput, setAreaInput] = useState(order.deliveryArea || "");
   const [instructionsInput, setInstructionsInput] = useState(
     order.deliveryInstructions || ""
   );
 
   // Screen 10: Record Refund Screen
   const [isRefundScreenOpen, setIsRefundScreenOpen] = useState(false);
-  const [refundAmountNaira, setRefundAmountNaira] = useState("7500");
-  const [refundReason, setRefundReason] = useState("Customer returned the unused tote");
+  const [refundAmountNaira, setRefundAmountNaira] = useState("");
+  const [refundReason, setRefundReason] = useState("");
   const [linkedItems, setLinkedItems] = useState<Record<string, boolean>>({});
   const [restockItems, setRestockItems] = useState<Record<string, boolean>>({});
 
@@ -384,21 +384,14 @@ export function OrderDetailView({
 
             <div>
               <label className="text-[12px] font-bold text-neutral-700 block mb-1">Area</label>
-              <div className="relative">
-                <select
-                  value={areaInput}
-                  onChange={(e) => setAreaInput(e.target.value)}
-                  className="w-full h-11 px-3.5 pr-10 border border-neutral-200 rounded-xl text-[13px] bg-white appearance-none focus:outline-none focus:border-[#00A859]"
-                >
-                  <option value="Surulere">Surulere</option>
-                  <option value="Yaba">Yaba</option>
-                  <option value="Ikeja">Ikeja</option>
-                  <option value="Lekki Phase 1">Lekki Phase 1</option>
-                  <option value="Victoria Island">Victoria Island</option>
-                </select>
-                <ChevronRight className="w-4 h-4 text-neutral-400 absolute right-3.5 top-1/2 -translate-y-1/2 rotate-90 pointer-events-none" />
-              </div>
-              <p className="text-[11px] text-neutral-400 mt-1">Lagos · Only the area appears on the public order page.</p>
+              <input
+                type="text"
+                value={areaInput}
+                onChange={(e) => setAreaInput(e.target.value)}
+                placeholder="e.g. Surulere, Lekki, Gbagada"
+                className="w-full h-11 px-3.5 border border-neutral-200 rounded-xl text-[13px] bg-white focus:outline-none focus:border-[#00A859]"
+              />
+              <p className="text-[11px] text-neutral-400 mt-1">Only the area appears on the public order page.</p>
             </div>
           </div>
 
@@ -1395,16 +1388,18 @@ export function OrderDetailView({
             </button>
           )}
 
-          <button
-            onClick={() => setIsRefundScreenOpen(true)}
-            className="w-full flex items-center justify-between py-2.5 text-[13px] font-medium text-neutral-800 hover:text-[#00A859] transition-colors"
-          >
-            <span className="flex items-center gap-2.5">
-              <RotateCcw className="w-4 h-4 text-[#00A859]" />
-              Record refund
-            </span>
-            <ChevronRight className="w-4 h-4 text-neutral-400" />
-          </button>
+          {(order.paymentStatus === "PAID" || order.paymentStatus === "PARTIALLY_REFUNDED") && (
+            <button
+              onClick={() => setIsRefundScreenOpen(true)}
+              className="w-full flex items-center justify-between py-2.5 text-[13px] font-medium text-neutral-800 hover:text-[#00A859] transition-colors"
+            >
+              <span className="flex items-center gap-2.5">
+                <RotateCcw className="w-4 h-4 text-[#00A859]" />
+                Record refund
+              </span>
+              <ChevronRight className="w-4 h-4 text-neutral-400" />
+            </button>
+          )}
 
           {!isCancelled && (
             <div className="pt-3">

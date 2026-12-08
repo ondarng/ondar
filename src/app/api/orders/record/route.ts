@@ -54,12 +54,20 @@ export async function POST(req: NextRequest) {
           throw new Error(`Product ${item.name || item.productId} not found or does not belong to this store.`);
         }
         const quantity = Number(item.quantity);
-        const lineTotal = product.priceKobo * BigInt(quantity);
+        let unitPriceKobo = product.priceKobo;
+        if (item.priceKobo !== undefined && item.priceKobo !== null && item.priceKobo !== "") {
+          const parsedUnit = Number(item.priceKobo);
+          if (!Number.isFinite(parsedUnit) || parsedUnit < 0) {
+            throw new Error(`Invalid unit price for ${product.name}.`);
+          }
+          unitPriceKobo = BigInt(Math.round(parsedUnit));
+        }
+        const lineTotal = unitPriceKobo * BigInt(quantity);
         subtotalKobo += lineTotal;
         orderLinesData.push({
           productId: product.id,
           name: product.name,
-          priceKobo: product.priceKobo,
+          priceKobo: unitPriceKobo,
           quantity,
           lineTotal,
         });

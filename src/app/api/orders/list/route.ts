@@ -93,8 +93,10 @@ export async function GET(req: NextRequest) {
     const pageParam = searchParams.get("page");
     const limitParam = searchParams.get("limit");
     const isPaginated = pageParam !== null || limitParam !== null;
-    const page = Math.max(1, parseInt(pageParam || "1", 10));
-    const limit = Math.min(100, Math.max(1, parseInt(limitParam || "25", 10)));
+    const rawPage = parseInt(pageParam || "1", 10);
+    const rawLimit = parseInt(limitParam || "25", 10);
+    const page = Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1;
+    const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(100, rawLimit) : 25;
     const skip = (page - 1) * limit;
 
     const hasExtraFilters =

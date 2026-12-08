@@ -61,6 +61,32 @@ export async function POST(req: NextRequest) {
       requested.set(key, { productId: raw.productId, variantId: raw.variantId as string | undefined, quantity: (current?.quantity || 0) + quantity });
     }
 
+    if (customLink) {
+      const linkItems = Array.isArray(customLink.items) ? (customLink.items as any[]) : [];
+      if (linkItems.length === 0) {
+        return NextResponse.json({ error: "This custom checkout link has no items." }, { status: 400 });
+      }
+      const linkMap = new Map<string, number>();
+      for (const li of linkItems) {
+        if (li && typeof li.productId === "string") {
+          const qty = validQuantity(li.quantity) ?? 0;
+          linkMap.set(li.productId, (linkMap.get(li.productId) || 0) + qty);
+        }
+      }
+      const requestedByProduct = new Map<string, number>();
+      for (const sel of requested.values()) {
+        requestedByProduct.set(sel.productId, (requestedByProduct.get(sel.productId) || 0) + sel.quantity);
+      }
+      if (requestedByProduct.size !== linkMap.size) {
+        return NextResponse.json({ error: "Order items do not match this custom checkout link." }, { status: 400 });
+      }
+      for (const [pid, qty] of requestedByProduct.entries()) {
+        if (linkMap.get(pid) !== qty) {
+          return NextResponse.json({ error: "Order items do not match this custom checkout link." }, { status: 400 });
+        }
+      }
+    }
+
     let deliveryFeeKobo = BigInt(0);
     if (deliveryType === "pickup") {
       if (!profile.pickupEnabled && !profile.address) {
@@ -93,23 +119,26 @@ export async function POST(req: NextRequest) {
           deliveryFeeKobo = chosen.isFree ? BigInt(0) : chosen.feeKobo;
         } else {
           // If merchant has rates for other states but not this state, use fallback client fee if reasonable
-          const clientDeliveryFee = typeof body.deliveryFeeKobo === "number" || typeof body.deliveryFeeKobo === "string"
-            ? BigInt(Math.max(0, Math.round(Number(body.deliveryFeeKobo))))
+          const parsedFee = Number(body.deliveryFeeKobo);
+          const clientDeliveryFee = Number.isFinite(parsedFee) && parsedFee >= 0
+            ? BigInt(Math.round(parsedFee))
             : BigInt(0);
           deliveryFeeKobo = clientDeliveryFee;
         }
       } else {
         // Merchant has not configured custom database rates yet.
         // Use client-calculated standard/fallback fee or 0
-        const clientDeliveryFee = typeof body.deliveryFeeKobo === "number" || typeof body.deliveryFeeKobo === "string"
-          ? BigInt(Math.max(0, Math.round(Number(body.deliveryFeeKobo))))
+        const parsedFee = Number(body.deliveryFeeKobo);
+        const clientDeliveryFee = Number.isFinite(parsedFee) && parsedFee >= 0
+          ? BigInt(Math.round(parsedFee))
           : BigInt(0);
         deliveryFeeKobo = clientDeliveryFee;
       }
     }
 
-    const processingFeeKobo = typeof body.processingFeeKobo === "number" || typeof body.processingFeeKobo === "string"
-      ? BigInt(Math.max(0, Math.round(Number(body.processingFeeKobo))))
+    const parsedProcFee = Number(body.processingFeeKobo);
+    const processingFeeKobo = Number.isFinite(parsedProcFee) && parsedProcFee >= 0
+      ? BigInt(Math.round(parsedProcFee))
       : BigInt(0);
 
     const holdMinutes =

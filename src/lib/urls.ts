@@ -57,7 +57,7 @@ export function getStoreUrls(
     const fullProduct = `${protocol}//${displayProduct}`;
 
     return {
-      isLocalhost: isLocalhost || isStaging,
+      isLocalhost: true,
       displayStore,
       fullStore,
       displayProduct,
@@ -143,19 +143,44 @@ export function getOrderTrackingUrl(
  * Prioritizes x-forwarded-host and x-forwarded-proto so redirects and callbacks never send
  * users to internal proxy hosts or localhost when deployed on production or preview environments.
  */
+function isAllowedHost(candidate: string): boolean {
+  const hostOnly = candidate.split(":")[0].toLowerCase();
+  const rootDomain = (process.env.NEXT_PUBLIC_ROOT_DOMAIN || "ondar.ng").toLowerCase();
+  let appHost = "";
+  if (process.env.NEXT_PUBLIC_APP_URL) {
+    try {
+      appHost = new URL(process.env.NEXT_PUBLIC_APP_URL).hostname.toLowerCase();
+    } catch {
+      // ignore
+    }
+  }
+  return (
+    hostOnly === "localhost" ||
+    hostOnly === "127.0.0.1" ||
+    hostOnly === rootDomain ||
+    hostOnly.endsWith(`.${rootDomain}`) ||
+    hostOnly.endsWith(".vercel.app") ||
+    hostOnly.endsWith(".netlify.app") ||
+    (Boolean(appHost) && hostOnly === appHost)
+  );
+}
+
 export function getRequestOrigin(req: Request | { headers: Headers; url?: string }): string {
   const headers = req.headers instanceof Headers ? req.headers : new Headers(req.headers as any);
   const rawForwardedHost = headers.get("x-forwarded-host");
   const forwardedHost = rawForwardedHost ? rawForwardedHost.split(",")[0].trim() : null;
   const rawProto = headers.get("x-forwarded-proto");
-  const forwardedProto = rawProto ? rawProto.split(",")[0].trim() : "https";
-  if (forwardedHost) {
+  const forwardedProto = rawProto && rawProto.split(",")[0].trim() === "http" ? "http" : "https";
+  if (forwardedHost && isAllowedHost(forwardedHost)) {
     return `${forwardedProto}://${forwardedHost}`;
   }
   const host = headers.get("host");
-  if (host) {
+  if (host && isAllowedHost(host)) {
     const proto = host.includes("localhost") || host.includes("127.0.0.1") ? "http" : "https";
     return `${proto}://${host}`;
+  }
+  if (process.env.NEXT_PUBLIC_APP_URL) {
+    return process.env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "");
   }
   if ("url" in req && typeof req.url === "string") {
     try {

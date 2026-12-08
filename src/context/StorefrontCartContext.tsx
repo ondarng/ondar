@@ -97,15 +97,17 @@ export function CartProvider({
 
     setItems((prev) => {
       const existingIndex = prev.findIndex((i) => i.id === newItem.id);
+      const maxStock = Math.max(1, Number(newItem.availableStock || 99));
       if (existingIndex > -1) {
         const next = [...prev];
+        const nextQty = Math.min(maxStock, next[existingIndex].quantity + safeQty);
         next[existingIndex] = {
           ...next[existingIndex],
-          quantity: next[existingIndex].quantity + safeQty,
+          quantity: nextQty,
         };
         return next;
       }
-      return [...prev, { ...normalizedItem, quantity: safeQty }];
+      return [...prev, { ...normalizedItem, quantity: Math.min(maxStock, safeQty) }];
     });
   };
 
@@ -118,7 +120,8 @@ export function CartProvider({
       prev
         .map((item) => {
           if (item.id === id) {
-            const newQty = item.quantity + delta;
+            const maxStock = Math.max(1, Number(item.availableStock || 99));
+            const newQty = Math.min(maxStock, item.quantity + delta);
             return newQty > 0 ? { ...item, quantity: newQty } : null;
           }
           return item;

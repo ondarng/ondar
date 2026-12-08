@@ -8,15 +8,21 @@ interface RateLimitRecord {
 
 const tracker = new Map<string, RateLimitRecord>();
 let cleanupCounter = 0;
+const MAX_TRACKER_SIZE = 2000;
 
 function pruneExpiredEntries(): void {
   cleanupCounter++;
-  if (cleanupCounter % 50 !== 0 && tracker.size < 500) return;
+  if (cleanupCounter % 50 !== 0 && tracker.size < MAX_TRACKER_SIZE) return;
   const now = Date.now();
   for (const [key, record] of tracker.entries()) {
     if (record.resetAt < now) {
       tracker.delete(key);
     }
+  }
+  while (tracker.size >= MAX_TRACKER_SIZE) {
+    const oldestKey = tracker.keys().next().value;
+    if (oldestKey === undefined) break;
+    tracker.delete(oldestKey);
   }
 }
 

@@ -117,7 +117,19 @@ export function OrdersClient({ storeSlug, initialOrders, initialCounts, products
 
         if (selectedOrder) {
           const fresh = incomingOrders.find((o: OrderDetailData) => o.id === selectedOrder.id);
-          if (fresh) setSelectedOrder(fresh);
+          if (fresh) {
+            setSelectedOrder(fresh);
+          } else {
+            try {
+              const singleRes = await fetch(`/api/orders/${selectedOrder.id}`);
+              if (singleRes.ok) {
+                const singleData = await singleRes.json();
+                if (singleData.order) setSelectedOrder(singleData.order);
+              }
+            } catch {
+              // ignore single-order refresh error
+            }
+          }
         }
       } else {
         setHasNetworkError(true);

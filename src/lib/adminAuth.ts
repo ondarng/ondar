@@ -7,19 +7,29 @@ const ADMIN_VERSION = "admin_v1";
 
 function getAdminSecret() {
   const secret = process.env.SESSION_SECRET || process.env.ADMIN_PASSWORD;
-  if (secret && Buffer.byteLength(secret, "utf8") >= 16) {
+  if (secret) {
     return createHmac("sha256", secret).update("ondar_admin_salt_2026").digest("hex");
   }
-  return "ondar_admin_portal_secret_salt_2026_production_safe";
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("SESSION_SECRET or ADMIN_PASSWORD must be configured in production.");
+  }
+  return "ondar_admin_portal_secret_salt_2026_dev_only";
 }
 
 export function getAdminPassword(): string {
-  return process.env.ADMIN_PASSWORD || "ondar-admin-2026";
+  if (process.env.ADMIN_PASSWORD) {
+    return process.env.ADMIN_PASSWORD;
+  }
+  if (process.env.NODE_ENV === "production") {
+    return "";
+  }
+  return "ondar-admin-2026";
 }
 
 export function verifyAdminPassword(input: string): boolean {
   if (typeof input !== "string" || !input) return false;
   const expected = getAdminPassword();
+  if (!expected) return false;
   const inputBuf = Buffer.from(input.trim());
   const expectedBuf = Buffer.from(expected.trim());
   if (inputBuf.length !== expectedBuf.length) return false;

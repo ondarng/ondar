@@ -76,8 +76,9 @@ export function RecordSaleClient({ products }: RecordSaleClientProps) {
   const updatePrice = (index: number, nairaStr: string) => {
     setSaleItems((prev) => {
       const next = [...prev];
-      const num = Number(nairaStr) || 0;
-      next[index] = { ...next[index], priceKobo: (num * 100).toString() };
+      const num = Number(nairaStr);
+      const kobo = Number.isFinite(num) && num >= 0 ? Math.round(num * 100) : 0;
+      next[index] = { ...next[index], priceKobo: kobo.toString() };
       return next;
     });
   };

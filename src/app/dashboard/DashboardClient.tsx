@@ -10,7 +10,6 @@ import { StoreLiveIllustration } from "@/components/StoreLiveIllustration";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { AddProductFlow } from "@/components/inventory/AddProductFlow";
 import { CustomCheckoutModal } from "@/components/inventory/CustomCheckoutModal";
-import { DailyPostModal } from "@/components/storefront/DailyPostModal";
 import {
   Bell,
   ChevronDown,
@@ -221,9 +220,6 @@ export function DashboardClient({
 
   // Custom DM Checkout Link Modal
   const [isCustomCheckoutOpen, setIsCustomCheckoutOpen] = useState(false);
-
-  // Daily Business Card Modal
-  const [isDailyPostOpen, setIsDailyPostOpen] = useState(false);
 
   // Add Product Modal
   const [isAddProductOpen, setIsAddProductOpen] = useState(false);
@@ -551,8 +547,8 @@ export function DashboardClient({
                 <ExternalLink className="w-3 h-3 text-[#00A859]" />
               </a>
 
-              {/* Action Buttons: Preview Store, Share Link & Post Today's Ad */}
-              <div className="flex flex-wrap items-center gap-2">
+              {/* Action Buttons: Preview Store & Share Link */}
+              <div className="flex items-center gap-2">
                 <a
                   href={effectiveFullUrl}
                   target="_blank"
@@ -570,15 +566,6 @@ export function DashboardClient({
                 >
                   <Share2 className="w-3.5 h-3.5" />
                   <span>Share link</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setIsDailyPostOpen(true)}
-                  className="px-3.5 py-2.5 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-xs transition-all active:scale-[0.98] cursor-pointer"
-                >
-                  <Zap className="w-3.5 h-3.5 text-amber-300" />
-                  <span>Post Today&apos;s Ad</span>
                 </button>
               </div>
             </div>
@@ -1304,16 +1291,6 @@ export function DashboardClient({
           stockReserved: p.stockReserved ?? 0,
         }))}
         storeSlug={slug}
-      />
-
-      <DailyPostModal
-        isOpen={isDailyPostOpen}
-        onClose={() => setIsDailyPostOpen(false)}
-        businessName={businessName}
-        logoUrl={logoUrl}
-        displayUrl={effectiveDisplayUrl}
-        fullUrl={effectiveFullUrl}
-        products={productsList}
       />
     </div>
   );

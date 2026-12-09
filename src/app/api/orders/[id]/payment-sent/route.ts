@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { sendMerchantOrderAlertEmail } from "@/lib/orderEmails";
+import { getRequestOrigin } from "@/lib/urls";
 
 export async function POST(
   req: NextRequest,
@@ -78,6 +80,21 @@ export async function POST(
         },
       }),
     ]);
+
+    const origin = process.env.NEXT_PUBLIC_APP_URL || getRequestOrigin(req);
+    await sendMerchantOrderAlertEmail({
+      toEmail: order.merchant?.email,
+      storeName: order.merchant?.businessProfile?.businessName || "Your Ondar store",
+      orderNumber: order.orderNumber,
+      totalKobo: order.totalKobo,
+      customerName: order.customerName,
+      customerPhone: order.customerPhone,
+      deliveryType: order.deliveryType,
+      deliveryArea: order.deliveryArea,
+      type: "PAYMENT_CLAIMED",
+      senderName: cleanSenderName || undefined,
+      ordersUrl: `${origin.replace(/\/$/, "")}/orders`,
+    });
 
     return NextResponse.json({
       success: true,

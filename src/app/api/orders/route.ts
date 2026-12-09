@@ -5,6 +5,8 @@ import { computeOndarCutKobo } from "@/lib/paystack";
 import { triggerLazyHoldRelease } from "@/lib/holdExpiry";
 import { CONFIG } from "@/lib/config";
 import { evaluatePromoForSubtotal } from "@/lib/promo";
+import { sendMerchantOrderAlertEmail } from "@/lib/orderEmails";
+import { getRequestOrigin } from "@/lib/urls";
 
 type RequestedItem = { productId?: unknown; variantId?: unknown; quantity?: unknown };
 
@@ -310,6 +312,21 @@ export async function POST(req: NextRequest) {
       await tx.orderEvent.create({ data: { orderId: created.id, toStatus: "AWAITING_PAYMENT", actor: "customer", note: customLink ? "Custom offer order created." : "Order created and stock reserved." } });
       return created;
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+
+    const origin = process.env.NEXT_PUBLIC_APP_URL || getRequestOrigin(req);
+    await sendMerchantOrderAlertEmail({
+      toEmail: profile.merchant.email,
+      storeName: profile.businessName,
+      orderNumber: order.orderNumber,
+      totalKobo: order.totalKobo,
+      customerName: order.customerName,
+      customerPhone: order.customerPhone,
+      deliveryType: order.deliveryType,
+      deliveryArea: order.deliveryArea,
+      type: "NEW_ORDER",
+      ordersUrl: `${origin.replace(/\/$/, "")}/orders`,
+    });
+
     return NextResponse.json({
       success: true,
       orderNumber: order.orderNumber,

@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Ada's Edit — Ondar Storefront Prototype v3</title>
+<style>
+  :root{
+    --ink:#14110F; --ink-2:#4A4540; --muted:#8B847C; --line:#ECE6DC;
+    --paper:#FBF8F3; --card:#FFFFFF; --green:#0B6B4B; --green-2:#00A859;
+    --gold:#E9B44C; --rose:#E4572E; --radius:22px;
+    --shadow:0 10px 30px -12px rgba(20,17,15,.18);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html{scroll-behavior:smooth}
+  body{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#E9E4DA;color:var(--ink);min-height:100vh;display:flex;justify-content:center}
+  button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+  input,textarea{font:inherit;color:inherit}
+  .app{width:100%;max-width:440px;background:var(--paper);min-height:100vh;position:relative;overflow-x:hidden;box-shadow:0 0 80px rgba(0,0,0,.12)}
+
+  /* Announcement marquee */
+  .marquee{background:var(--green);color:#EFFFF6;font-size:11.5px;font-weight:700;letter-spacing:.02em;padding:8px 0;overflow:hidden;white-space:nowrap}
+  .marquee span{display:inline-block;padding-left:100%;animation:scroll 20s linear infinite}
+  @keyframes scroll{to{transform:translateX(-100%)}}
+
+  /* Header */
+  header{position:sticky;top:0;z-index:20;background:rgba(251,248,243,.88);backdrop-filter:blur(14px);display:flex;align-items:center;justify-content:space-between;padding:12px 18px;border-bottom:1px solid var(--line)}
+  .brand{display:flex;align-items:center;gap:10px}
+  .logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#0B6B4B,#12A06E);color:#fff;display:grid;place-items:center;font-weight:900;font-size:14px;letter-spacing:.5px}
+  .brand b{font-size:15px;letter-spacing:-.01em}
+  .brand small{display:block;font-size:11px;color:var(--muted);margin-top:1px}
+  .bag{position:relative;width:42px;height:42px;border-radius:14px;background:var(--ink);color:#fff;display:grid;place-items:center;transition:transform .15s}
+  .bag:active{transform:scale(.92)}
+  .bag .count{position:absolute;top:-5px;right:-5px;min-width:19px;height:19px;border-radius:10px;background:var(--gold);color:var(--ink);font-size:11px;font-weight:900;display:grid;place-items:center;padding:0 5px}
+
+  /* Hero */
+  .hero{padding:22px 18px 8px}
+  .eyebrow{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.1em;color:var(--green)}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--green-2);animation:pulse 1.6s infinite}
+  @keyframes pulse{50%{opacity:.35;transform:scale(1.4)}}
+  .hero h1{font-size:34px;line-height:1.05;letter-spacing:-.035em;margin:10px 0 8px;font-weight:900}
+  .hero h1 em{font-style:normal;color:var(--green)}
+  .hero p{font-size:14px;color:var(--ink-2);line-height:1.55;max-width:340px}
+  .trust{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+  .chip{display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:11.5px;font-weight:700;color:var(--ink-2)}
+
+  /* Spotlight */
+  .spot{margin:18px;border-radius:28px;overflow:hidden;position:relative;background:linear-gradient(140deg,#0B3D2E,#0B6B4B 55%,#14A06F);color:#fff;padding:22px;min-height:190px;box-shadow:var(--shadow)}
+  .spot::after{content:"";position:absolute;right:-40px;top:-40px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,rgba(233,180,76,.45),transparent 65%)}
+  .spot small{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#FFE3A1}
+  .spot h2{font-size:24px;line-height:1.1;margin:8px 0 6px;letter-spacing:-.02em;max-width:230px}
+  .spot p{font-size:12.5px;opacity:.85;max-width:230px;line-height:1.5}
+  .spot button{margin-top:14px;background:var(--gold);color:var(--ink);font-weight:800;font-size:13px;padding:11px 18px;border-radius:14px;position:relative;z-index:2}
+  .spot .art{position:absolute;right:14px;bottom:6px;font-size:96px;filter:drop-shadow(0 12px 18px rgba(0,0,0,.35));transform:rotate(-8deg)}
+
+  /* Filters */
+  .filters{display:flex;gap:8px;overflow-x:auto;padding:6px 18px 12px;scrollbar-width:none}
+  .filters::-webkit-scrollbar{display:none}
+  .pill{flex:none;padding:9px 16px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:12.5px;font-weight:700;color:var(--ink-2);transition:.15s}
+  .pill.on{background:var(--ink);border-color:var(--ink);color:#fff}
+
+  /* Grid */
+  .section-title{display:flex;align-items:baseline;justify-content:space-between;padding:6px 18px 12px}
+  .section-title h3{font-size:19px;letter-spacing:-.02em}
+  .section-title span{font-size:12px;color:var(--muted);font-weight:600}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:0 18px 40px}
+  .p{background:var(--card);border-radius:var(--radius);border:1px solid var(--line);overflow:hidden;text-align:left;display:flex;flex-direction:column;transition:transform .18s,box-shadow .18s;position:relative}
+  .p:active{transform:scale(.97)}
+  .p .img{aspect-ratio:1/1.08;display:grid;place-items:center;font-size:64px;position:relative}
+  .p .tag{position:absolute;top:10px;left:10px;font-size:10px;font-weight:800;background:rgba(255,255,255,.92);padding:4px 8px;border-radius:8px;letter-spacing:.03em}
+  .p .tag.low{background:var(--rose);color:#fff}
+  .p .meta{padding:12px 13px 14px}
+  .p .name{font-size:13.5px;font-weight:700;line-height:1.25;min-height:34px}
+  .p .row{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
+  .p .price{font-size:15px;font-weight:900;letter-spacing:-.01em}
+  .p .add{width:34px;height:34px;border-radius:11px;background:var(--green);color:#fff;font-size:20px;font-weight:700;display:grid;place-items:center;transition:.15s}
+  .p .add:active{transform:scale(.88)}
+  .g1{background:linear-gradient(145deg,#F6E7D3,#EBC99D)}.g2{background:linear-gradient(145deg,#DDEBDD,#B3D4B8)}
+  .g3{background:linear-gradient(145deg,#E3E6F6,#BAC2EC)}.g4{background:linear-gradient(145deg,#F8DCD2,#EFAE98)}
+  .g5{background:linear-gradient(145deg,#F4EBC8,#E5D08A)}.g6{background:linear-gradient(145deg,#E1DAEF,#C1B3E0)}
+
+  footer{padding:30px 18px 120px;text-align:center;color:var(--muted);font-size:11.5px;line-height:1.7}
+  footer b{color:var(--ink-2)}
+
+  /* Sticky bag bar */
+  .barwrap{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:440px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));z-index:30;pointer-events:none}
+  .bar{pointer-events:auto;background:var(--ink);color:#fff;border-radius:20px;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 18px 40px -10px rgba(0,0,0,.5);transform:translateY(140%);transition:transform .35s cubic-bezier(.2,.9,.3,1.1)}
+  .bar.show{transform:none}
+  .bar small{display:block;font-size:11px;opacity:.65}
+  .bar b{font-size:16px}
+  .bar .go{background:var(--gold);color:var(--ink);font-weight:800;padding:10px 16px;border-radius:13px;font-size:13px}
+
+  /* Sheets */
+  .scrim{position:fixed;inset:0;background:rgba(20,17,15,.5);backdrop-filter:blur(3px);z-index:40;opacity:0;pointer-events:none;transition:.25s}
+  .scrim.on{opacity:1;pointer-events:auto}
+  .sheet{position:fixed;left:50%;bottom:0;transform:translate(-50%,105%);width:100%;max-width:440px;background:var(--paper);border-radius:30px 30px 0 0;z-index:50;max-height:92vh;overflow-y:auto;transition:transform .4s cubic-bezier(.2,.9,.25,1);padding:10px 20px calc(24px + env(safe-area-inset-bottom))}
+  .sheet.on{transform:translate(-50%,0)}
+  .grab{width:44px;height:5px;border-radius:3px;background:#D9D2C6;margin:4px auto 14px}
+  .sheet h4{font-size:21px;letter-spacing:-.02em;margin-bottom:4px}
+  .sub{font-size:12.5px;color:var(--muted);margin-bottom:16px}
+
+  .line{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px;margin-bottom:10px}
+  .line .th{width:56px;height:56px;border-radius:14px;display:grid;place-items:center;font-size:30px;flex:none}
+  .line .info{flex:1;min-width:0}
+  .line .info b{font-size:13.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .line .info span{font-size:13px;font-weight:800;color:var(--green)}
+  .qty{display:flex;align-items:center;gap:4px;background:#F3EEE5;border-radius:12px;padding:3px}
+  .qty button{width:28px;height:28px;border-radius:9px;background:#fff;font-weight:800;font-size:15px;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+  .qty span{min-width:20px;text-align:center;font-size:13px;font-weight:800}
+  .rm{width:32px;height:32px;border-radius:10px;color:var(--rose);background:#FDECE7;font-size:15px;flex:none}
+
+  .totals{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin:14px 0}
+  .totals div{display:flex;justify-content:space-between;font-size:13px;color:var(--ink-2);padding:4px 0}
+  .totals div.t{border-top:1px dashed var(--line);margin-top:6px;padding-top:10px;font-size:16px;font-weight:900;color:var(--ink)}
+
+  label{display:block;font-size:11.5px;font-weight:800;margin:14px 0 6px;color:var(--ink)}
+  .field{width:100%;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:13px 14px;font-size:14.5px;outline:none;transition:.15s}
+  .field:focus{border-color:var(--green-2);box-shadow:0 0 0 4px rgba(0,168,89,.12)}
+  .phone{display:flex;align-items:stretch;background:var(--card);border:1.5px solid var(--line);border-radius:14px;overflow:hidden}
+  .phone:focus-within{border-color:var(--green-2);box-shadow:0 0 0 4px rgba(0,168,89,.12)}
+  .phone span{display:grid;place-items:center;padding:0 13px;background:#F6F1E8;font-weight:800;font-size:13px;color:var(--ink-2);border-right:1px solid var(--line)}
+  .phone input{flex:1;border:0;outline:0;padding:13px 14px;font-size:14.5px;background:transparent}
+  .hint{font-size:11.5px;color:var(--muted);margin-top:6px}
+  .hint b{color:var(--green)}
+  .seg{display:grid;grid-template-columns:1fr 1fr;background:#EFE9DE;border-radius:14px;padding:4px;margin-top:4px}
+  .seg button{padding:11px;border-radius:11px;font-weight:800;font-size:13px;color:var(--ink-2)}
+  .seg button.on{background:#fff;color:var(--ink);box-shadow:0 2px 6px rgba(0,0,0,.08)}
+
+  .cta{width:100%;margin-top:18px;background:var(--green);color:#fff;font-weight:800;font-size:15px;padding:16px;border-radius:17px;box-shadow:0 12px 24px -10px rgba(11,107,75,.7);transition:.15s}
+  .cta:active{transform:scale(.98)}
+  .cta.alt{background:#25D366;box-shadow:0 12px 24px -10px rgba(37,211,102,.7)}
+  .ghost{width:100%;margin-top:10px;padding:13px;font-weight:700;font-size:13px;color:var(--ink-2)}
+
+  .hold{display:flex;gap:12px;align-items:center;background:#FFF5DC;border:1px solid #F3DFA2;border-radius:16px;padding:12px 14px;margin-bottom:14px}
+  .hold .clock{font-size:24px}
+  .hold b{font-size:13px;display:block}
+  .hold span{font-size:12px;color:#7A5B12}
+  .bank{background:linear-gradient(140deg,#14110F,#2B2622);color:#fff;border-radius:22px;padding:18px;margin-bottom:12px;position:relative;overflow:hidden}
+  .bank::after{content:"";position:absolute;right:-30px;bottom:-30px;width:120px;height:120px;border-radius:50%;background:rgba(233,180,76,.18)}
+  .bank small{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;opacity:.6;font-weight:700}
+  .bank .acct{font-size:28px;font-weight:900;letter-spacing:.04em;margin:6px 0 2px;display:flex;align-items:center;justify-content:space-between}
+  .copy{font-size:11.5px;background:rgba(255,255,255,.14);padding:7px 12px;border-radius:10px;font-weight:700}
+  .bank p{font-size:13px;opacity:.85}
+  .amount{text-align:center;margin:8px 0 4px}
+  .amount small{font-size:11.5px;color:var(--muted);font-weight:700}
+  .amount b{display:block;font-size:34px;letter-spacing:-.03em}
+  .success{text-align:center;padding:10px 0}
+  .success .ic{width:78px;height:78px;border-radius:50%;background:#DDF5E8;display:grid;place-items:center;font-size:38px;margin:6px auto 14px;animation:pop .5s cubic-bezier(.2,1.4,.4,1)}
+  @keyframes pop{from{transform:scale(.3);opacity:0}}
+  .toast{position:fixed;top:18px;left:50%;transform:translate(-50%,-120px);background:var(--ink);color:#fff;font-size:12.5px;font-weight:700;padding:11px 18px;border-radius:14px;z-index:99;transition:transform .35s cubic-bezier(.2,.9,.3,1.2);white-space:nowrap}
+  .toast.on{transform:translate(-50%,0)}
+  .empty{text-align:center;padding:34px 10px;color:var(--muted)}
+  .empty .e{font-size:44px;margin-bottom:8px}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="marquee"><span>🎄 Xmas Sale: Free Lagos delivery over ₦30,000 &nbsp;•&nbsp; 6-hour stock hold after you order &nbsp;•&nbsp; Pay by direct bank transfer — zero fees &nbsp;•&nbsp; 🎄 Xmas Sale: Free Lagos delivery over ₦30,000</span></div>
+
+  <header>
+    <div class="brand">
+      <div class="logo">AE</div>
+      <div><b>Ada's Edit</b><small>Ikeja, Lagos · @adasedit</small></div>
+    </div>
+    <button class="bag" id="bagBtn" aria-label="Open bag">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+      <span class="count" id="count" style="display:none">0</span>
+    </button>
+  </header>
+
+  <section class="hero">
+    <div class="eyebrow"><span class="dot"></span> Open now · Ships today</div>
+    <h1>Everyday bags &amp; pieces, <em>made to be carried.</em></h1>
+    <p>Pick what you love, hold it for 6 hours, pay by simple bank transfer. No account, no stress.</p>
+    <div class="trust">
+      <span class="chip">🔒 Stock held 6 hrs</span>
+      <span class="chip">🏦 Direct transfer</span>
+      <span class="chip">💬 WhatsApp proof</span>
+    </div>
+  </section>
+
+  <section class="spot">
+    <small>December Drop</small>
+    <h2>The Weekender Tote is back</h2>
+    <p>Only 4 left in sand. Grab it before the weekend.</p>
+    <button onclick="addById(1)">Add to bag · ₦18,500</button>
+    <div class="art">👜</div>
+  </section>
+
+  <div class="filters" id="filters"></div>
+  <div class="section-title"><h3>Shop all</h3><span id="resultCount"></span></div>
+  <div class="grid" id="grid"></div>
+
+  <footer>
+    <b>Ada's Edit</b><br />
+    Returns within 7 days · Message us on WhatsApp for help<br />
+    <span style="opacity:.6">Powered by ondar.</span>
+  </footer>
+</div>
+
+<div class="barwrap"><div class="bar" id="bar">
+  <div><small id="barItems">0 items</small><b id="barTotal">₦0</b></div>
+  <button class="go" onclick="openSheet('bagSheet')">View bag →</button>
+</div></div>
+
+<div class="scrim" id="scrim" onclick="closeSheets()"></div>
+
+<!-- BAG -->
+<div class="sheet" id="bagSheet">
+  <div class="grab"></div>
+  <h4>Your bag</h4><p class="sub" id="bagSub">Review, change quantity, or remove anything.</p>
+  <div id="bagLines"></div>
+  <div class="totals" id="bagTotals"></div>
+  <button class="cta" id="toDetails" onclick="openSheet('detailsSheet')">Continue to delivery</button>
+  <button class="ghost" onclick="closeSheets()">Keep shopping</button>
+</div>
+
+<!-- DETAILS -->
+<div class="sheet" id="detailsSheet">
+  <div class="grab"></div>
+  <h4>Delivery details</h4><p class="sub">Takes about 20 seconds.</p>
+  <label>Full name</label>
+  <input class="field" id="fName" placeholder="Tolu Adeyemi" />
+  <label>Phone number</label>
+  <div class="phone"><span>🇳🇬 +234</span><input id="fPhone" inputmode="tel" placeholder="803 123 4567" /></div>
+  <div class="hint" id="phoneHint">Saved as <b>+234 803 123 4567</b></div>
+  <label>How do you want it?</label>
+  <div class="seg"><button class="on" id="segDel" onclick="setMode('delivery')">🚚 Delivery</button><button id="segPick" onclick="setMode('pickup')">🏪 Pickup</button></div>
+  <div id="delBox">
+    <label>Area</label>
+    <select class="field" id="fArea" onchange="renderTotals()">
+      <option value="2000">Ikeja &amp; Environs — ₦2,000</option>
+      <option value="3500">Other areas in Lagos — ₦3,500</option>
+    </select>
+    <label>Street address</label>
+    <input class="field" id="fAddr" placeholder="12 Allen Avenue" />
+  </div>
+  <div class="totals" id="detTotals"></div>
+  <button class="cta" onclick="placeOrder()">Review &amp; place order</button>
+  <button class="ghost" onclick="openSheet('bagSheet')">← Back to bag</button>
+</div>
+
+<!-- PAY -->
+<div class="sheet" id="paySheet">
+  <div class="grab"></div>
+  <div class="hold"><div class="clock">⏳</div><div><b>Your items are reserved</b><span id="holdText">Held for 6:00:00 — transfer before it ends.</span></div></div>
+  <div class="amount"><small>Transfer exactly</small><b id="payAmt">₦0</b></div>
+  <div class="bank">
+    <small>Ada's Edit · GTBank</small>
+    <div class="acct"><span>0123 456 789</span><button class="copy" onclick="copyAcct()">Copy</button></div>
+    <p>Ada Okafor</p>
+  </div>
+  <button class="cta alt" onclick="sentPayment()">✅ I've sent the payment</button>
+  <button class="ghost" onclick="closeSheets()">Pay later (stock stays held)</button>
+</div>
+
+<!-- DONE -->
+<div class="sheet" id="doneSheet">
+  <div class="grab"></div>
+  <div class="success">
+    <div class="ic">🎉</div>
+    <h4>Payment claim sent!</h4>
+    <p class="sub">Order #OND-1048 · Ada will confirm once she sees the alert. Send your receipt on WhatsApp so she can confirm faster.</p>
+  </div>
+  <button class="cta alt" onclick="toast('Opens WhatsApp with your receipt message')">💬 Send receipt on WhatsApp</button>
+  <button class="ghost" onclick="resetAll()">Done</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const PRODUCTS=[
+  {id:1,n:"Weekender Canvas Tote",p:18500,c:"Bags",e:"👜",g:"g1",tag:"Only 4 left",low:1},
+  {id:2,n:"Mini Crossbody Sling",p:12000,c:"Bags",e:"🎒",g:"g2"},
+  {id:3,n:"Linen Wrap Dress",p:24000,c:"Clothing",e:"👗",g:"g4",tag:"New"},
+  {id:4,n:"Ankara Bucket Hat",p:6500,c:"Accessories",e:"🧢",g:"g5"},
+  {id:5,n:"Beaded Statement Set",p:9500,c:"Accessories",e:"📿",g:"g6"},
+  {id:6,n:"Everyday Slides",p:15000,c:"Shoes",e:"🩴",g:"g3"},
+  {id:7,n:"Leather Card Holder",p:5000,c:"Accessories",e:"💳",g:"g1"},
+  {id:8,n:"Silk Hair Scarf",p:4200,c:"Accessories",e:"🧣",g:"g4",tag:"Bestseller"}
+];
+let cart={}, filter="All", mode="delivery", total=0, timer=null;
+const $=id=>document.getElementById(id);
+const naira=n=>"₦"+Math.round(n).toLocaleString("en-NG");
+
+function renderFilters(){
+  const cats=["All",...new Set(PRODUCTS.map(p=>p.c))];
+  $("filters").innerHTML=cats.map(c=>`<button class="pill ${c===filter?"on":""}" onclick="setFilter('${c}')">${c}</button>`).join("");
+}
+function setFilter(c){filter=c;renderFilters();renderGrid()}
+function renderGrid(){
+  const list=PRODUCTS.filter(p=>filter==="All"||p.c===filter);
+  $("resultCount").textContent=list.length+" items";
+  $("grid").innerHTML=list.map(p=>`
+    <div class="p">
+      <div class="img ${p.g}">${p.e}${p.tag?`<span class="tag ${p.low?"low":""}">${p.tag}</span>`:""}</div>
+      <div class="meta"><div class="name">${p.n}</div>
+        <div class="row"><span class="price">${naira(p.p)}</span><button class="add" onclick="addById(${p.id})" aria-label="Add ${p.n}">+</button></div>
+      </div>
+    </div>`).join("");
+}
+function addById(id){cart[id]=(cart[id]||0)+1;sync();toast("Added to bag 🛍️")}
+function chg(id,d){cart[id]=(cart[id]||0)+d;if(cart[id]<=0)delete cart[id];sync()}
+function rm(id){delete cart[id];sync()}
+function subtotal(){return Object.entries(cart).reduce((s,[id,q])=>s+PRODUCTS.find(p=>p.id==id).p*q,0)}
+function count(){return Object.values(cart).reduce((a,b)=>a+b,0)}
+function delivery(){if(mode==="pickup")return 0;const s=subtotal();if(s>=30000)return 0;return +$("fArea").value}
+function totalsHTML(){
+  const s=subtotal(),d=delivery();
+  return `<div><span>Subtotal</span><span>${naira(s)}</span></div>
+  <div><span>${mode==="pickup"?"Pickup":"Delivery"}</span><span>${d===0?"Free":naira(d)}</span></div>
+  <div class="t"><span>Total</span><span>${naira(s+d)}</span></div>`;
+}
+function renderTotals(){$("bagTotals").innerHTML=totalsHTML();$("detTotals").innerHTML=totalsHTML()}
+function sync(){
+  const n=count(),s=subtotal();
+  $("count").style.display=n?"grid":"none";$("count").textContent=n;
+  $("bar").classList.toggle("show",n>0);
+  $("barItems").textContent=n+(n===1?" item":" items");$("barTotal").textContent=naira(s);
+  const ids=Object.keys(cart);
+  $("bagLines").innerHTML=ids.length?ids.map(id=>{const p=PRODUCTS.find(x=>x.id==id),q=cart[id];return `
+    <div class="line"><div class="th ${p.g}">${p.e}</div>
+      <div class="info"><b>${p.n}</b><span>${naira(p.p*q)}</span></div>
+      <div class="qty"><button onclick="chg(${id},-1)">−</button><span>${q}</span><button onclick="chg(${id},1)">+</button></div>
+      <button class="rm" onclick="rm(${id})" aria-label="Remove">✕</button></div>`}).join("")
+    :`<div class="empty"><div class="e">🛍️</div>Your bag is empty</div>`;
+  $("toDetails").style.display=ids.length?"block":"none";
+  $("bagTotals").style.display=ids.length?"block":"none";
+  renderTotals();
+  if(!ids.length&&$("bagSheet").classList.contains("on")){}
+}
+function setMode(m){mode=m;$("segDel").classList.toggle("on",m==="delivery");$("segPick").classList.toggle("on",m==="pickup");$("delBox").style.display=m==="delivery"?"block":"none";renderTotals()}
+
+/* +234 formatting: always shows +234 and never a leading 0 */
+$("fPhone").addEventListener("input",e=>{
+  let v=e.target.value.replace(/[^\d+]/g,"");
+  if(v.startsWith("+234"))v=v.slice(4);else if(v.startsWith("234")&&v.length>=13)v=v.slice(3);
+  v=v.replace(/\D/g,"").replace(/^0+/,"").slice(0,10);
+  const f=[v.slice(0,3),v.slice(3,6),v.slice(6,10)].filter(Boolean).join(" ");
+  e.target.value=f;
+  $("phoneHint").innerHTML="Saved as <b>+234 "+(f||"803 123 4567")+"</b>";
+});
+
+function openSheet(id){closeSheets(true);$("scrim").classList.add("on");$(id).classList.add("on");renderTotals()}
+function closeSheets(keep){document.querySelectorAll(".sheet").forEach(s=>s.classList.remove("on"));if(!keep)$("scrim").classList.remove("on")}
+$("bagBtn").onclick=()=>openSheet("bagSheet");
+
+function placeOrder(){
+  const name=$("fName").value.trim(),ph=$("fPhone").value.replace(/\D/g,"");
+  if(!name){toast("Please add your name");$("fName").focus();return}
+  if(ph.length!==10){toast("Enter a valid 10-digit phone number");$("fPhone").focus();return}
+  if(mode==="delivery"&&!$("fAddr").value.trim()){toast("Add your street address");$("fAddr").focus();return}
+  total=subtotal()+delivery();
+  $("payAmt").textContent=naira(total);
+  openSheet("paySheet");
+  let left=6*3600;clearInterval(timer);
+  const tick=()=>{const h=Math.floor(left/3600),m=Math.floor(left%3600/60),s=left%60;
+    $("holdText").textContent=`Held for ${h}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")} — transfer before it ends.`;left--};
+  tick();timer=setInterval(tick,1000);
+}
+function copyAcct(){navigator.clipboard&&navigator.clipboard.writeText("0123456789");toast("Account number copied ✅")}
+function sentPayment(){clearInterval(timer);openSheet("doneSheet")}
+function resetAll(){cart={};sync();closeSheets();toast("Thanks for shopping with Ada's Edit 💚")}
+let tt;function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),1800)}
+
+renderFilters();renderGrid();sync();
+</script>
+</body>
+</html>

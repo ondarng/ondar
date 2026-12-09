@@ -3,7 +3,7 @@
 import React, { useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, ShoppingBag, Truck, FileText } from "lucide-react";
+import { ArrowRight, ShoppingBag, Truck, FileText, Minus, Plus, Trash2 } from "lucide-react";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 import { formatToWhatsappNumber, getWhatsappChatUrl } from "@/lib/phone";
 import { OndarLogo } from "@/components/OndarLogo";
@@ -53,7 +53,7 @@ function CartContent({
   previewTemplate,
 }: StorefrontCartClientProps) {
   const router = useRouter();
-  const { items, totalCount, subtotalNaira } = useCart();
+  const { items, totalCount, subtotalNaira, removeItem, updateQuantity } = useCart();
 
   const storeUrl = previewTemplate ? `/s/${storeSlug}?previewTemplate=${previewTemplate}` : `/s/${storeSlug}`;
   const checkoutUrl = previewTemplate ? `/s/${storeSlug}/checkout?previewTemplate=${previewTemplate}` : `/s/${storeSlug}/checkout`;
@@ -177,20 +177,48 @@ function CartContent({
                   </div>
 
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-start justify-between gap-1">
+                    <div className="flex items-start justify-between gap-2">
                       <h3 className="font-bold text-neutral-900 text-sm truncate">
                         {item.productName}
                       </h3>
-                      <span className="px-2 py-0.5 rounded-full bg-[#E8F8EF] text-[#00A859] text-[11px] font-bold flex-shrink-0">
-                        Added
-                      </span>
+                      <button
+                        type="button"
+                        onClick={() => removeItem(item.id)}
+                        aria-label={`Remove ${item.productName} from bag`}
+                        className="p-1.5 rounded-lg text-neutral-400 hover:text-red-600 hover:bg-red-50 transition-colors flex-shrink-0 cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
                     </div>
                     <p className="text-xs text-neutral-500 mt-0.5 truncate font-normal">
-                      {item.variantTitle || "Standard"} · Qty {item.quantity}
+                      {item.variantTitle || "Standard"}
                     </p>
-                    <p className="text-sm font-black text-neutral-900 mt-1">
-                      ₦{((item.priceKobo * item.quantity) / 100).toLocaleString("en-NG")}
-                    </p>
+                    <div className="flex items-center justify-between mt-2">
+                      <p className="text-sm font-black text-neutral-900">
+                        ₦{((item.priceKobo * item.quantity) / 100).toLocaleString("en-NG")}
+                      </p>
+                      <div className="flex items-center gap-2 bg-neutral-100 rounded-xl px-1.5 py-1">
+                        <button
+                          type="button"
+                          onClick={() => updateQuantity(item.id, -1)}
+                          aria-label={`Decrease ${item.productName} quantity`}
+                          className="w-6 h-6 rounded-lg bg-white border border-neutral-200 flex items-center justify-center text-neutral-700 hover:bg-neutral-50 cursor-pointer"
+                        >
+                          <Minus className="w-3 h-3" />
+                        </button>
+                        <span className="text-xs font-bold text-neutral-900 min-w-[16px] text-center">
+                          {item.quantity}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => updateQuantity(item.id, 1)}
+                          aria-label={`Increase ${item.productName} quantity`}
+                          className="w-6 h-6 rounded-lg bg-white border border-neutral-200 flex items-center justify-center text-neutral-700 hover:bg-neutral-50 cursor-pointer"
+                        >
+                          <Plus className="w-3 h-3" />
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 </div>
               ))}

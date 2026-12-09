@@ -16,9 +16,12 @@ import {
   ExternalLink,
   Info,
   MessageCircle,
+  Minus,
+  Plus,
   ShieldCheck,
   ShoppingBag,
   Store,
+  Trash2,
   Truck,
   User,
 } from "lucide-react";
@@ -140,6 +143,8 @@ function CheckoutContent({
     clearCart,
     isLoaded,
     addItem,
+    removeItem,
+    updateQuantity,
   } = useCart();
 
   const isCustomDeal = Boolean(customCheckout?.status === "ACTIVE" && customCheckout.items.length > 0);
@@ -654,8 +659,18 @@ function CheckoutContent({
 
   // Phone normalization
   const formattedPhonePreview = useMemo(() => {
-    if (!phone.trim()) return "+234 803 456 7812";
-    return formatNigerianDisplayPhone(phone);
+    const trimmed = phone.trim();
+    if (!trimmed) return "+234 803 456 7812";
+    if (trimmed.startsWith("+")) {
+      return formatNigerianDisplayPhone(trimmed);
+    }
+    const sub = trimmed.replace(/[^0-9]/g, "").replace(/^0+/, "");
+    if (!sub) return "+234 803 456 7812";
+    const part1 = sub.slice(0, 3);
+    const part2 = sub.slice(3, 6);
+    const part3 = sub.slice(6, 10);
+    const rest = sub.slice(10);
+    return `+234 ${part1}${part2 ? ` ${part2}` : ""}${part3 ? ` ${part3}` : ""}${rest}`;
   }, [phone]);
 
   // Proceed from Step 1 (C02) to Step 3 Review
@@ -1467,10 +1482,38 @@ function CheckoutContent({
                                     Qty {it.quantity} × ₦{unitNaira}
                                   </p>
                                 </div>
-                                <div className="text-right flex-shrink-0">
+                                <div className="text-right flex-shrink-0 flex flex-col items-end gap-1.5">
                                   <span className="text-xs font-black text-neutral-900">
                                     ₦{lineTotal}
                                   </span>
+                                  {!isCustomDeal && !directItem && cartItems.length > 0 && (
+                                    <div className="flex items-center gap-1.5">
+                                      <button
+                                        type="button"
+                                        onClick={() => updateQuantity(it.id, -1)}
+                                        aria-label={`Decrease ${it.productName} quantity`}
+                                        className="w-6 h-6 rounded-lg border border-neutral-200 bg-neutral-50 hover:bg-neutral-100 flex items-center justify-center text-neutral-700 cursor-pointer"
+                                      >
+                                        <Minus className="w-3 h-3" />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => updateQuantity(it.id, 1)}
+                                        aria-label={`Increase ${it.productName} quantity`}
+                                        className="w-6 h-6 rounded-lg border border-neutral-200 bg-neutral-50 hover:bg-neutral-100 flex items-center justify-center text-neutral-700 cursor-pointer"
+                                      >
+                                        <Plus className="w-3 h-3" />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => removeItem(it.id)}
+                                        aria-label={`Remove ${it.productName}`}
+                                        className="w-6 h-6 rounded-lg border border-red-100 bg-red-50 hover:bg-red-100 flex items-center justify-center text-red-600 cursor-pointer"
+                                      >
+                                        <Trash2 className="w-3 h-3" />
+                                      </button>
+                                    </div>
+                                  )}
                                 </div>
                               </div>
                             );

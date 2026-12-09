@@ -8,6 +8,7 @@ import {
   ChevronRight,
   Clock,
   MessageCircle,
+  Minus,
   Plus,
   Search,
   ShieldCheck,
@@ -88,10 +89,13 @@ function StorefrontCatalogInner({
   products,
   previewTemplate,
 }: StorefrontCatalogClientProps) {
-  const { addItem, totalCount, subtotalNaira, isLoaded } = useCart();
+  const { items, addItem, updateQuantity, removeItem, totalCount, subtotalNaira, isLoaded } =
+    useCart();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [justAddedId, setJustAddedId] = useState<string | null>(null);
+  const [bagOpen, setBagOpen] = useState(false);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   const initials = useMemo(() => {
     const parts = (businessName || "Store").trim().split(/\s+/);
@@ -142,12 +146,19 @@ function StorefrontCatalogInner({
 
   const isSearchActive = searchQuery.trim().length > 0;
   const cleanWhatsapp = formatToWhatsappNumber(whatsappNumber || phoneNumber);
-  const cartUrl = previewTemplate
-    ? `/s/${storeSlug}/cart?previewTemplate=${previewTemplate}`
-    : `/s/${storeSlug}/cart`;
+  const checkoutUrl = previewTemplate
+    ? `/s/${storeSlug}/checkout?previewTemplate=${previewTemplate}`
+    : `/s/${storeSlug}/checkout`;
   const storeHomeUrl = previewTemplate
     ? `/s/${storeSlug}?previewTemplate=${previewTemplate}`
     : `/s/${storeSlug}`;
+
+  const showToast = (msg: string) => {
+    setToastMsg(msg);
+    window.setTimeout(() => {
+      setToastMsg((curr) => (curr === msg ? null : curr));
+    }, 1800);
+  };
 
   const handleQuickAdd = (p: CatalogProduct) => {
     const availableStock = p.trackStock
@@ -168,6 +179,7 @@ function StorefrontCatalogInner({
     );
 
     setJustAddedId(p.id);
+    showToast(`Added ${p.name} to bag`);
     window.setTimeout(() => {
       setJustAddedId((curr) => (curr === p.id ? null : curr));
     }, 1400);
@@ -204,10 +216,11 @@ function StorefrontCatalogInner({
             </div>
           </Link>
 
-          <Link
-            href={cartUrl}
-            aria-label={`View bag (${totalCount} items)`}
-            className="relative w-10 h-10 rounded-[14px] bg-[#14110F] text-white flex items-center justify-center flex-shrink-0 active:scale-95 transition-transform"
+          <button
+            type="button"
+            onClick={() => setBagOpen(true)}
+            aria-label={`Open bag (${totalCount} items)`}
+            className="relative w-10 h-10 rounded-[14px] bg-[#14110F] text-white flex items-center justify-center flex-shrink-0 active:scale-95 transition-transform cursor-pointer"
           >
             <ShoppingBag className="w-[18px] h-[18px]" />
             {totalCount > 0 && (
@@ -215,7 +228,7 @@ function StorefrontCatalogInner({
                 {totalCount}
               </span>
             )}
-          </Link>
+          </button>
         </header>
 
         <main className={`flex-1 flex flex-col ${hasBagBar ? "pb-24" : "pb-6"}`}>
@@ -653,13 +666,176 @@ function StorefrontCatalogInner({
               </small>
               <b className="text-[16px] font-black tracking-tight">₦{subtotalNaira}</b>
             </div>
-            <Link
-              href={cartUrl}
-              className="bg-[#E9B44C] text-[#14110F] font-extrabold px-4 py-2.5 rounded-[13px] text-[13px] hover:brightness-105 active:scale-95 transition-all"
+            <button
+              type="button"
+              onClick={() => setBagOpen(true)}
+              className="bg-[#E9B44C] text-[#14110F] font-extrabold px-4 py-2.5 rounded-[13px] text-[13px] hover:brightness-105 active:scale-95 transition-all cursor-pointer"
             >
               View bag →
-            </Link>
+            </button>
           </div>
+        </div>
+
+        {/* Bottom-Sheet Bag Drawer Scrim */}
+        <div
+          onClick={() => setBagOpen(false)}
+          aria-hidden={!bagOpen}
+          className={`fixed inset-0 bg-[#14110F]/50 backdrop-blur-[3px] z-40 transition-opacity duration-250 ${
+            bagOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
+          }`}
+        />
+
+        {/* Bottom-Sheet Bag Drawer */}
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Your bag"
+          className={`fixed left-1/2 bottom-0 w-full max-w-[440px] bg-[#FBF8F3] rounded-t-[30px] z-50 max-h-[88vh] overflow-y-auto px-5 pt-2.5 pb-6 shadow-[0_-18px_50px_rgba(20,17,15,0.28)] transition-transform duration-300 ease-out ${
+            bagOpen
+              ? "-translate-x-1/2 translate-y-0"
+              : "-translate-x-1/2 translate-y-[105%] pointer-events-none"
+          }`}
+        >
+          <div className="w-11 h-1.5 rounded-full bg-[#D9D2C6] mx-auto mb-3.5" />
+
+          <div className="flex items-start justify-between gap-3 mb-4">
+            <div>
+              <h4 className="text-[21px] font-black tracking-tight text-[#14110F]">
+                Your bag
+              </h4>
+              <p className="text-[12.5px] text-[#8B847C]">
+                Review, change quantity, or remove anything.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setBagOpen(false)}
+              aria-label="Close bag"
+              className="w-8 h-8 rounded-full bg-white border border-[#ECE6DC] text-[#4A4540] flex items-center justify-center hover:text-[#14110F] cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          {items.length === 0 ? (
+            <div className="text-center py-9 px-3 text-[#8B847C]">
+              <div className="w-14 h-14 rounded-2xl bg-white border border-[#ECE6DC] flex items-center justify-center mx-auto mb-3 text-[#0B6B4B]">
+                <ShoppingBag className="w-6 h-6" />
+              </div>
+              <p className="text-sm font-bold text-[#14110F]">Your bag is empty</p>
+              <p className="text-xs mt-1">Tap + on any item to add it here.</p>
+            </div>
+          ) : (
+            <>
+              <div className="space-y-2.5">
+                {items.map((item) => {
+                  const lineTotal = ((item.priceKobo * item.quantity) / 100).toLocaleString(
+                    "en-NG"
+                  );
+                  return (
+                    <div
+                      key={item.id}
+                      className="flex items-center gap-3 bg-white border border-[#ECE6DC] rounded-[18px] p-2.5"
+                    >
+                      <div className="w-14 h-14 rounded-[14px] bg-[#F6F2EA] p-1 flex items-center justify-center flex-shrink-0 overflow-hidden">
+                        <img
+                          src={item.imageUrl || "/sample-product.png"}
+                          alt={item.productName}
+                          className="w-full h-full object-contain rounded-lg"
+                        />
+                      </div>
+
+                      <div className="flex-1 min-w-0">
+                        <p className="text-[13.5px] font-bold text-[#14110F] truncate">
+                          {item.productName}
+                        </p>
+                        {item.variantTitle && (
+                          <p className="text-[11px] text-[#8B847C] truncate">
+                            {item.variantTitle}
+                          </p>
+                        )}
+                        <p className="text-[13px] font-extrabold text-[#0B6B4B] mt-0.5">
+                          ₦{lineTotal}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-1 bg-[#F3EEE5] rounded-xl p-1 flex-shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => updateQuantity(item.id, -1)}
+                          aria-label={`Decrease quantity of ${item.productName}`}
+                          className="w-7 h-7 rounded-[9px] bg-white text-[#14110F] font-extrabold flex items-center justify-center shadow-2xs cursor-pointer"
+                        >
+                          <Minus className="w-3.5 h-3.5" />
+                        </button>
+                        <span className="min-w-[20px] text-center text-[13px] font-extrabold text-[#14110F]">
+                          {item.quantity}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => updateQuantity(item.id, 1)}
+                          aria-label={`Increase quantity of ${item.productName}`}
+                          className="w-7 h-7 rounded-[9px] bg-white text-[#14110F] font-extrabold flex items-center justify-center shadow-2xs cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => removeItem(item.id)}
+                        aria-label={`Remove ${item.productName}`}
+                        className="w-8 h-8 rounded-[10px] text-[#E4572E] bg-[#FDECE7] flex items-center justify-center flex-shrink-0 cursor-pointer hover:brightness-95"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="bg-white border border-[#ECE6DC] rounded-[18px] px-4 py-3.5 my-4 space-y-1.5 text-[13px] text-[#4A4540]">
+                <div className="flex justify-between">
+                  <span>Subtotal</span>
+                  <span className="font-bold text-[#14110F]">₦{subtotalNaira}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Delivery</span>
+                  <span className="text-[#8B847C]">Calculated at next step</span>
+                </div>
+                <div className="flex justify-between border-t border-dashed border-[#ECE6DC] pt-2.5 mt-2 text-[16px] font-black text-[#14110F]">
+                  <span>Total</span>
+                  <span>₦{subtotalNaira}</span>
+                </div>
+              </div>
+
+              <Link
+                href={checkoutUrl}
+                onClick={() => setBagOpen(false)}
+                className="w-full flex items-center justify-center bg-[#0B6B4B] text-white font-extrabold text-[15px] py-4 rounded-[17px] shadow-[0_12px_24px_-10px_rgba(11,107,75,0.65)] hover:bg-[#09593E] active:scale-[0.98] transition-all"
+              >
+                Continue to delivery
+              </Link>
+            </>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setBagOpen(false)}
+            className="w-full mt-2.5 py-3 font-bold text-[13px] text-[#4A4540] hover:text-[#14110F] cursor-pointer"
+          >
+            Keep shopping
+          </button>
+        </div>
+
+        {/* Top Quick-Add Toast */}
+        <div
+          aria-live="polite"
+          className={`fixed top-4 left-1/2 -translate-x-1/2 bg-[#14110F] text-white text-[12.5px] font-bold px-4 py-2.5 rounded-[14px] shadow-lg z-50 whitespace-nowrap transition-transform duration-300 pointer-events-none ${
+            toastMsg ? "translate-y-0" : "-translate-y-24"
+          }`}
+        >
+          {toastMsg}
         </div>
 
         <StorefrontFloatingWhatsapp

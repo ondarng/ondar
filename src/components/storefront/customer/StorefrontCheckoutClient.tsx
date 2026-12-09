@@ -33,6 +33,7 @@ import { getOrderTrackingUrl } from "@/lib/urls";
 import {
   formatToWhatsappNumber,
   formatNigerianDisplayPhone,
+  formatNigerianInputSubscriber,
   validateAndNormalizeCustomerPhone,
   getWhatsappChatUrl,
 } from "@/lib/phone";
@@ -473,7 +474,7 @@ function CheckoutContent({
       if (!saved) return;
       const parsed = JSON.parse(saved);
       if (parsed.fullName && !fullName) setFullName(String(parsed.fullName));
-      if (parsed.phone && !phone) setPhone(String(parsed.phone));
+      if (parsed.phone && !phone) setPhone(formatNigerianInputSubscriber(String(parsed.phone)));
       if (parsed.email && !email) {
         setEmail(String(parsed.email));
         setShowEmailField(true);
@@ -1601,6 +1602,7 @@ function CheckoutContent({
                                 <input
                                   id="customer-phone-input"
                                   type="tel"
+                                  inputMode="tel"
                                   required
                                   value={phone}
                                   onChange={(e) => {
@@ -1619,7 +1621,12 @@ function CheckoutContent({
                                     setPhone(val);
                                     if (detailsError) setDetailsError("");
                                   }}
-                                  placeholder="801 234 5678"
+                                  onBlur={() => {
+                                    if (phone.trim()) {
+                                      setPhone(formatNigerianInputSubscriber(phone));
+                                    }
+                                  }}
+                                  placeholder="803 123 4567"
                                   className="flex-1 px-4 py-3 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none bg-transparent"
                                 />
                               </div>

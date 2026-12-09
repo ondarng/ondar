@@ -24,7 +24,7 @@ import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { NIGERIAN_STATES } from "@/lib/constants";
 import { getStoreUrls } from "@/lib/urls";
 import { compressImageFileToDataUrl } from "@/lib/imageCompress";
-import { validateAndNormalizeCustomerPhone } from "@/lib/phone";
+import { validateAndNormalizeCustomerPhone, formatNigerianInputSubscriber } from "@/lib/phone";
 
 
 
@@ -91,7 +91,7 @@ export function OnboardingClient({ initialData }: { initialData?: OnboardingInit
   );
   const [logoPreview, setLogoPreview] = useState<string | null>(initialData?.profile?.logoUrl || null);
   const [whatsappNumber, setWhatsappNumber] = useState<string>(
-    String(initialData?.profile?.whatsappNumber || "")
+    formatNigerianInputSubscriber(String(initialData?.profile?.whatsappNumber || ""))
   );
   const [city, setCity] = useState(initialData?.profile?.city || "Ikeja");
   const [selectedState, setSelectedState] = useState(initialData?.profile?.state || "Lagos");
@@ -327,7 +327,7 @@ export function OnboardingClient({ initialData }: { initialData?: OnboardingInit
       return;
     }
     const normalizedWhatsapp = phoneCheck.normalized;
-    setWhatsappNumber(normalizedWhatsapp);
+    setWhatsappNumber(formatNigerianInputSubscriber(normalizedWhatsapp));
     if (!city.trim()) {
       setErrorMessage("City is required.");
       return;
@@ -809,11 +809,10 @@ export function OnboardingClient({ initialData }: { initialData?: OnboardingInit
                   onChange={(e) => setWhatsappNumber(e.target.value)}
                   onBlur={() => {
                     if (whatsappNumber.trim()) {
-                      const check = validateAndNormalizeCustomerPhone(whatsappNumber);
-                      if (check.isValid) setWhatsappNumber(check.normalized);
+                      setWhatsappNumber(formatNigerianInputSubscriber(whatsappNumber));
                     }
                   }}
-                  placeholder="0803 456 7890"
+                  placeholder="803 456 7890"
                   className="w-full px-3.5 py-3.5 bg-white text-neutral-900 text-[15px] placeholder:text-neutral-400 focus:outline-none"
                 />
               </div>

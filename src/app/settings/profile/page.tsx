@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { OndarLogo } from "@/components/OndarLogo";
 import { NIGERIAN_STATES } from "@/lib/constants";
-import { validateAndNormalizeCustomerPhone } from "@/lib/phone";
+import { validateAndNormalizeCustomerPhone, formatNigerianInputSubscriber } from "@/lib/phone";
 import {
   HelpCircle,
   Store,
@@ -88,7 +88,7 @@ export default function BusinessProfileSettingsPage() {
             setSlug(p.slug ?? "");
             setLogoPreview(p.logoUrl ?? null);
             setDescription(p.description ?? "");
-            setWhatsappNumber(p.whatsappNumber ?? "");
+            setWhatsappNumber(formatNigerianInputSubscriber(p.whatsappNumber ?? ""));
             setSecondaryPhone(p.secondaryPhone ?? "");
             setPublicEmail(p.publicEmail ?? "");
             setInstagram(p.instagram ?? "");
@@ -343,11 +343,10 @@ export default function BusinessProfileSettingsPage() {
                   onChange={(e) => setWhatsappNumber(e.target.value)}
                   onBlur={() => {
                     if (whatsappNumber.trim()) {
-                      const check = validateAndNormalizeCustomerPhone(whatsappNumber);
-                      if (check.isValid) setWhatsappNumber(check.normalized);
+                      setWhatsappNumber(formatNigerianInputSubscriber(whatsappNumber));
                     }
                   }}
-                  placeholder="0803 456 7890"
+                  placeholder="803 456 7890"
                   className="w-full px-3.5 py-3.5 bg-white text-neutral-900 text-[15px] focus:outline-none"
                 />
               </div>

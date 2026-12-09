@@ -181,3 +181,22 @@ export function getWhatsappChatUrl(phone?: string | null, message: string = ""):
   if (!message) return `https://wa.me/${cleanPhone}`;
   return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
 }
+
+/**
+ * Formats a Nigerian phone number for display inside a `+234`-prefixed input box
+ * (e.g. "08031234567" or "+234 803 123 4567" -> "803 123 4567").
+ * Leaves non-Nigerian international numbers (+...) untouched.
+ */
+export function formatNigerianInputSubscriber(raw?: string | null): string {
+  if (!raw) return "";
+  const trimmed = raw.trim();
+  if (trimmed.startsWith("+") && !trimmed.startsWith("+234")) {
+    return trimmed;
+  }
+  const whatsapp = formatToWhatsappNumber(trimmed);
+  if (whatsapp.startsWith("234") && whatsapp.length === 13) {
+    const sub = whatsapp.slice(3);
+    return `${sub.slice(0, 3)} ${sub.slice(3, 6)} ${sub.slice(6)}`;
+  }
+  return trimmed;
+}

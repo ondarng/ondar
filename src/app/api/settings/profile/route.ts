@@ -10,6 +10,21 @@ function isTemplateId(value: unknown): value is TemplateId {
   return typeof value === "string" && (TEMPLATE_IDS as readonly string[]).includes(value);
 }
 
+function normalizeSocialHandle(raw: unknown, platform: "instagram" | "tiktok" | "twitter"): string | null {
+  if (typeof raw !== "string") return null;
+  let val = raw.trim();
+  if (!val) return null;
+  if (platform === "instagram") {
+    val = val.replace(/^https?:\/\/(www\.)?instagram\.com\//i, "");
+  } else if (platform === "tiktok") {
+    val = val.replace(/^https?:\/\/(www\.)?tiktok\.com\/@?/i, "");
+  } else {
+    val = val.replace(/^https?:\/\/(www\.)?(twitter|x)\.com\//i, "");
+  }
+  val = val.replace(/^@+/, "").replace(/[/?#].*$/, "").trim();
+  return val || null;
+}
+
 export async function GET() {
   const merchant = await getCurrentMerchant();
   if (!merchant) {
@@ -87,9 +102,9 @@ export async function POST(req: NextRequest) {
         ...(normalizedWhatsapp !== undefined ? { whatsappNumber: normalizedWhatsapp } : {}),
         ...(normalizedSecondary !== undefined ? { secondaryPhone: normalizedSecondary } : {}),
         ...(publicEmail !== undefined ? { publicEmail: publicEmail?.trim() || null } : {}),
-        ...(instagram !== undefined ? { instagram: instagram?.trim() || null } : {}),
-        ...(tiktok !== undefined ? { tiktok: tiktok?.trim() || null } : {}),
-        ...(twitter !== undefined ? { twitter: twitter?.trim() || null } : {}),
+        ...(instagram !== undefined ? { instagram: normalizeSocialHandle(instagram, "instagram") } : {}),
+        ...(tiktok !== undefined ? { tiktok: normalizeSocialHandle(tiktok, "tiktok") } : {}),
+        ...(twitter !== undefined ? { twitter: normalizeSocialHandle(twitter, "twitter") } : {}),
         ...(city !== undefined ? { city: city?.trim() || undefined } : {}),
         ...(state !== undefined ? { state: state?.trim() || undefined } : {}),
         ...(address !== undefined ? { address: address?.trim() || null } : {}),

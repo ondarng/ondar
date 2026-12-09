@@ -431,44 +431,68 @@ export default function BusinessProfileSettingsPage() {
             </div>
           </div>
 
-          {/* SECTION 3: Social links */}
+          {/* SECTION 3: Social handles */}
           <div className="mb-8">
-            <h2 className="text-base font-bold text-neutral-900 mb-1">Social links</h2>
+            <h2 className="text-base font-bold text-neutral-900 mb-1">Social handles</h2>
             <p className="text-xs text-neutral-400 mb-4 font-normal">
-              Optional — help customers find you elsewhere.
+              Optional — just enter your username (no full link needed).
             </p>
 
             {/* Instagram */}
             <div className="mb-4">
               <label htmlFor="igInput" className="block text-xs font-bold text-neutral-900 mb-1.5">
-                Instagram
+                Instagram username
               </label>
-              <input
-                id="igInput"
-                type="text"
-                value={instagram}
-                onChange={(e) => setInstagram(e.target.value)}
-                placeholder="instagram.com/adas.edit"
-                className="w-full px-4 py-3.5 rounded-2xl border border-neutral-200 bg-white text-neutral-900 text-[15px] placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-[#00A859]/20 focus:border-[#00A859] transition-all shadow-xs"
-              />
+              <div className="flex items-center rounded-2xl border border-neutral-200 bg-white focus-within:ring-2 focus-within:ring-[#00A859]/20 focus-within:border-[#00A859] transition-all shadow-xs overflow-hidden">
+                <span className="px-3.5 py-3.5 bg-neutral-50 border-r border-neutral-200 text-xs font-bold text-neutral-500 shrink-0 select-none">
+                  @
+                </span>
+                <input
+                  id="igInput"
+                  type="text"
+                  value={instagram}
+                  onChange={(e) => setInstagram(e.target.value)}
+                  onBlur={() =>
+                    setInstagram((prev) =>
+                      prev
+                        .trim()
+                        .replace(/^https?:\/\/(www\.)?instagram\.com\//i, "")
+                        .replace(/^@+/, "")
+                        .replace(/[/?#].*$/, "")
+                    )
+                  }
+                  placeholder="adas.edit"
+                  className="w-full px-3.5 py-3.5 bg-white text-neutral-900 text-[15px] placeholder:text-neutral-400 focus:outline-none"
+                />
+              </div>
             </div>
 
             {/* X (formerly Twitter) */}
             <div className="mb-4">
               <label htmlFor="twitterInput" className="block text-xs font-bold text-neutral-900 mb-1.5 flex items-center gap-1.5">
-                <span>X (formerly Twitter)</span>
+                <span>X (formerly Twitter) username</span>
               </label>
-              <div className="relative flex items-center">
-                <span className="absolute left-4 text-neutral-700 pointer-events-none">
+              <div className="flex items-center rounded-2xl border border-neutral-200 bg-white focus-within:ring-2 focus-within:ring-[#00A859]/20 focus-within:border-[#00A859] transition-all shadow-xs overflow-hidden">
+                <span className="px-3.5 py-3.5 bg-neutral-50 border-r border-neutral-200 text-neutral-700 shrink-0 flex items-center gap-1">
                   <XIcon className="w-3.5 h-3.5" />
+                  <span className="text-xs font-bold text-neutral-500">@</span>
                 </span>
                 <input
                   id="twitterInput"
                   type="text"
                   value={twitter}
                   onChange={(e) => setTwitter(e.target.value)}
-                  placeholder="x.com/adas_edit or @adas_edit"
-                  className="w-full pl-10 pr-4 py-3.5 rounded-2xl border border-neutral-200 bg-white text-neutral-900 text-[15px] placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-[#00A859]/20 focus:border-[#00A859] transition-all shadow-xs"
+                  onBlur={() =>
+                    setTwitter((prev) =>
+                      prev
+                        .trim()
+                        .replace(/^https?:\/\/(www\.)?(twitter|x)\.com\//i, "")
+                        .replace(/^@+/, "")
+                        .replace(/[/?#].*$/, "")
+                    )
+                  }
+                  placeholder="adas_edit"
+                  className="w-full px-3.5 py-3.5 bg-white text-neutral-900 text-[15px] placeholder:text-neutral-400 focus:outline-none"
                 />
               </div>
             </div>
@@ -476,16 +500,30 @@ export default function BusinessProfileSettingsPage() {
             {/* TikTok */}
             <div>
               <label htmlFor="tiktokInput" className="block text-xs font-bold text-neutral-900 mb-1.5">
-                TikTok
+                TikTok username
               </label>
-              <input
-                id="tiktokInput"
-                type="text"
-                value={tiktok}
-                onChange={(e) => setTiktok(e.target.value)}
-                placeholder="Add your TikTok profile URL"
-                className="w-full px-4 py-3.5 rounded-2xl border border-neutral-200 bg-white text-neutral-900 text-[15px] placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-[#00A859]/20 focus:border-[#00A859] transition-all shadow-xs"
-              />
+              <div className="flex items-center rounded-2xl border border-neutral-200 bg-white focus-within:ring-2 focus-within:ring-[#00A859]/20 focus-within:border-[#00A859] transition-all shadow-xs overflow-hidden">
+                <span className="px-3.5 py-3.5 bg-neutral-50 border-r border-neutral-200 text-xs font-bold text-neutral-500 shrink-0 select-none">
+                  @
+                </span>
+                <input
+                  id="tiktokInput"
+                  type="text"
+                  value={tiktok}
+                  onChange={(e) => setTiktok(e.target.value)}
+                  onBlur={() =>
+                    setTiktok((prev) =>
+                      prev
+                        .trim()
+                        .replace(/^https?:\/\/(www\.)?tiktok\.com\/@?/i, "")
+                        .replace(/^@+/, "")
+                        .replace(/[/?#].*$/, "")
+                    )
+                  }
+                  placeholder="adasedit"
+                  className="w-full px-3.5 py-3.5 bg-white text-neutral-900 text-[15px] placeholder:text-neutral-400 focus:outline-none"
+                />
+              </div>
             </div>
           </div>
 

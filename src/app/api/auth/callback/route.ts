@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
 import { prisma } from "@/lib/prisma";
 import { createSessionToken } from "@/lib/auth";
+import { sanitizeAuthRedirectPath } from "@/lib/authRedirect";
 import { getRequestOrigin } from "@/lib/urls";
 
 export async function GET(req: NextRequest) {
@@ -10,12 +11,11 @@ export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
 
   const code = searchParams.get("code");
-  const next = searchParams.get("next");
+  const next = sanitizeAuthRedirectPath(searchParams.get("next"), "/dashboard");
   const errorParam = searchParams.get("error");
   const errorDescription = searchParams.get("error_description");
 
-  // Determine fallback route based on where user originated
-  const errorBase = next === "/dashboard" ? `${origin}/login` : `${origin}/login`;
+  const errorBase = `${origin}/login`;
 
   // 1. Handle error returned by OAuth provider or Supabase
   if (errorParam) {
@@ -115,7 +115,7 @@ export async function GET(req: NextRequest) {
     }
 
     // Determine redirection destination
-    const destination = merchant.onboardingState === "COMPLETED" ? (next || "/dashboard") : "/onboarding";
+    const destination = merchant.onboardingState === "COMPLETED" ? next : "/onboarding";
     const redirectResponse = NextResponse.redirect(new URL(destination, origin));
 
     // Mirror any Supabase cookies to redirectResponse

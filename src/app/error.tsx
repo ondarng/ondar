@@ -2,6 +2,7 @@
 
 import React, { useEffect } from "react";
 import Link from "next/link";
+import * as Sentry from "@sentry/nextjs";
 import { OndarLogo } from "@/components/OndarLogo";
 import { RefreshCw, ArrowLeft, AlertCircle } from "lucide-react";
 
@@ -13,6 +14,7 @@ export default function GlobalError({
   reset: () => void;
 }) {
   useEffect(() => {
+    Sentry.captureException(error);
     console.error("Global application error boundary caught:", error);
   }, [error]);
 

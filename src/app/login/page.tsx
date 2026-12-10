@@ -365,7 +365,7 @@ export default function LoginPage() {
           <p className="text-[14px] text-neutral-600">
             New to Ondar?{" "}
             <Link
-              href="/"
+              href="/register"
               className="text-[#00A859] font-bold hover:underline"
             >
               Create a shop

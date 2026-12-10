@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -695,7 +695,10 @@ function StorefrontCatalogInner({
     setActiveSheet("review");
   };
 
+  const idempotencyKeyRef = useRef<string | null>(null);
+
   const handlePlaceOrder = async () => {
+    if (isPlacingOrder) return;
     setFormError(null);
     const phoneCheck = validateAndNormalizeCustomerPhone(phone);
     if (!phoneCheck.isValid) {
@@ -704,11 +707,21 @@ function StorefrontCatalogInner({
       return;
     }
 
+    if (!idempotencyKeyRef.current) {
+      idempotencyKeyRef.current =
+        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+          ? crypto.randomUUID()
+          : `ord_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+    }
+
     setIsPlacingOrder(true);
     try {
       const res = await fetch("/api/orders", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": idempotencyKeyRef.current,
+        },
         body: JSON.stringify({
           storeSlug,
           customerName: fullName.trim(),
@@ -774,6 +787,7 @@ function StorefrontCatalogInner({
 
       setHoldSecondsLeft(6 * 3600);
       clearCart();
+      idempotencyKeyRef.current = null;
       handleRemovePromo();
       setActiveSheet("pay");
     } catch {

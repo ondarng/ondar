@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { computeOndarCutKobo } from "@/lib/paystack";
+import { computePaystackProcessingFeeKobo } from "@/lib/fees";
 import { triggerLazyHoldRelease } from "@/lib/holdExpiry";
 import { CONFIG } from "@/lib/config";
 import { evaluatePromoForSubtotal } from "@/lib/promo";
@@ -29,13 +30,59 @@ export async function POST(req: NextRequest) {
     const cleanSlug = storeSlug.trim().toLowerCase();
     const profile = await prisma.businessProfile.findUnique({
       where: { slug: cleanSlug },
-      include: { merchant: { include: { payoutAccount: true } } },
+      include: { merchant: { include: { payoutAccount: true, paymentConfig: true } } },
     });
     if (!profile) {
       return NextResponse.json({ error: "Store not found." }, { status: 404 });
     }
     if (!profile.merchant.payoutAccount?.isVerified) {
       return NextResponse.json({ error: "This store cannot accept orders yet. Payout account is not verified." }, { status: 400 });
+    }
+
+    const rawIdempotencyKey =
+      req.headers.get("idempotency-key") ||
+      req.headers.get("Idempotency-Key") ||
+      (typeof body.idempotencyKey === "string" ? body.idempotencyKey : undefined);
+    const idempotencyKey =
+      rawIdempotencyKey && rawIdempotencyKey.trim()
+        ? rawIdempotencyKey.trim().slice(0, 128)
+        : undefined;
+
+    const formatOrderResponse = (ord: any, deduplicated = false) =>
+      NextResponse.json({
+        success: true,
+        deduplicated,
+        orderNumber: ord.orderNumber,
+        orderId: ord.id,
+        publicToken: ord.publicToken,
+        holdExpiresAt: ord.holdExpiresAt,
+        subtotalKobo: ord.subtotalKobo?.toString(),
+        discountKobo: ord.discountKobo?.toString(),
+        promoCode: ord.promoCode || null,
+        deliveryFeeKobo: ord.deliveryFeeKobo?.toString(),
+        processingFeeKobo: ord.processingFeeKobo?.toString(),
+        totalKobo: ord.totalKobo?.toString(),
+        bankDetails: profile.merchant.payoutAccount
+          ? {
+              bankName: profile.merchant.payoutAccount.bankName,
+              accountNumber: profile.merchant.payoutAccount.accountNumber,
+              accountName: profile.merchant.payoutAccount.accountName,
+            }
+          : null,
+      });
+
+    if (idempotencyKey && prisma.order?.findFirst) {
+      const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000);
+      const existingOrder = await prisma.order.findFirst({
+        where: {
+          merchantId: profile.merchantId,
+          idempotencyKey,
+          createdAt: { gte: cutoff },
+        },
+      });
+      if (existingOrder) {
+        return formatOrderResponse(existingOrder, true);
+      }
     }
 
     let customLink: any = null;
@@ -99,53 +146,60 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "Please enter your delivery street address." }, { status: 400 });
       }
 
-      // Check merchant configured shipping rates
+      const stateStr = typeof deliveryState === "string" ? deliveryState.trim() : "";
+      if (!stateStr) {
+        return NextResponse.json({ error: "Please select a delivery state." }, { status: 400 });
+      }
+
+      // Check merchant configured shipping rates (never trust client deliveryFeeKobo)
       const merchantRates = await prisma.shippingRate.findMany({
         where: { merchantId: profile.merchantId },
       });
 
-      if (merchantRates.length > 0) {
-        const stateStr = typeof deliveryState === "string" ? deliveryState.trim() : "";
-        const stateRates = stateStr
-          ? merchantRates.filter((rate) => rate.state.toLowerCase() === stateStr.toLowerCase())
-          : [];
+      const stateRates = merchantRates.filter(
+        (rate) => rate.state.toLowerCase() === stateStr.toLowerCase()
+      );
 
-        if (stateRates.length > 0) {
-          const areaStr = typeof deliveryArea === "string" ? deliveryArea.trim().toLowerCase() : "";
-          const chosen = areaStr
-            ? stateRates.find((rate) => rate.area?.toLowerCase() === areaStr) ||
-              stateRates.find((rate) => rate.parentId === null) ||
-              stateRates[0]
-            : stateRates.find((rate) => rate.parentId === null) || stateRates[0];
-
-          deliveryFeeKobo = chosen.isFree ? BigInt(0) : chosen.feeKobo;
-        } else {
-          // If merchant has rates for other states but not this state, use fallback client fee if reasonable
-          const parsedFee = Number(body.deliveryFeeKobo);
-          const clientDeliveryFee = Number.isFinite(parsedFee) && parsedFee >= 0
-            ? BigInt(Math.round(parsedFee))
-            : BigInt(0);
-          deliveryFeeKobo = clientDeliveryFee;
-        }
-      } else {
-        // Merchant has not configured custom database rates yet.
-        // Use client-calculated standard/fallback fee or 0
-        const parsedFee = Number(body.deliveryFeeKobo);
-        const clientDeliveryFee = Number.isFinite(parsedFee) && parsedFee >= 0
-          ? BigInt(Math.round(parsedFee))
-          : BigInt(0);
-        deliveryFeeKobo = clientDeliveryFee;
+      if (stateRates.length === 0) {
+        return NextResponse.json(
+          { error: `Delivery is not configured for ${stateStr}. Please choose another state or pickup.` },
+          { status: 400 }
+        );
       }
+
+      const areaStr = typeof deliveryArea === "string" ? deliveryArea.trim().toLowerCase() : "";
+      const chosen = areaStr
+        ? stateRates.find((rate) => rate.area?.toLowerCase() === areaStr) ||
+          stateRates.find((rate) => rate.parentId === null) ||
+          stateRates[0]
+        : stateRates.find((rate) => rate.parentId === null) || stateRates[0];
+
+      deliveryFeeKobo = chosen.isFree ? BigInt(0) : chosen.feeKobo;
     }
 
-    const parsedProcFee = Number(body.processingFeeKobo);
-    const processingFeeKobo = Number.isFinite(parsedProcFee) && parsedProcFee >= 0
-      ? BigInt(Math.round(parsedProcFee))
-      : BigInt(0);
+    const resolvedPaymentRoute = paymentRoute === "PAYSTACK" ? "PAYSTACK" : "BANK_TRANSFER";
+    const feeBearer =
+      profile.merchant.paymentConfig?.feeBearer === "CUSTOMER" ? "CUSTOMER" : "MERCHANT";
 
     const holdMinutes =
-      paymentRoute === "PAYSTACK" ? 30 : CONFIG.HOLD_DURATION_AWAITING_PAYMENT_MINUTES;
-    const order = await prisma.$transaction(async (tx) => {
+      resolvedPaymentRoute === "PAYSTACK" ? 30 : CONFIG.HOLD_DURATION_AWAITING_PAYMENT_MINUTES;
+
+    let orderResult: { order: any; deduplicated: boolean };
+    try {
+      orderResult = await prisma.$transaction(async (tx) => {
+        if (idempotencyKey && tx.order?.findFirst) {
+          const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000);
+          const existingInTx = await tx.order.findFirst({
+            where: {
+              merchantId: profile.merchantId,
+              idempotencyKey,
+              createdAt: { gte: cutoff },
+            },
+          });
+          if (existingInTx) {
+            return { order: existingInTx, deduplicated: true };
+          }
+        }
       const lines: { productId: string; variantId: string | null; name: string; priceKobo: bigint; quantity: number; lineTotal: bigint; category?: string | null }[] = [];
       let subtotalKobo = BigInt(0);
       for (const selection of requested.values()) {
@@ -267,14 +321,19 @@ export async function POST(req: NextRequest) {
 
       const counter = await tx.orderCounter.upsert({ where: { merchantId: profile.merchantId }, create: { merchantId: profile.merchantId, nextOrderNumber: 1002 }, update: { nextOrderNumber: { increment: 1 } } });
       const discountedSubtotal = subtotalKobo > discountKobo ? subtotalKobo - discountKobo : BigInt(0);
+      const processingFeeKobo =
+        resolvedPaymentRoute === "PAYSTACK" && feeBearer === "CUSTOMER"
+          ? computePaystackProcessingFeeKobo(discountedSubtotal + finalDeliveryFeeKobo)
+          : BigInt(0);
       const totalKobo = discountedSubtotal + finalDeliveryFeeKobo + processingFeeKobo;
       const created = await tx.order.create({
         data: {
           merchantId: profile.merchantId,
           orderNumber: counter.nextOrderNumber - 1,
+          idempotencyKey: idempotencyKey || null,
           orderStatus: "AWAITING_PAYMENT",
           paymentStatus: "AWAITING_PAYMENT",
-          paymentRoute: paymentRoute === "PAYSTACK" ? "PAYSTACK" : "BANK_TRANSFER",
+          paymentRoute: resolvedPaymentRoute,
           source: customLink ? "CUSTOM_CHECKOUT" : "STOREFRONT",
           customerName: customerName.trim(),
           customerPhone: customerPhone.trim(),
@@ -310,8 +369,29 @@ export async function POST(req: NextRequest) {
         if (product.trackStock) await tx.stockAudit.create({ data: { productId: product.id, changeQty: line.quantity, beforeAvailable: product.stockOnHand - product.stockReserved + line.quantity, afterAvailable: product.stockOnHand - product.stockReserved, beforeOnHand: product.stockOnHand, afterOnHand: product.stockOnHand, beforeReserved: product.stockReserved - line.quantity, afterReserved: product.stockReserved, reason: "RESERVE_HOLD", referenceId: created.id, note: customLink ? "Custom checkout order placed." : "Checkout stock hold.", actor: "checkout" } });
       }
       await tx.orderEvent.create({ data: { orderId: created.id, toStatus: "AWAITING_PAYMENT", actor: "customer", note: customLink ? "Custom offer order created." : "Order created and stock reserved." } });
-      return created;
+      return { order: created, deduplicated: false };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    } catch (txErr: any) {
+      if (idempotencyKey && txErr?.code === "P2002" && prisma.order?.findFirst) {
+        const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000);
+        const existingWinner = await prisma.order.findFirst({
+          where: {
+            merchantId: profile.merchantId,
+            idempotencyKey,
+            createdAt: { gte: cutoff },
+          },
+        });
+        if (existingWinner) {
+          return formatOrderResponse(existingWinner, true);
+        }
+      }
+      throw txErr;
+    }
+
+    const { order, deduplicated } = orderResult;
+    if (deduplicated) {
+      return formatOrderResponse(order, true);
+    }
 
     const origin = process.env.NEXT_PUBLIC_APP_URL || getRequestOrigin(req);
     await sendMerchantOrderAlertEmail({
@@ -327,26 +407,7 @@ export async function POST(req: NextRequest) {
       ordersUrl: `${origin.replace(/\/$/, "")}/orders`,
     });
 
-    return NextResponse.json({
-      success: true,
-      orderNumber: order.orderNumber,
-      orderId: order.id,
-      publicToken: order.publicToken,
-      holdExpiresAt: order.holdExpiresAt,
-      subtotalKobo: order.subtotalKobo?.toString(),
-      discountKobo: order.discountKobo?.toString(),
-      promoCode: order.promoCode || null,
-      deliveryFeeKobo: order.deliveryFeeKobo?.toString(),
-      processingFeeKobo: order.processingFeeKobo?.toString(),
-      totalKobo: order.totalKobo?.toString(),
-      bankDetails: profile.merchant.payoutAccount
-        ? {
-            bankName: profile.merchant.payoutAccount.bankName,
-            accountNumber: profile.merchant.payoutAccount.accountNumber,
-            accountName: profile.merchant.payoutAccount.accountName,
-          }
-        : null,
-    });
+    return formatOrderResponse(order, false);
   } catch (error: any) {
     const message = error?.code === "P2034" ? "Inventory changed while checking out. Please try again." : error?.message || "Failed to create order";
     return NextResponse.json({ error: message }, { status: 400 });

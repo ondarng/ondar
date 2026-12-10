@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -728,8 +728,11 @@ function CheckoutContent({
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const idempotencyKeyRef = useRef<string | null>(null);
+
   // Step 3 Proceed to Place Order & Ready to Pay
   const handlePlaceOrder = async () => {
+    if (isSubmitting) return;
     setIsSubmitting(true);
     setPaymentError(null);
     const now = new Date();
@@ -752,10 +755,20 @@ function CheckoutContent({
       return;
     }
 
+    if (!idempotencyKeyRef.current) {
+      idempotencyKeyRef.current =
+        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+          ? crypto.randomUUID()
+          : `ord_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+    }
+
     try {
       const res = await fetch("/api/orders", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": idempotencyKeyRef.current,
+        },
         body: JSON.stringify({
           storeSlug,
           customerName: fullName.trim(),
@@ -805,6 +818,7 @@ function CheckoutContent({
           setBankDetails(data.bankDetails);
         }
         clearCart();
+        idempotencyKeyRef.current = null;
         setCurrentStep(4);
         window.scrollTo({ top: 0, behavior: "smooth" });
       } else {

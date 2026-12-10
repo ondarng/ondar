@@ -205,7 +205,30 @@ export function MoreMenuScreen({
             Store
           </p>
           <div className="rounded-2xl border border-neutral-200/90 bg-white divide-y divide-neutral-100 overflow-hidden shadow-2xs">
-            {/* Storefront & Website templates hidden until launch */}
+            {/* Storefront & Website */}
+            <Link prefetch={true} href="/settings/templates"
+              className="p-3.5 flex items-center justify-between hover:bg-neutral-50 transition-colors group cursor-pointer"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-[#E8F8EF] flex items-center justify-center text-[#00A859] flex-shrink-0">
+                  <Store className="w-5 h-5 stroke-[2]" />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <p className="text-sm font-bold text-neutral-900 group-hover:text-[#00A859] transition-colors">
+                      Storefront Templates
+                    </p>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-50 border border-amber-200 text-amber-800">
+                      5 Themes
+                    </span>
+                  </div>
+                  <p className="text-xs text-neutral-500 mt-0.5 font-normal truncate">
+                    Switch between Ondar Minimal, Fashion, Food &amp; Tech
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-neutral-400 group-hover:text-neutral-700 transition-colors flex-shrink-0" />
+            </Link>
 
             {/* Share store link */}
             <Link prefetch={true} href="/storefront?view=share"
@@ -255,7 +278,25 @@ export function MoreMenuScreen({
               <ChevronRight className="w-4 h-4 text-neutral-400 group-hover:text-neutral-700 transition-colors flex-shrink-0" />
             </Link>
 
-            {/* Debt & Credit Book hidden for launch */}
+            {/* Debt & Credit Book */}
+            <Link prefetch={true} href="/debts"
+              className="w-full text-left p-3.5 flex items-center justify-between hover:bg-neutral-50 transition-colors group cursor-pointer"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-[#E8F8EF] flex items-center justify-center text-[#00A859] flex-shrink-0">
+                  <Wallet className="w-5 h-5 stroke-[2]" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-neutral-900 group-hover:text-[#00A859] transition-colors">
+                    Debt &amp; Credit Book
+                  </p>
+                  <p className="text-xs text-neutral-500 mt-0.5 font-normal truncate">
+                    Track deposits, balances &amp; reminders
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-neutral-400 group-hover:text-neutral-700 transition-colors flex-shrink-0" />
+            </Link>
 
             {/* Sales & Analytics */}
             <Link prefetch={true} href="/analytics"

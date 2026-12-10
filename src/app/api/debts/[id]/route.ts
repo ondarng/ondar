@@ -40,7 +40,13 @@ export async function PATCH(
         );
       }
       const amtBigInt = BigInt(Math.round(amt));
-      paymentToAdd = amtBigInt > remaining ? remaining : amtBigInt;
+      if (amtBigInt > remaining) {
+        return NextResponse.json(
+          { error: "Payment amount cannot exceed remaining balance." },
+          { status: 400 }
+        );
+      }
+      paymentToAdd = amtBigInt;
     }
 
     if (paymentToAdd <= BigInt(0)) {

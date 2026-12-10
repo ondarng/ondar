@@ -57,7 +57,13 @@ export async function POST(req: NextRequest) {
     }
 
     const totalAmountKobo = BigInt(Math.round(totalNum));
-    const paidAmountKobo = BigInt(Math.min(Math.round(totalNum), Math.round(paidNum)));
+    const paidAmountKobo = BigInt(Math.round(paidNum));
+    if (paidAmountKobo > totalAmountKobo) {
+      return NextResponse.json(
+        { error: "Initial deposit cannot exceed the total debt amount." },
+        { status: 400 }
+      );
+    }
     const status = computeDebtStatus(totalAmountKobo, paidAmountKobo);
 
     const dueDate =

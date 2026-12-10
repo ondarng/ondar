@@ -1079,19 +1079,6 @@ export function OrderDetailView({
             </p>
           </div>
 
-          <div className="bg-white rounded-2xl p-5 border border-neutral-200/80 shadow-sm space-y-3">
-            <h3 className="text-[14px] font-bold text-neutral-900">Need to record a refund?</h3>
-            <p className="text-[12px] text-neutral-600 leading-relaxed">
-              Refund the customer outside Ondar, then record it. The payment status can change; this order stays Completed.
-            </p>
-            <button
-              onClick={() => setIsRefundScreenOpen(true)}
-              className="w-full h-11 border border-neutral-200 text-[#00A859] hover:bg-neutral-50 rounded-xl text-[13px] font-bold flex items-center justify-center gap-2 transition-colors"
-            >
-              <RotateCcw className="w-4 h-4" />
-              Record refund
-            </button>
-          </div>
         </div>
       </div>
     );

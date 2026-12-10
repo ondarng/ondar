@@ -112,21 +112,24 @@ export async function downloadReceiptAsPng(data: ReceiptImageData): Promise<void
   const headerTop = cardY + 40;
   const logoSize = 60;
 
-  // Store logo (aspect-ratio preserved) or monogram
-  const loadedLogo = data.logoUrl ? await loadLogoImage(data.logoUrl) : null;
-  if (loadedLogo && loadedLogo.naturalWidth > 0 && loadedLogo.naturalHeight > 0) {
+  // Store logo (always same-origin for http URLs so canvas is never tainted) or monogram
+  const logoSrc =
+    data.logoUrl && /^https?:\/\//i.test(data.logoUrl) && data.storeSlug
+      ? `/api/images/logo/${encodeURIComponent(data.storeSlug)}`
+      : data.logoUrl || null;
+  const loadedLogo = logoSrc ? await loadLogoImage(logoSrc) : null;
+  if (loadedLogo) {
+    const natW = loadedLogo.naturalWidth || logoSize;
+    const natH = loadedLogo.naturalHeight || logoSize;
     ctx.save();
     ctx.beginPath();
     ctx.roundRect(leftX, headerTop, logoSize, logoSize, 14);
     ctx.clip();
     ctx.fillStyle = "#FAFAFA";
     ctx.fillRect(leftX, headerTop, logoSize, logoSize);
-    const ratio = Math.min(
-      (logoSize - 6) / loadedLogo.naturalWidth,
-      (logoSize - 6) / loadedLogo.naturalHeight
-    );
-    const dw = loadedLogo.naturalWidth * ratio;
-    const dh = loadedLogo.naturalHeight * ratio;
+    const ratio = Math.min((logoSize - 6) / natW, (logoSize - 6) / natH);
+    const dw = natW * ratio;
+    const dh = natH * ratio;
     ctx.drawImage(
       loadedLogo,
       leftX + (logoSize - dw) / 2,

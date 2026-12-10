@@ -426,7 +426,7 @@ export function DashboardClient({
                       <span>Business Profile</span>
                     </Link>
 
-                    <Link prefetch={true} href="/settings/payouts/reauth/password"
+                    <Link prefetch={true} href="/settings/payouts"
                       onClick={() => setIsUserMenuOpen(false)}
                       className="w-full px-4 py-2.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50 flex items-center gap-2.5 transition-colors"
                     >

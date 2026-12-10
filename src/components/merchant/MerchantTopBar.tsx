@@ -109,7 +109,7 @@ export function MerchantTopBar({
                 </Link>
 
                 <Link
-                  href="/settings/payouts/reauth/password"
+                  href="/settings/payouts"
                   onClick={() => onMenuOpenChange(false)}
                   className="w-full px-4 py-2.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50 flex items-center gap-2.5 transition-colors"
                 >

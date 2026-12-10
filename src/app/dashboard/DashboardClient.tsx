@@ -10,6 +10,7 @@ import { StoreLiveIllustration } from "@/components/StoreLiveIllustration";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { AddProductFlow } from "@/components/inventory/AddProductFlow";
 import { CustomCheckoutModal } from "@/components/inventory/CustomCheckoutModal";
+import type { BillingBannerInfo } from "@/lib/billingBanner";
 import {
   Bell,
   ChevronDown,
@@ -101,6 +102,7 @@ interface DashboardClientProps {
   fullStoreUrl: string;
   displayStoreUrl: string;
   formattedDate: string;
+  billingBanner?: BillingBannerInfo;
   metrics: DashboardMetrics;
   periodHistory?: Record<"today" | "yesterday" | "7d" | "30d" | "all", PeriodStats>;
   charts: {
@@ -123,6 +125,7 @@ export function DashboardClient({
   fullStoreUrl,
   displayStoreUrl,
   formattedDate,
+  billingBanner,
   metrics,
   periodHistory,
   charts,
@@ -434,13 +437,7 @@ export function DashboardClient({
                       <span>Payout Settings</span>
                     </Link>
 
-                    <Link prefetch={true} href="/settings/payments"
-                      onClick={() => setIsUserMenuOpen(false)}
-                      className="w-full px-4 py-2.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50 flex items-center gap-2.5 transition-colors"
-                    >
-                      <CreditCard className="w-4 h-4 text-neutral-500" />
-                      <span>Paystack Gateway (BYOK)</span>
-                    </Link>
+                    {/* Paystack Gateway (BYOK) hidden for launch */}
 
                     <a
                       href={effectiveFullUrl}
@@ -487,6 +484,28 @@ export function DashboardClient({
             Here’s what’s happening with your store today.
           </p>
         </section>
+
+        {/* Billing / Trial Banner (informational only, never blocks features) */}
+        {billingBanner && (
+          <section
+            data-testid="billing-banner"
+            className={`mb-4 rounded-2xl px-4 py-2.5 border flex items-center justify-between gap-3 text-xs ${
+              billingBanner.expired
+                ? "bg-amber-50 border-amber-200 text-amber-900"
+                : billingBanner.plan === "PAID"
+                ? "bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46]"
+                : "bg-neutral-100/90 border-neutral-200 text-neutral-800"
+            }`}
+          >
+            <div className="flex items-center gap-2 font-bold">
+              <Clock className="w-3.5 h-3.5 shrink-0" />
+              <span>{billingBanner.label}</span>
+            </div>
+            <span className="text-[11px] font-semibold opacity-75 shrink-0">
+              {billingBanner.plan}
+            </span>
+          </section>
+        )}
 
         {/* ============================================================== */}
         {/* PRIMARY WEDGE: CUSTOM DM CHECKOUT LINK */}

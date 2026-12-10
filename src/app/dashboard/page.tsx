@@ -3,6 +3,7 @@ import { getCurrentMerchant } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { getStoreUrls } from "@/lib/urls";
+import { computeBillingBannerState } from "@/lib/billingBanner";
 import { prisma } from "@/lib/prisma";
 import { DashboardClient } from "./DashboardClient";
 
@@ -293,6 +294,15 @@ export default async function DashboardPage() {
     images: (p.images || []).map((img: any) => ({ url: img.url })),
   }));
 
+  const billingBanner = computeBillingBannerState(
+    {
+      plan: (merchant as any).plan,
+      trialEndsAt: (merchant as any).trialEndsAt,
+      paidUntil: (merchant as any).paidUntil,
+    },
+    now
+  );
+
   return (
     <DashboardClient
       merchantName={firstName}
@@ -304,6 +314,7 @@ export default async function DashboardPage() {
       fullStoreUrl={urls.fullStore}
       displayStoreUrl={urls.displayStore}
       formattedDate={formattedDate}
+      billingBanner={billingBanner}
       metrics={{
         paidSales: totalPaidNaira,
         paidOrdersCount: paidOrders.length,

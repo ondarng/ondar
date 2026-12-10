@@ -1,6 +1,7 @@
 export interface ReceiptImageData {
   businessName: string;
   storeSlug: string;
+  logoUrl?: string | null;
   orderNumber: number;
   placedDate: string;
   verifiedTime: string;
@@ -21,14 +22,32 @@ export interface ReceiptImageData {
   refundedText?: string | null;
 }
 
+function loadLogoImage(src: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    if (!src.startsWith("data:")) {
+      img.crossOrigin = "anonymous";
+    }
+    const timer = setTimeout(() => resolve(null), 2500);
+    img.onload = () => {
+      clearTimeout(timer);
+      resolve(img);
+    };
+    img.onerror = () => {
+      clearTimeout(timer);
+      resolve(null);
+    };
+    img.src = src;
+  });
+}
+
 /**
- * Renders a crisp high-DPI PNG receipt on an offscreen HTML5 canvas and triggers download
- * (or native share sheet when supported on mobile).
+ * Renders a crisp high-DPI PNG receipt on an offscreen HTML5 canvas and triggers download.
  */
 export async function downloadReceiptAsPng(data: ReceiptImageData): Promise<void> {
   const width = 760;
   const lineH = 44;
-  const headerH = 260;
+  const headerH = 264;
   const itemsH = Math.max(1, data.items.length) * lineH + 40;
   const totalsH = 180 + (data.feeText ? 34 : 0) + (data.refundedText ? 34 : 0);
   const footerH = 150;
@@ -52,31 +71,63 @@ export async function downloadReceiptAsPng(data: ReceiptImageData): Promise<void
   ctx.fillRect(0, 0, width, 14);
 
   const padX = 48;
-  let y = 56;
+  const logoSize = 58;
+  const headerTop = 38;
+
+  // Store logo or monogram
+  const loadedLogo = data.logoUrl ? await loadLogoImage(data.logoUrl) : null;
+  if (loadedLogo) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(padX, headerTop, logoSize, logoSize, 14);
+    ctx.clip();
+    ctx.fillStyle = "#FAFAFA";
+    ctx.fillRect(padX, headerTop, logoSize, logoSize);
+    ctx.drawImage(loadedLogo, padX, headerTop, logoSize, logoSize);
+    ctx.restore();
+    ctx.strokeStyle = "#E5E5E5";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(padX, headerTop, logoSize, logoSize, 14);
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = "#E6F7EF";
+    ctx.beginPath();
+    ctx.roundRect(padX, headerTop, logoSize, logoSize, 14);
+    ctx.fill();
+    ctx.fillStyle = "#00A859";
+    ctx.font = "800 26px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText((data.businessName || "O").slice(0, 1).toUpperCase(), padX + logoSize / 2, headerTop + 38);
+    ctx.textAlign = "left";
+  }
+
+  const textX = padX + logoSize + 16;
+  let y = headerTop + 26;
 
   // Store name + PAID badge
   ctx.fillStyle = "#171717";
-  ctx.font = "800 28px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-  ctx.fillText(data.businessName || "Ondar Store", padX, y);
+  ctx.font = "800 26px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+  ctx.fillText((data.businessName || "Ondar Store").slice(0, 26), textX, y);
 
   // PAID pill
   ctx.fillStyle = "#E6F7EF";
   ctx.beginPath();
-  ctx.roundRect(width - padX - 96, y - 26, 96, 34, 17);
+  ctx.roundRect(width - padX - 96, headerTop + 6, 96, 34, 17);
   ctx.fill();
   ctx.fillStyle = "#00703C";
   ctx.font = "800 14px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText("PAID", width - padX - 48, y - 4);
+  ctx.fillText("PAID", width - padX - 48, headerTop + 28);
   ctx.textAlign = "left";
 
-  y += 28;
+  y += 24;
   ctx.fillStyle = "#00A859";
-  ctx.font = "600 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-  ctx.fillText(`${data.storeSlug}.ondar.ng · Official Store Receipt`, padX, y);
+  ctx.font = "600 14px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+  ctx.fillText(`${data.storeSlug}.ondar.ng · Official Store Receipt`, textX, y);
 
   // Dashed divider
-  y += 28;
+  y = headerTop + logoSize + 24;
   ctx.strokeStyle = "#E5E5E5";
   ctx.setLineDash([6, 6]);
   ctx.beginPath();
@@ -86,7 +137,7 @@ export async function downloadReceiptAsPng(data: ReceiptImageData): Promise<void
   ctx.setLineDash([]);
 
   // Receipt No + Billed To box
-  y += 24;
+  y += 22;
   ctx.fillStyle = "#FAFAFA";
   ctx.beginPath();
   ctx.roundRect(padX, y, width - padX * 2, 92, 14);

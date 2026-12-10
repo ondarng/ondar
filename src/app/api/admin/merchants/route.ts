@@ -114,6 +114,10 @@ export async function GET(req: NextRequest) {
         plan: m.plan || "TRIAL",
         trialEndsAt: m.trialEndsAt ? m.trialEndsAt.toISOString() : null,
         paidUntil: m.paidUntil ? m.paidUntil.toISOString() : null,
+        utmSource: m.utmSource ?? null,
+        utmMedium: m.utmMedium ?? null,
+        utmCampaign: m.utmCampaign ?? null,
+        signupReferrer: m.signupReferrer ?? null,
         business: m.businessProfile
           ? {
               id: m.businessProfile.id,

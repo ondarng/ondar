@@ -50,6 +50,10 @@ interface MerchantItem {
   plan: string;
   trialEndsAt: string | null;
   paidUntil: string | null;
+  utmSource: string | null;
+  utmMedium: string | null;
+  utmCampaign: string | null;
+  signupReferrer: string | null;
   business: {
     id: string;
     name: string;
@@ -729,6 +733,34 @@ export function AdminDashboardClient({ initialAuthenticated }: { initialAuthenti
                   {/* Expandable Section: Billing, Products & Orders details */}
                   {isExpanded && (
                     <div className="bg-neutral-950/90 border-t border-neutral-800 p-4 sm:p-6 space-y-6">
+                      {/* Acquisition / UTM Attribution */}
+                      {(m.utmSource || m.utmMedium || m.utmCampaign || m.signupReferrer) && (
+                        <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-3.5 text-xs flex flex-wrap items-center gap-x-4 gap-y-1.5 text-neutral-300">
+                          <span className="font-bold text-neutral-400 uppercase tracking-wider text-[10px]">
+                            Signup Attribution
+                          </span>
+                          {m.utmSource && (
+                            <span>
+                              source: <strong className="text-white">{m.utmSource}</strong>
+                            </span>
+                          )}
+                          {m.utmMedium && (
+                            <span>
+                              medium: <strong className="text-white">{m.utmMedium}</strong>
+                            </span>
+                          )}
+                          {m.utmCampaign && (
+                            <span>
+                              campaign: <strong className="text-white">{m.utmCampaign}</strong>
+                            </span>
+                          )}
+                          {m.signupReferrer && (
+                            <span className="truncate max-w-xs" title={m.signupReferrer}>
+                              referrer: <strong className="text-white">{m.signupReferrer}</strong>
+                            </span>
+                          )}
+                        </div>
+                      )}
                       {/* Manual Billing Controls */}
                       <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-4 flex flex-wrap items-end justify-between gap-3">
                         <div className="flex flex-wrap items-end gap-3">

@@ -63,6 +63,10 @@ model Merchant {
   plan                  String           @default("TRIAL")
   trialEndsAt           DateTime         @default(dbgenerated("NOW() + interval '14 days'"))
   paidUntil             DateTime?
+  utmSource             String?
+  utmMedium             String?
+  utmCampaign           String?
+  signupReferrer        String?
   onboardingStep        Int              @default(1)
   onboardingState OnboardingStatus @default(IN_PROGRESS)
   createdAt       DateTime         @default(now())

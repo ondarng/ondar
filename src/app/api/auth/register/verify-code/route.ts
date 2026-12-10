@@ -3,10 +3,13 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { setSessionCookie, verifyEmailOtpToken } from "@/lib/auth";
 import { checkRateLimit } from "@/lib/rateLimit";
+import { sanitizeAttribution } from "@/lib/utm";
 
 export async function POST(req: NextRequest) {
   try {
-    const { otpToken, code } = await req.json();
+    const body = await req.json();
+    const { otpToken, code } = body;
+    const attribution = sanitizeAttribution(body);
 
     if (!otpToken || !code || typeof otpToken !== "string" || typeof code !== "string") {
       return NextResponse.json(
@@ -49,6 +52,10 @@ export async function POST(req: NextRequest) {
         passwordHash: verified.passwordHash,
         onboardingStep: 1,
         onboardingState: "IN_PROGRESS",
+        utmSource: attribution.utmSource,
+        utmMedium: attribution.utmMedium,
+        utmCampaign: attribution.utmCampaign,
+        signupReferrer: attribution.signupReferrer,
       },
     });
 

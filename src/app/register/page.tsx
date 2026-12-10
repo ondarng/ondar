@@ -7,6 +7,7 @@ import { HelpCircle, Eye, EyeOff, ArrowRight, Loader2 } from "lucide-react";
 import { OndarLogo } from "@/components/OndarLogo";
 import { GoogleIcon } from "@/components/GoogleIcon";
 import { supabase } from "@/lib/supabase";
+import { extractUtmFromSearch, type UtmAttribution } from "@/lib/utm";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -20,9 +21,16 @@ export default function RegisterPage() {
   const [otpToken, setOtpToken] = useState<string | null>(null);
   const [otpCode, setOtpCode] = useState("");
   const [isVerifyingCode, setIsVerifyingCode] = useState(false);
+  const [attribution, setAttribution] = useState<UtmAttribution>({
+    utmSource: null,
+    utmMedium: null,
+    utmCampaign: null,
+    signupReferrer: null,
+  });
 
   useEffect(() => {
     if (typeof window !== "undefined") {
+      setAttribution(extractUtmFromSearch(window.location.search, document.referrer));
       const params = new URLSearchParams(window.location.search);
       const code = params.get("code");
       if (code) {
@@ -102,7 +110,14 @@ export default function RegisterPage() {
       const res = await fetch("/api/auth/register/verify-code", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ otpToken, code: otpCode.trim() }),
+        body: JSON.stringify({
+          otpToken,
+          code: otpCode.trim(),
+          utmSource: attribution.utmSource,
+          utmMedium: attribution.utmMedium,
+          utmCampaign: attribution.utmCampaign,
+          signupReferrer: attribution.signupReferrer,
+        }),
       });
       const data = await res.json();
       if (!res.ok || !data.success) {

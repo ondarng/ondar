@@ -1,0 +1,5 @@
+ALTER TABLE "Merchant"
+  ADD COLUMN IF NOT EXISTS "utmSource" TEXT,
+  ADD COLUMN IF NOT EXISTS "utmMedium" TEXT,
+  ADD COLUMN IF NOT EXISTS "utmCampaign" TEXT,
+  ADD COLUMN IF NOT EXISTS "signupReferrer" TEXT;

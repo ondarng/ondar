@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CONFIG } from "@/lib/config";
+import { buildRegisterHref } from "@/lib/utm";
 import {
   ArrowRight,
   Check,
@@ -43,6 +44,13 @@ export default function LandingPage() {
   const [copiedHeroAcc, setCopiedHeroAcc] = useState(false);
   const [copiedBankCard, setCopiedBankCard] = useState(false);
   const [claimSlug, setClaimSlug] = useState("");
+  const [registerHref, setRegisterHref] = useState("/register");
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      setRegisterHref(buildRegisterHref(window.location.search, document.referrer));
+    }
+  }, []);
 
   const toggleFaq = (idx: number) => {
     setOpenFaq(openFaq === idx ? null : idx);
@@ -61,7 +69,9 @@ export default function LandingPage() {
   const handleClaimSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const cleaned = claimSlug.trim().toLowerCase().replace(/[^a-z0-9-]/g, "");
-    router.push(cleaned ? `/register?slug=${encodeURIComponent(cleaned)}` : "/register");
+    const search = typeof window !== "undefined" ? window.location.search : "";
+    const ref = typeof document !== "undefined" ? document.referrer : "";
+    router.push(buildRegisterHref(search, ref, cleaned ? { slug: cleaned } : undefined));
   };
 
   const faqs = [
@@ -202,7 +212,7 @@ export default function LandingPage() {
               Sign in
             </Link>
             <Link
-              href="/register"
+              href={registerHref}
               className="px-4 py-2.5 rounded-xl bg-[#171717] hover:bg-neutral-800 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-all shadow-xs active:scale-[0.98]"
             >
               <span>Create your store</span>
@@ -237,7 +247,7 @@ export default function LandingPage() {
 
               <div className="pt-1 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
                 <Link
-                  href="/register"
+                  href={registerHref}
                   className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-[#008751] hover:bg-[#006B3A] text-white font-bold text-sm inline-flex items-center justify-center gap-2 transition-all shadow-sm active:scale-[0.98]"
                 >
                   <span>Create your store</span>
@@ -615,7 +625,7 @@ export default function LandingPage() {
 
           <div>
             <Link
-              href="/register"
+              href={registerHref}
               className="inline-flex items-center gap-1.5 text-xs font-bold text-[#008751] hover:underline"
             >
               <span>Preview all 5 templates live in your merchant dashboard</span>
@@ -825,7 +835,7 @@ export default function LandingPage() {
               </p>
               <div className="pt-1 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 sm:gap-4">
                 <Link
-                  href="/register"
+                  href={registerHref}
                   className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-[#FFBF00] hover:bg-[#F2B500] text-neutral-950 font-black text-sm inline-flex items-center justify-center gap-2 shadow-md transition-all active:scale-[0.98]"
                 >
                   <span>Create your free store</span>
@@ -956,7 +966,7 @@ export default function LandingPage() {
               <p className="font-bold text-neutral-900">Account</p>
               <ul className="space-y-2">
                 <li>
-                  <Link href="/register" className="hover:text-neutral-900">
+                  <Link href={registerHref} className="hover:text-neutral-900">
                     Create store
                   </Link>
                 </li>

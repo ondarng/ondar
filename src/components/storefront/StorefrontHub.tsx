@@ -517,7 +517,7 @@ export function StorefrontHub({
                         </span>
                       </div>
                       <p className="text-xs text-neutral-400 mt-1 font-normal truncate">
-                        Choose between 4 responsive templates.
+                        Choose between 5 responsive templates.
                       </p>
                     </div>
                   </div>

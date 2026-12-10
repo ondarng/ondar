@@ -178,11 +178,17 @@ export async function POST(req: NextRequest) {
     }
 
     const resolvedPaymentRoute = paymentRoute === "PAYSTACK" ? "PAYSTACK" : "BANK_TRANSFER";
+    if (resolvedPaymentRoute === "PAYSTACK" && !CONFIG.ENABLE_PAYSTACK) {
+      return NextResponse.json(
+        { error: "Online card checkout is currently disabled. Please pay via bank transfer." },
+        { status: 403 }
+      );
+    }
     const feeBearer =
       profile.merchant.paymentConfig?.feeBearer === "CUSTOMER" ? "CUSTOMER" : "MERCHANT";
 
     const holdMinutes =
-      resolvedPaymentRoute === "PAYSTACK" ? 30 : CONFIG.HOLD_DURATION_AWAITING_PAYMENT_MINUTES;
+      resolvedPaymentRoute === "PAYSTACK" ? 30 : CONFIG.HOLD_HOURS * 60;
 
     let orderResult: { order: any; deduplicated: boolean };
     try {

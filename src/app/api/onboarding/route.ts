@@ -21,7 +21,16 @@ export async function GET() {
     step: merchant.onboardingStep,
     state: merchant.onboardingState,
     profile: merchant.businessProfile,
-    payout: merchant.payoutAccount,
+    payout: merchant.payoutAccount
+      ? {
+          bankName: merchant.payoutAccount.bankName,
+          bankCode: merchant.payoutAccount.bankCode,
+          accountNumber: `••••••${merchant.payoutAccount.accountNumber.slice(-4)}`,
+          accountName: merchant.payoutAccount.accountName,
+          isVerified: merchant.payoutAccount.isVerified,
+          updatedAt: merchant.payoutAccount.updatedAt,
+        }
+      : null,
     product: firstProduct
       ? {
           ...firstProduct,

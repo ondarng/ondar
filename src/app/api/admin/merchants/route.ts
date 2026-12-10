@@ -196,7 +196,7 @@ export async function GET(req: NextRequest) {
   } catch (err: any) {
     console.error("Admin merchants fetch error:", err);
     return NextResponse.json(
-      { success: false, error: err.message || "Failed to load merchants" },
+      { success: false, error: "Failed to load merchants" },
       { status: 500 }
     );
   }

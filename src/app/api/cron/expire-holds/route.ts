@@ -10,8 +10,8 @@ export async function GET(req: NextRequest) {
     const authHeader = req.headers.get("authorization");
     const cronSecret = process.env.CRON_SECRET;
 
-    // Optional secret check if configured in production
-    if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
+    // Fail closed: require CRON_SECRET to be configured and matched
+    if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 

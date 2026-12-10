@@ -2,6 +2,7 @@ import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { CONFIG } from "@/lib/config";
 import { computeOndarCutKobo, initializePaystackTransaction } from "@/lib/paystack";
 import { getRequestOrigin } from "@/lib/urls";
 
@@ -36,6 +37,13 @@ function isPayable(order: PayableOrder) {
 
 export async function POST(req: NextRequest) {
   try {
+    if (!CONFIG.ENABLE_PAYSTACK) {
+      return NextResponse.json(
+        { success: false, fallbackToBankTransfer: true, error: "Online card checkout is currently disabled." },
+        { status: 403 }
+      );
+    }
+
     const body = await req.json().catch(() => ({}));
     const publicToken = body.publicToken;
     if (typeof publicToken !== "string" || !publicToken) {

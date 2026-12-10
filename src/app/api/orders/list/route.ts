@@ -217,6 +217,6 @@ export async function GET(req: NextRequest) {
     });
   } catch (error: any) {
     console.error("Orders query error:", error);
-    return NextResponse.json({ error: error.message || "Failed to load orders" }, { status: 500 });
+    return NextResponse.json({ error: "Failed to load orders" }, { status: 500 });
   }
 }

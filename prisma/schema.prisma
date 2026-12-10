@@ -306,6 +306,7 @@ model Order {
   totalKobo            BigInt
   ondarCutKobo         BigInt        // 1% of subtotal (capped at ₦1,000)
   paymentReference     String?       @unique       // External transaction ref (e.g. PAY-...)
+  idempotencyKey       String?                     // Client idempotency key (scoped per merchant, 24h window)
   refundedKobo         BigInt        @default(0)   // Total kobo refunded outside Ondar
   paymentRoute         String?                     // "PAYSTACK", "BANK_TRANSFER", "MANUAL", "RECORDED"
   source               String        @default("STOREFRONT") // "STOREFRONT", "CUSTOM_CHECKOUT", "RECORDED"
@@ -326,6 +327,7 @@ model Order {
   updatedAt            DateTime      @updatedAt
 
   @@unique([merchantId, orderNumber])
+  @@unique([merchantId, idempotencyKey])
   @@index([merchantId, createdAt])
   @@index([merchantId, orderStatus])
   @@index([merchantId, paymentStatus])

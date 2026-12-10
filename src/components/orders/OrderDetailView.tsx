@@ -1023,7 +1023,7 @@ export function OrderDetailView({
                       : null,
                 })
               }
-              className="h-11 bg-white border border-neutral-200 text-neutral-800 hover:bg-neutral-50 rounded-2xl text-[12px] font-bold flex items-center justify-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
+              className="h-11 bg-[#00A859] hover:bg-[#00924c] text-white rounded-2xl text-[12px] font-bold flex items-center justify-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
             >
               <ImageDown className="w-3.5 h-3.5" />
               <span>Save Image</span>
@@ -1031,7 +1031,7 @@ export function OrderDetailView({
             <button
               type="button"
               onClick={() => typeof window !== "undefined" && window.print()}
-              className="h-11 bg-[#00A859] hover:bg-[#00924c] text-white rounded-2xl text-[12px] font-bold flex items-center justify-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
+              className="h-11 bg-white border border-neutral-200 text-neutral-800 hover:bg-neutral-50 rounded-2xl text-[12px] font-bold flex items-center justify-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
             >
               <span>Print / PDF</span>
             </button>

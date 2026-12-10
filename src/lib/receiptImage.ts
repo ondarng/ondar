@@ -42,168 +42,225 @@ function loadLogoImage(src: string): Promise<HTMLImageElement | null> {
 }
 
 /**
- * Renders a crisp high-DPI PNG receipt on an offscreen HTML5 canvas and triggers download.
+ * Renders a high-DPI PNG receipt matching the Official Store Receipt card and downloads it.
  */
 export async function downloadReceiptAsPng(data: ReceiptImageData): Promise<void> {
-  const width = 760;
-  const lineH = 44;
-  const headerH = 264;
-  const itemsH = Math.max(1, data.items.length) * lineH + 40;
-  const totalsH = 180 + (data.feeText ? 34 : 0) + (data.refundedText ? 34 : 0);
-  const footerH = 150;
-  const height = headerH + itemsH + totalsH + footerH;
+  const outerW = 820;
+  const cardPad = 30;
+  const cardX = cardPad;
+  const cardY = cardPad;
+  const cardW = outerW - cardPad * 2;
+  const innerPad = 40;
+  const leftX = cardX + innerPad;
+  const rightX = cardX + cardW - innerPad;
+
+  const lineH = 50;
+  const headerH = 266;
+  const itemsH = Math.max(1, data.items.length) * lineH + 46;
+  const totalsH = 192 + (data.feeText ? 34 : 0) + (data.refundedText ? 34 : 0);
+  const footerH = 166;
+  const cardH = headerH + itemsH + totalsH + footerH;
+  const outerH = cardH + cardPad * 2;
 
   const scale = 2;
   const canvas = document.createElement("canvas");
-  canvas.width = width * scale;
-  canvas.height = height * scale;
+  canvas.width = outerW * scale;
+  canvas.height = outerH * scale;
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
 
   ctx.scale(scale, scale);
 
-  // Background
+  // Outer soft background
+  ctx.fillStyle = "#F5F5F4";
+  ctx.fillRect(0, 0, outerW, outerH);
+
+  // Card shadow + rounded white container
+  ctx.save();
+  ctx.shadowColor = "rgba(0, 0, 0, 0.06)";
+  ctx.shadowBlur = 24;
+  ctx.shadowOffsetY = 8;
   ctx.fillStyle = "#FFFFFF";
-  ctx.fillRect(0, 0, width, height);
+  ctx.beginPath();
+  ctx.roundRect(cardX, cardY, cardW, cardH, 24);
+  ctx.fill();
+  ctx.restore();
 
-  // Top emerald accent bar
+  // Clip card for top emerald accent bar
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(cardX, cardY, cardW, cardH, 24);
+  ctx.clip();
   ctx.fillStyle = "#00A859";
-  ctx.fillRect(0, 0, width, 14);
+  ctx.fillRect(cardX, cardY, cardW, 12);
+  ctx.restore();
 
-  const padX = 48;
-  const logoSize = 58;
-  const headerTop = 38;
+  // Subtle card border
+  ctx.strokeStyle = "#E5E5E5";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(cardX, cardY, cardW, cardH, 24);
+  ctx.stroke();
 
-  // Store logo or monogram
+  const headerTop = cardY + 40;
+  const logoSize = 60;
+
+  // Store logo (aspect-ratio preserved) or monogram
   const loadedLogo = data.logoUrl ? await loadLogoImage(data.logoUrl) : null;
-  if (loadedLogo) {
+  if (loadedLogo && loadedLogo.naturalWidth > 0 && loadedLogo.naturalHeight > 0) {
     ctx.save();
     ctx.beginPath();
-    ctx.roundRect(padX, headerTop, logoSize, logoSize, 14);
+    ctx.roundRect(leftX, headerTop, logoSize, logoSize, 14);
     ctx.clip();
     ctx.fillStyle = "#FAFAFA";
-    ctx.fillRect(padX, headerTop, logoSize, logoSize);
-    ctx.drawImage(loadedLogo, padX, headerTop, logoSize, logoSize);
+    ctx.fillRect(leftX, headerTop, logoSize, logoSize);
+    const ratio = Math.min(
+      (logoSize - 6) / loadedLogo.naturalWidth,
+      (logoSize - 6) / loadedLogo.naturalHeight
+    );
+    const dw = loadedLogo.naturalWidth * ratio;
+    const dh = loadedLogo.naturalHeight * ratio;
+    ctx.drawImage(
+      loadedLogo,
+      leftX + (logoSize - dw) / 2,
+      headerTop + (logoSize - dh) / 2,
+      dw,
+      dh
+    );
     ctx.restore();
     ctx.strokeStyle = "#E5E5E5";
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.roundRect(padX, headerTop, logoSize, logoSize, 14);
+    ctx.roundRect(leftX, headerTop, logoSize, logoSize, 14);
     ctx.stroke();
   } else {
     ctx.fillStyle = "#E6F7EF";
     ctx.beginPath();
-    ctx.roundRect(padX, headerTop, logoSize, logoSize, 14);
+    ctx.roundRect(leftX, headerTop, logoSize, logoSize, 14);
     ctx.fill();
     ctx.fillStyle = "#00A859";
     ctx.font = "800 26px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText((data.businessName || "O").slice(0, 1).toUpperCase(), padX + logoSize / 2, headerTop + 38);
+    ctx.fillText(
+      (data.businessName || "O").slice(0, 1).toUpperCase(),
+      leftX + logoSize / 2,
+      headerTop + 39
+    );
     ctx.textAlign = "left";
   }
 
-  const textX = padX + logoSize + 16;
+  const textX = leftX + logoSize + 16;
   let y = headerTop + 26;
 
-  // Store name + PAID badge
+  // Business name + PAID pill
   ctx.fillStyle = "#171717";
-  ctx.font = "800 26px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+  ctx.font = "800 24px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
   ctx.fillText((data.businessName || "Ondar Store").slice(0, 26), textX, y);
 
-  // PAID pill
   ctx.fillStyle = "#E6F7EF";
   ctx.beginPath();
-  ctx.roundRect(width - padX - 96, headerTop + 6, 96, 34, 17);
+  ctx.roundRect(rightX - 92, headerTop + 6, 92, 32, 16);
   ctx.fill();
+  ctx.strokeStyle = "#B3E8CE";
+  ctx.lineWidth = 1;
+  ctx.stroke();
   ctx.fillStyle = "#00703C";
-  ctx.font = "800 14px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+  ctx.font = "800 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText("PAID", width - padX - 48, headerTop + 28);
+  ctx.fillText("PAID", rightX - 46, headerTop + 27);
   ctx.textAlign = "left";
 
   y += 24;
+  ctx.fillStyle = "#737373";
+  ctx.font = "600 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+  const subtitlePrefix = "Official Store Receipt · ";
+  ctx.fillText(subtitlePrefix, textX, y);
+  const prefixW = ctx.measureText(subtitlePrefix).width;
   ctx.fillStyle = "#00A859";
-  ctx.font = "600 14px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-  ctx.fillText(`${data.storeSlug}.ondar.ng · Official Store Receipt`, textX, y);
+  ctx.fillText(`${data.storeSlug}.ondar.ng`, textX + prefixW, y);
 
   // Dashed divider
   y = headerTop + logoSize + 24;
   ctx.strokeStyle = "#E5E5E5";
+  ctx.lineWidth = 1;
   ctx.setLineDash([6, 6]);
   ctx.beginPath();
-  ctx.moveTo(padX, y);
-  ctx.lineTo(width - padX, y);
+  ctx.moveTo(leftX, y);
+  ctx.lineTo(rightX, y);
   ctx.stroke();
   ctx.setLineDash([]);
 
-  // Receipt No + Billed To box
+  // Receipt No + Billed To card
   y += 22;
   ctx.fillStyle = "#FAFAFA";
   ctx.beginPath();
-  ctx.roundRect(padX, y, width - padX * 2, 92, 14);
+  ctx.roundRect(leftX, y, rightX - leftX, 96, 16);
   ctx.fill();
+  ctx.strokeStyle = "#F0F0F0";
+  ctx.stroke();
 
-  ctx.fillStyle = "#737373";
-  ctx.font = "700 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-  ctx.fillText("RECEIPT NO.", padX + 20, y + 26);
-  ctx.fillText("BILLED TO", width / 2 + 10, y + 26);
+  const col2X = leftX + (rightX - leftX) / 2 + 12;
+  ctx.fillStyle = "#A3A3A3";
+  ctx.font = "700 11px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+  ctx.fillText("RECEIPT NO.", leftX + 18, y + 26);
+  ctx.fillText("BILLED TO", col2X, y + 26);
 
   ctx.fillStyle = "#171717";
-  ctx.font = "800 18px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-  ctx.fillText(`#OND-${data.orderNumber}`, padX + 20, y + 52);
-  ctx.fillText(data.customerName.slice(0, 26), width / 2 + 10, y + 52);
+  ctx.font = "800 17px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+  ctx.fillText(`#OND-${data.orderNumber}`, leftX + 18, y + 52);
+  ctx.fillText(data.customerName.slice(0, 24), col2X, y + 52);
 
   ctx.fillStyle = "#737373";
   ctx.font = "500 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-  ctx.fillText(data.placedDate, padX + 20, y + 74);
+  ctx.fillText(data.placedDate, leftX + 18, y + 76);
   if (data.customerPhone) {
-    ctx.fillText(data.customerPhone, width / 2 + 10, y + 74);
+    ctx.fillText(data.customerPhone, col2X, y + 76);
   }
 
-  y += 126;
+  y += 130;
 
   // Items header
   ctx.fillStyle = "#171717";
   ctx.font = "800 16px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-  ctx.fillText("Items", padX, y);
-  y += 26;
+  ctx.fillText("Items", leftX, y);
+  y += 28;
 
   for (const item of data.items) {
     ctx.fillStyle = "#171717";
-    ctx.font = "600 16px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-    const label = `${item.name} × ${item.quantity}`.slice(0, 42);
-    ctx.fillText(label, padX, y);
+    ctx.font = "600 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+    const label = `${item.name} × ${item.quantity}`.slice(0, 44);
+    ctx.fillText(label, leftX, y);
 
     ctx.textAlign = "right";
-    ctx.font = "700 16px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-    ctx.fillText(item.lineTotalText, width - padX, y);
+    ctx.font = "700 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+    ctx.fillText(item.lineTotalText, rightX, y);
     ctx.textAlign = "left";
 
-    y += 18;
+    y += 19;
     ctx.fillStyle = "#737373";
     ctx.font = "400 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-    ctx.fillText(`${item.unitPriceText} each`, padX, y);
-    y += 26;
+    ctx.fillText(`${item.unitPriceText} each`, leftX, y);
+    y += 31;
   }
 
   // Totals divider
-  ctx.strokeStyle = "#E5E5E5";
+  ctx.strokeStyle = "#EEEEEE";
   ctx.beginPath();
-  ctx.moveTo(padX, y);
-  ctx.lineTo(width - padX, y);
+  ctx.moveTo(leftX, y);
+  ctx.lineTo(rightX, y);
   ctx.stroke();
   y += 30;
 
   const drawRow = (label: string, value: string, bold = false, color = "#525252") => {
     ctx.fillStyle = color;
     ctx.font = bold
-      ? "800 20px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
-      : "500 16px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-    ctx.fillText(label, padX, y);
+      ? "800 19px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+      : "500 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+    ctx.fillText(label, leftX, y);
     ctx.textAlign = "right";
-    ctx.fillText(value, width - padX, y);
+    ctx.fillText(value, rightX, y);
     ctx.textAlign = "left";
-    y += bold ? 36 : 30;
+    y += bold ? 38 : 30;
   };
 
   drawRow("Subtotal", data.subtotalText);
@@ -211,7 +268,7 @@ export async function downloadReceiptAsPng(data: ReceiptImageData): Promise<void
   if (data.feeText) {
     drawRow("Customer-paid fee", data.feeText);
   }
-  y += 4;
+  y += 6;
   drawRow("Total paid", data.totalPaidText, true, "#171717");
   if (data.refundedText) {
     drawRow("Refunds recorded", data.refundedText, false, "#DC2626");
@@ -222,23 +279,40 @@ export async function downloadReceiptAsPng(data: ReceiptImageData): Promise<void
   ctx.strokeStyle = "#E5E5E5";
   ctx.setLineDash([6, 6]);
   ctx.beginPath();
-  ctx.moveTo(padX, y);
-  ctx.lineTo(width - padX, y);
+  ctx.moveTo(leftX, y);
+  ctx.lineTo(rightX, y);
   ctx.stroke();
   ctx.setLineDash([]);
   y += 28;
 
-  ctx.fillStyle = "#737373";
-  ctx.font = "500 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-  ctx.fillText(`Payment: ${data.paymentMethod} · Ref: ${data.reference}`, padX, y);
-  y += 22;
-  ctx.fillText(`Verified: ${data.verifiedTime}`, padX, y);
+  const drawMeta = (k: string, v: string) => {
+    ctx.fillStyle = "#737373";
+    ctx.font = "500 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+    ctx.fillText(k, leftX, y);
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#404040";
+    ctx.font = "600 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+    ctx.fillText(v, rightX, y);
+    ctx.textAlign = "left";
+    y += 24;
+  };
 
-  y += 38;
+  drawMeta("Payment method", data.paymentMethod);
+  drawMeta("Reference", data.reference);
+  drawMeta("Verified", data.verifiedTime);
+
+  y += 16;
+  ctx.strokeStyle = "#F5F5F5";
+  ctx.beginPath();
+  ctx.moveTo(leftX, y);
+  ctx.lineTo(rightX, y);
+  ctx.stroke();
+  y += 26;
+
   ctx.fillStyle = "#00A859";
-  ctx.font = "700 14px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+  ctx.font = "700 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText("Powered by ondar.ng · Thank you for your patronage", width / 2, y);
+  ctx.fillText("Powered by ondar.ng · Thank you for your patronage", outerW / 2, y);
 
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
   if (!blob) return;

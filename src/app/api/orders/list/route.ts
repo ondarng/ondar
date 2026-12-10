@@ -32,10 +32,7 @@ export async function GET(req: NextRequest) {
     const needsAttentionOr: Prisma.OrderWhereInput[] = [
       { flag: { not: null } },
       { paymentStatus: "AWAITING_PAYMENT", orderStatus: { not: "CANCELLED" } },
-      {
-        orderStatus: "TO_FULFIL",
-        createdAt: { lt: new Date(Date.now() - 24 * 60 * 60 * 1000) },
-      },
+      { orderStatus: "TO_FULFIL" },
     ];
 
     // Needs attention filter

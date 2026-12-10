@@ -704,6 +704,15 @@ function CheckoutContent({
       }
       return;
     }
+    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setDetailsError("Please enter a valid email address so we can send your order tracking link.");
+      const el = document.getElementById("customer-email-input");
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+        el.focus();
+      }
+      return;
+    }
 
     if (deliveryType === "delivery" && !selectedArea) {
       if (deliveryAreaOptions.length > 0) {
@@ -1670,11 +1679,12 @@ function CheckoutContent({
                             <label htmlFor="customer-email-input" className="text-xs font-bold text-[#14110F]">
                               Email address
                             </label>
-                            <span className="text-[11px] text-[#8B847C]">Optional · for receipt</span>
+                            <span className="text-[11px] text-[#0B6B4B] font-semibold">Required · for tracking link &amp; receipt</span>
                           </div>
                           <input
                             id="customer-email-input"
                             type="email"
+                            required
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
                             placeholder="you@example.com"

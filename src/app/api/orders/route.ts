@@ -6,7 +6,7 @@ import { computePaystackProcessingFeeKobo } from "@/lib/fees";
 import { triggerLazyHoldRelease } from "@/lib/holdExpiry";
 import { CONFIG } from "@/lib/config";
 import { evaluatePromoForSubtotal } from "@/lib/promo";
-import { sendMerchantOrderAlertEmail } from "@/lib/orderEmails";
+import { sendCustomerOrderTrackingEmail, sendMerchantOrderAlertEmail } from "@/lib/orderEmails";
 import { getRequestOrigin } from "@/lib/urls";
 
 type RequestedItem = { productId?: unknown; variantId?: unknown; quantity?: unknown };
@@ -24,6 +24,10 @@ export async function POST(req: NextRequest) {
     const { storeSlug, customerName, customerPhone, customerEmail, customerNote, deliveryType, deliveryState, deliveryArea, deliveryAddress, deliveryInstructions, paymentRoute, items, customCheckoutToken, promoCode } = body;
     if (typeof storeSlug !== "string" || typeof customerName !== "string" || !customerName.trim() || typeof customerPhone !== "string" || !customerPhone.trim() || !Array.isArray(items) || items.length === 0) {
       return NextResponse.json({ error: "A store, customer name, phone number, and at least one item are required." }, { status: 400 });
+    }
+    const trimmedEmail = typeof customerEmail === "string" ? customerEmail.trim() : "";
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      return NextResponse.json({ error: "Please enter a valid email address so we can send your order tracking link." }, { status: 400 });
     }
     if (deliveryType !== "pickup" && deliveryType !== "delivery") return NextResponse.json({ error: "Choose pickup or delivery." }, { status: 400 });
 
@@ -405,18 +409,44 @@ export async function POST(req: NextRequest) {
     }
 
     const origin = process.env.NEXT_PUBLIC_APP_URL || getRequestOrigin(req);
-    await sendMerchantOrderAlertEmail({
-      toEmail: profile.merchant.email,
-      storeName: profile.businessName,
-      orderNumber: order.orderNumber,
-      totalKobo: order.totalKobo,
-      customerName: order.customerName,
-      customerPhone: order.customerPhone,
-      deliveryType: order.deliveryType,
-      deliveryArea: order.deliveryArea,
-      type: "NEW_ORDER",
-      ordersUrl: `${origin.replace(/\/$/, "")}/orders`,
-    });
+    const baseOrigin = origin.replace(/\/$/, "");
+    const trackingUrl = `${baseOrigin}/s/${cleanSlug}/order/${order.publicToken}`;
+    await Promise.all([
+      sendMerchantOrderAlertEmail({
+        toEmail: profile.merchant.email,
+        storeName: profile.businessName,
+        orderNumber: order.orderNumber,
+        totalKobo: order.totalKobo,
+        customerName: order.customerName,
+        customerPhone: order.customerPhone,
+        deliveryType: order.deliveryType,
+        deliveryArea: order.deliveryArea,
+        type: "NEW_ORDER",
+        ordersUrl: `${baseOrigin}/orders`,
+      }),
+      sendCustomerOrderTrackingEmail({
+        toEmail: order.customerEmail,
+        storeName: profile.businessName,
+        orderNumber: order.orderNumber,
+        totalKobo: order.totalKobo,
+        customerName: order.customerName,
+        deliveryType: order.deliveryType,
+        deliveryArea: order.deliveryArea,
+        trackingUrl,
+        paymentRoute: resolvedPaymentRoute,
+        bankDetails: profile.merchant.payoutAccount?.accountNumber
+          ? {
+              bankName: profile.merchant.payoutAccount.bankName,
+              accountNumber: profile.merchant.payoutAccount.accountNumber,
+              accountName: profile.merchant.payoutAccount.accountName,
+            }
+          : null,
+        itemSummaries: (order.lines || []).map((l: any) => ({
+          name: l.name,
+          quantity: l.quantity,
+        })),
+      }),
+    ]);
 
     return formatOrderResponse(order, false);
   } catch (error: any) {

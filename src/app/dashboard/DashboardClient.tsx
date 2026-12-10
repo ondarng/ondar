@@ -111,6 +111,7 @@ interface DashboardClientProps {
     chart90D: ChartItem[];
   };
   attentionItems: AttentionItem[];
+  attentionTotalCount?: number;
   products: ProductItem[];
   totalProductsCount: number;
 }
@@ -130,6 +131,7 @@ export function DashboardClient({
   periodHistory,
   charts,
   attentionItems,
+  attentionTotalCount,
   products: initialProducts,
   totalProductsCount,
 }: DashboardClientProps) {
@@ -943,7 +945,7 @@ export function DashboardClient({
                         : "bg-[#D1FAE5] text-[#065F46]"
                     }`}
                   >
-                    {attentionItems.length}
+                    {attentionTotalCount ?? attentionItems.length}
                   </span>
                 </div>
                 <p className="text-xs text-neutral-500 mt-0.5">

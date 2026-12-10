@@ -668,6 +668,10 @@ function StorefrontCatalogInner({
       setFormError(phoneCheck.error || "Please enter a valid 10-digit phone number.");
       return;
     }
+    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setFormError("Please enter a valid email address so we can send your order tracking link.");
+      return;
+    }
     if (deliveryType === "delivery") {
       if (!selectedArea) {
         setFormError("Please choose your delivery area.");
@@ -1990,10 +1994,11 @@ function StorefrontCatalogInner({
                 <label className="text-[11.5px] font-extrabold text-[#14110F]">
                   Email address
                 </label>
-                <span className="text-[11px] text-[#8B847C]">Optional · for receipt</span>
+                <span className="text-[11px] text-[#00A859] font-semibold">Required · for tracking link &amp; receipt</span>
               </div>
               <input
                 type="email"
+                required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="tolu@example.com"

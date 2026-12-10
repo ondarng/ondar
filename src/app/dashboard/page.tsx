@@ -334,6 +334,7 @@ export default async function DashboardPage() {
         chart90D,
       }}
       attentionItems={attentionItems}
+      attentionTotalCount={pendingOrders.length + lowStockProducts.length + staleOrders.length}
       periodHistory={periodHistory}
       products={formattedProducts}
       totalProductsCount={products.length}

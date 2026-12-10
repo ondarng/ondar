@@ -51,11 +51,8 @@ export default async function OrdersPage() {
           merchantId: merchant.id,
           OR: [
             { flag: { not: null } },
-            { paymentRoute: "BANK_TRANSFER", paymentStatus: "AWAITING_PAYMENT", paymentSentAt: { not: null } },
-            {
-              orderStatus: "TO_FULFIL",
-              createdAt: { lt: new Date(Date.now() - 24 * 60 * 60 * 1000) },
-            },
+            { paymentStatus: "AWAITING_PAYMENT", orderStatus: { not: "CANCELLED" } },
+            { orderStatus: "TO_FULFIL" },
           ],
         },
       }),

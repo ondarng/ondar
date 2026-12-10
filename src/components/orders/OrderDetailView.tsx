@@ -801,8 +801,8 @@ export function OrderDetailView({
   // -------------------------------------------------------------
   if (showReceiptView) {
     return (
-      <div className="min-h-screen bg-neutral-50 pb-20 text-neutral-900">
-        <div className="sticky top-0 z-30 bg-white border-b border-neutral-200 px-4 py-3 flex items-center justify-between">
+      <div className="min-h-screen bg-neutral-50 pb-20 text-neutral-900 print:bg-white print:pb-0">
+        <div className="sticky top-0 z-30 bg-white border-b border-neutral-200 px-4 py-3 flex items-center justify-between print:hidden">
           <button
             onClick={() => {
               if (order.orderStatus !== "COMPLETED") {
@@ -821,8 +821,8 @@ export function OrderDetailView({
           <div className="w-9"></div>
         </div>
 
-        <div className="max-w-[430px] mx-auto px-4 py-4 space-y-4">
-          <div className="bg-[#E6F7EF] border border-[#B3E8CE] rounded-2xl p-4 flex items-start gap-3">
+        <div className="max-w-[460px] mx-auto px-4 py-4 space-y-4 print:max-w-full print:p-0">
+          <div className="bg-[#E6F7EF] border border-[#B3E8CE] rounded-2xl p-4 flex items-start gap-3 print:hidden">
             <CheckCircle2 className="w-5 h-5 text-[#00A859] shrink-0 mt-0.5" />
             <div className="text-[12px] leading-relaxed">
               <span className="font-bold text-[#005c31] block">Order completed</span>
@@ -832,31 +832,48 @@ export function OrderDetailView({
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl p-5 border border-neutral-200/80 shadow-sm space-y-4">
-            {(logoUrl || businessName) && (
-              <div className="flex items-center gap-3 pb-3 border-b border-neutral-100">
-                {logoUrl && (
-                  <img
-                    src={logoUrl}
-                    alt={businessName || "Store logo"}
-                    className="w-10 h-10 rounded-xl object-contain bg-neutral-50 border border-neutral-200/70 p-0.5 shrink-0"
-                  />
-                )}
-                <div className="min-w-0">
-                  <p className="text-[14px] font-black text-neutral-900 truncate">
-                    {businessName || "Ondar Store"}
-                  </p>
-                  <p className="text-[11px] text-neutral-500">Official Store Receipt</p>
+          <div className="bg-white rounded-2xl overflow-hidden border border-neutral-200/80 shadow-sm print:shadow-none print:border-neutral-300">
+            <div className="h-2 bg-[#00A859]" />
+            <div className="p-5 space-y-4">
+              <div className="flex items-start justify-between gap-3 pb-4 border-b border-dashed border-neutral-200">
+                <div className="flex items-center gap-3 min-w-0">
+                  {logoUrl ? (
+                    <img
+                      src={logoUrl}
+                      alt={businessName || "Store logo"}
+                      className="w-11 h-11 rounded-xl object-contain bg-neutral-50 border border-neutral-200/70 p-0.5 shrink-0"
+                    />
+                  ) : (
+                    <div className="w-11 h-11 rounded-xl bg-[#E6F7EF] text-[#00A859] flex items-center justify-center font-black text-base shrink-0">
+                      {(businessName || "O").slice(0, 1).toUpperCase()}
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <p className="text-[15px] font-black text-neutral-900 truncate">
+                      {businessName || "Ondar Store"}
+                    </p>
+                    <p className="text-[11px] font-semibold text-neutral-500">Official Store Receipt</p>
+                  </div>
+                </div>
+                <span className="px-2.5 py-1 rounded-full bg-[#E6F7EF] border border-[#B3E8CE] text-[#00703C] text-[10px] font-black tracking-wider uppercase shrink-0">
+                  Paid
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 bg-neutral-50 rounded-xl p-3 text-[12px]">
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">Receipt No.</p>
+                  <p className="font-extrabold text-neutral-900 mt-0.5">#OND-{order.orderNumber}</p>
+                  <p className="text-[11px] text-neutral-500 mt-0.5">{orderPlacedDate}</p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">Billed To</p>
+                  <p className="font-bold text-neutral-900 mt-0.5 truncate">{order.customerName}</p>
+                  {order.customerPhone && (
+                    <p className="text-[11px] text-neutral-500 mt-0.5">{order.customerPhone}</p>
+                  )}
                 </div>
               </div>
-            )}
-            <div>
-              <h2 className="text-[18px] font-bold text-neutral-900">Receipt · #{order.orderNumber}</h2>
-              <p className="text-[13px] font-medium text-neutral-600 mt-0.5">
-                Customer: {order.customerName}
-              </p>
-              <p className="text-[11px] text-neutral-400">Placed {orderPlacedDate}</p>
-            </div>
 
             <div className="flex items-center gap-2">
               <span className="px-2.5 py-1 bg-green-50 text-green-700 font-bold text-[11px] rounded-md">
@@ -922,16 +939,37 @@ export function OrderDetailView({
               </div>
             </div>
 
-            <div className="pt-2 border-t border-neutral-100 text-[11px] text-neutral-500 space-y-1">
-              <p>Payment verified by {order.paymentRoute || "Paystack"}</p>
-              <p>{paymentVerifiedTime} · Reference: {order.paymentReference || `OND-${order.orderNumber}`}</p>
-              <p className="font-semibold text-neutral-700">
-                Refunds recorded: {formatNaira(order.refundedKobo)}
+              <div className="pt-3 border-t border-dashed border-neutral-200 text-[11px] text-neutral-500 space-y-1">
+                <div className="flex justify-between">
+                  <span>Payment method</span>
+                  <span className="font-semibold text-neutral-700">
+                    {order.paymentRoute === "BANK_TRANSFER" ? "Bank Transfer" : order.paymentRoute || "Paystack"}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Reference</span>
+                  <span className="font-mono font-semibold text-neutral-700">
+                    {order.paymentReference || `OND-${order.orderNumber}`}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Verified</span>
+                  <span>{paymentVerifiedTime}</span>
+                </div>
+                {Number(order.refundedKobo) > 0 && (
+                  <div className="flex justify-between text-red-600 font-semibold">
+                    <span>Refunds recorded</span>
+                    <span>{formatNaira(order.refundedKobo)}</span>
+                  </div>
+                )}
+              </div>
+              <p className="text-center text-[10px] text-neutral-400 pt-2 border-t border-neutral-100">
+                Powered by Ondar · Thank you for your patronage
               </p>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-2 gap-2.5 print:hidden">
             <button
               onClick={handleShareReceipt}
               className="h-12 bg-white border border-neutral-200 text-[#00A859] hover:bg-neutral-50 rounded-2xl text-[13px] font-bold flex items-center justify-center gap-2 transition-colors shadow-2xs cursor-pointer"
@@ -948,7 +986,7 @@ export function OrderDetailView({
             </button>
           </div>
 
-          <div className="bg-white rounded-2xl p-5 border border-neutral-200/80 shadow-sm space-y-4">
+          <div className="bg-white rounded-2xl p-5 border border-neutral-200/80 shadow-sm space-y-4 print:hidden">
             <h3 className="text-[14px] font-bold text-neutral-900">Order activity</h3>
             <div className="space-y-4 relative pl-6 before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-[#00A859]">
               <div className="relative">

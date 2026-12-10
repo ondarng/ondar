@@ -262,7 +262,16 @@ export function OrdersClient({ storeSlug, businessName, logoUrl, initialOrders, 
                 : "text-neutral-600 hover:text-neutral-900"
             }`}
           >
-            Needs attention {counts.needsAttention > 0 && `· ${counts.needsAttention}`}
+            <span>Needs attention</span>
+            <span
+              className={`px-1.5 py-0.5 rounded-full text-[11px] font-extrabold leading-none ${
+                counts.needsAttention > 0
+                  ? "bg-amber-100 text-amber-800"
+                  : "bg-neutral-200/80 text-neutral-600"
+              }`}
+            >
+              {counts.needsAttention}
+            </span>
           </button>
         </div>
 

@@ -82,6 +82,11 @@ export const metadata: Metadata = {
     icon: "/ondar-icon.png",
     apple: "/ondar-icon.png",
   },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Ondar",
+  },
 };
 
 const jsonLd = {

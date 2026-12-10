@@ -7,6 +7,7 @@ vi.mock("@/lib/auth", () => ({
 
 vi.mock("@/lib/orderEmails", () => ({
   sendMerchantOrderAlertEmail: vi.fn().mockResolvedValue(undefined),
+  sendCustomerOrderTrackingEmail: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock("@/lib/holdExpiry", () => ({
@@ -237,6 +238,7 @@ describe("Day 2 Money & Stock Safety", () => {
         storeSlug: "adas-edit",
         customerName: "Tolu",
         customerPhone: "+2348031234567",
+          customerEmail: "ada@example.com",
         deliveryType: "delivery",
         deliveryState: "Abuja", // Not in shippingRates!
         deliveryAddress: "10 Maitama",
@@ -262,6 +264,7 @@ describe("Day 2 Money & Stock Safety", () => {
         storeSlug: "adas-edit",
         customerName: "Tolu",
         customerPhone: "+2348031234567",
+          customerEmail: "ada@example.com",
         deliveryType: "pickup",
         paymentRoute: "BANK_TRANSFER",
         processingFeeKobo: 99900, // TAMPERED!
@@ -283,6 +286,7 @@ describe("Day 2 Money & Stock Safety", () => {
           storeSlug: "adas-edit",
           customerName: "Tolu",
           customerPhone: "+2348031234567",
+          customerEmail: "ada@example.com",
           deliveryType: "pickup",
           paymentRoute: "PAYSTACK",
           processingFeeKobo: 0, // TAMPERED!
@@ -321,6 +325,7 @@ describe("Day 2 Money & Stock Safety", () => {
           storeSlug: "adas-edit",
           customerName: "Tolu",
           customerPhone: "+2348031234567",
+          customerEmail: "ada@example.com",
           deliveryType: "pickup",
           paymentRoute: "BANK_TRANSFER",
           items: [{ productId: "prod_1", quantity: 2 }],
@@ -364,7 +369,8 @@ describe("Day 2 Money & Stock Safety", () => {
       deliveryType: "pickup",
       customerName: "Tolu",
       customerPhone: "+2348031234567",
-      customerEmail: null,
+          customerEmail: "ada@example.com",
+
       totalKobo: BigInt(2000000),
       refundedKobo: BigInt(0),
       lines: [{ productId: "prod_1", variantId: null, quantity: 2 }],
@@ -398,6 +404,7 @@ describe("Day 2 Money & Stock Safety", () => {
       deliveryType: "pickup",
       customerName: "Tolu",
       customerPhone: "+2348031234567",
+          customerEmail: "ada@example.com",
       totalKobo: BigInt(1000000),
       merchant: { email: "ada@example.com", businessProfile: { businessName: "Ada's Edit" } },
     });
@@ -444,7 +451,8 @@ describe("Day 2 Money & Stock Safety", () => {
       deliveryType: "pickup",
       customerName: "Tolu",
       customerPhone: "+2348031234567",
-      customerEmail: null,
+          customerEmail: "ada@example.com",
+
       totalKobo: BigInt(500000),
       refundedKobo: BigInt(0),
       lines: [{ productId: "prod_untracked", variantId: null, quantity: 3 }],

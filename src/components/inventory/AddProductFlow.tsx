@@ -19,6 +19,7 @@ import {
   type VariantItem,
 } from "./VariantOptionsScreen";
 import { ProductPublishedScreen } from "./ProductPublishedScreen";
+import { compressImageFileToDataUrl } from "@/lib/imageCompress";
 
 interface AddProductFlowProps {
   storeSlug?: string;
@@ -75,7 +76,7 @@ export function AddProductFlow({
       .replace(/-+/g, "-");
   }, [name]);
 
-  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
     setError(null);
@@ -85,21 +86,26 @@ export function AddProductFlow({
       return;
     }
     const filesToLoad = Array.from(files).slice(0, remainingSlots);
+    e.target.value = "";
+
     for (const file of filesToLoad) {
-      if (file.size > 5 * 1024 * 1024) {
-        setError("Each image size must be less than 5MB");
+      if (file.size > 12 * 1024 * 1024) {
+        setError("Each image size must be less than 12MB");
         continue;
       }
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const result = event.target?.result as string;
-        if (result) {
-          setImages((prev) => (prev.length < 8 ? [...prev, result] : prev));
+      try {
+        const compressed = await compressImageFileToDataUrl(file, {
+          maxWidth: 1200,
+          maxHeight: 1200,
+          quality: 0.82,
+        });
+        if (compressed) {
+          setImages((prev) => (prev.length < 8 ? [...prev, compressed] : prev));
         }
-      };
-      reader.readAsDataURL(file);
+      } catch {
+        setError("Could not process one of the selected images. Please try another photo.");
+      }
     }
-    e.target.value = "";
   };
 
   const removeImage = (indexToRemove: number) => {

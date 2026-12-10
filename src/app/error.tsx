@@ -37,8 +37,13 @@ export default function GlobalError({
         <div className="w-full space-y-2.5">
           <button
             type="button"
-            onClick={() => reset()}
-            className="w-full py-3 px-4 rounded-xl bg-[#00A859] hover:bg-[#008f4c] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-all active:scale-[0.98] cursor-pointer"
+            onClick={() => {
+              reset();
+              if (typeof window !== "undefined") {
+                window.location.reload();
+              }
+            }}
+            className="w-full py-3 px-4 rounded-xl bg-[#0B6B4B] hover:bg-[#09593E] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-all active:scale-[0.98] cursor-pointer"
           >
             <RefreshCw className="w-4 h-4" />
             <span>Reload screen</span>

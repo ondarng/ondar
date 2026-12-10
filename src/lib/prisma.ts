@@ -34,10 +34,14 @@ function createPrismaClient() {
     process.env.DATABASE_URL ||
     "postgresql://postgres:postgres@127.0.0.1:5432/ondar_build_placeholder";
 
-  // Supabase Pooler uses a certificate chain that requires sslmode=no-verify for Prisma Rust Engine
-  const connectionUrl = rawUrl.includes("sslmode=require")
+  // Supabase Pooler: port 5432 is Session Mode (capped at 15 clients -> EMAXCONNSESSION on serverless).
+  // Port 6543 is Transaction Mode, which supports high concurrency for Vercel serverless functions.
+  let connectionUrl = rawUrl.includes("sslmode=require")
     ? rawUrl.replace("sslmode=require", "sslmode=no-verify")
     : rawUrl;
+  if (connectionUrl.includes(".pooler.supabase.com:5432/")) {
+    connectionUrl = connectionUrl.replace(".pooler.supabase.com:5432/", ".pooler.supabase.com:6543/");
+  }
 
   const pool =
     globalForPrisma.pool ??
@@ -46,7 +50,7 @@ function createPrismaClient() {
       ssl: { rejectUnauthorized: false },
       min: 0, // Serverless-safe: avoid stale idle sockets after PgBouncer server drops
       max: process.env.NODE_ENV === "production" ? 1 : 3, // 1 connection per serverless lambda to stay well under Supabase pool limits
-      idleTimeoutMillis: process.env.NODE_ENV === "production" ? 3000 : 10000,
+      idleTimeoutMillis: process.env.NODE_ENV === "production" ? 1500 : 10000,
       connectionTimeoutMillis: 10000, // 10s allowance for cross-region TLS handshakes
       keepAlive: true,
       keepAliveInitialDelayMillis: 1000,

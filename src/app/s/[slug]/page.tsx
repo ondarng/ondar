@@ -37,6 +37,8 @@ const getStoreProfile = cache(async (slug: string) => {
     include: {
       merchant: {
         include: {
+          payoutAccount: true,
+          shippingRates: { orderBy: { createdAt: "asc" } },
           products: {
             where: { status: "ACTIVE" },
             include: {
@@ -112,15 +114,8 @@ export default async function PublicStorefrontPage({ params, searchParams }: Pro
   let bankDetails: { bankName: string; accountNumber: string; accountName: string } | null = null;
 
   if (isDefaultTemplate) {
-    const [payoutAccount, rawRates] = await Promise.all([
-      prisma.payoutAccount.findUnique({
-        where: { merchantId: profile.merchantId },
-      }),
-      prisma.shippingRate.findMany({
-        where: { merchantId: profile.merchantId },
-        orderBy: { createdAt: "asc" },
-      }),
-    ]);
+    const payoutAccount = profile.merchant.payoutAccount;
+    const rawRates = profile.merchant.shippingRates || [];
 
     if (payoutAccount && payoutAccount.accountNumber) {
       bankDetails = {

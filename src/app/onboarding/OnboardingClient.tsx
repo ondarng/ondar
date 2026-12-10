@@ -87,8 +87,7 @@ export function OnboardingClient({ initialData }: { initialData?: OnboardingInit
 
   // Step 2 State
   const [description, setDescription] = useState(
-    initialData?.profile?.description ||
-      "Everyday bags, thoughtfully picked for work, weekends and everything in between."
+    initialData?.profile?.description || ""
   );
   const [logoPreview, setLogoPreview] = useState<string | null>(initialData?.profile?.logoUrl || null);
   const [whatsappNumber, setWhatsappNumber] = useState<string>(
@@ -98,12 +97,12 @@ export function OnboardingClient({ initialData }: { initialData?: OnboardingInit
   const [selectedState, setSelectedState] = useState(initialData?.profile?.state || "Lagos");
 
   // Step 3 State (First Product)
-  const [productName, setProductName] = useState(initialData?.product?.name || "Everyday canvas tote");
-  const [productSlug, setProductSlug] = useState(initialData?.product?.slug || "everyday-tote");
+  const [productName, setProductName] = useState(initialData?.product?.name || "");
+  const [productSlug, setProductSlug] = useState(initialData?.product?.slug || "");
   const [productPhotoPreview, setProductPhotoPreview] = useState<string | null>(
-    initialData?.product?.images?.[0]?.url || "/sample-product.png"
+    initialData?.product?.images?.[0]?.url || null
   );
-  const [productPhotoName, setProductPhotoName] = useState("everyday-tote.jpg");
+  const [productPhotoName, setProductPhotoName] = useState("");
   const [priceNaira, setPriceNaira] = useState(
     initialData?.product?.priceKobo
       ? Math.round(Number(initialData.product.priceKobo) / 100).toLocaleString("en-NG")
@@ -398,6 +397,14 @@ export function OnboardingClient({ initialData }: { initialData?: OnboardingInit
     }
 
     // Optimistic advance for instant feel on slow 3G; publish product in background with 1 retry
+    const optimisticProductSlug =
+      productName
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9\s-]/g, "")
+        .replace(/\s+/g, "-")
+        .replace(/-+/g, "-") || "product";
+    setProductSlug(optimisticProductSlug);
     setCurrentStep(4);
     setPayoutSubStep("input");
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -422,8 +429,11 @@ export function OnboardingClient({ initialData }: { initialData?: OnboardingInit
       if (!res.ok) {
         res = await saveStep3();
       }
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.productSlug) {
+        setProductSlug(data.productSlug);
+      }
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
         setErrorMessage(data.error || "Could not save first product — you can also add it from Inventory.");
       }
     } catch {
@@ -980,7 +990,7 @@ export function OnboardingClient({ initialData }: { initialData?: OnboardingInit
                   htmlFor={productPhotoInputId}
                   className="text-xs font-bold text-[#00A859] hover:underline cursor-pointer"
                 >
-                  Change photo
+                  {productPhotoPreview ? "Change photo" : "Upload photo"}
                 </label>
               </div>
             </div>

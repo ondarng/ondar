@@ -142,6 +142,22 @@ export async function POST(req: NextRequest) {
         },
       });
 
+      // Seed a default shipping rate for the store's home state if none configured yet
+      const existingRateCount = await prisma.shippingRate.count({
+        where: { merchantId: merchant.id },
+      });
+      if (existingRateCount === 0 && state?.trim()) {
+        await prisma.shippingRate.create({
+          data: {
+            merchantId: merchant.id,
+            state: state.trim(),
+            deliveryName: "Standard Delivery",
+            isFree: true,
+            feeKobo: BigInt(0),
+          },
+        });
+      }
+
       // Update merchant step to 3
       await prisma.merchant.update({
         where: { id: merchant.id },
@@ -247,7 +263,12 @@ export async function POST(req: NextRequest) {
         data: { onboardingStep: Math.max(merchant.onboardingStep, 4) },
       });
 
-      return NextResponse.json({ success: true, nextStep: 4, productId: product.id });
+      return NextResponse.json({
+        success: true,
+        nextStep: 4,
+        productId: product.id,
+        productSlug: product.slug,
+      });
     }
 
     if (step === 4) {

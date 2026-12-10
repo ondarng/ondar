@@ -156,25 +156,30 @@ export async function POST(req: NextRequest) {
         where: { merchantId: profile.merchantId },
       });
 
-      const stateRates = merchantRates.filter(
-        (rate) => rate.state.toLowerCase() === stateStr.toLowerCase()
-      );
-
-      if (stateRates.length === 0) {
-        return NextResponse.json(
-          { error: `Delivery is not configured for ${stateStr}. Please choose another state or pickup.` },
-          { status: 400 }
+      if (merchantRates.length === 0) {
+        // Store has not configured any delivery rates yet ? keep server-computed fee at 0
+        deliveryFeeKobo = BigInt(0);
+      } else {
+        const stateRates = merchantRates.filter(
+          (rate) => rate.state.toLowerCase() === stateStr.toLowerCase()
         );
+
+        if (stateRates.length === 0) {
+          return NextResponse.json(
+            { error: `Delivery is not configured for ${stateStr}. Please choose another state or pickup.` },
+            { status: 400 }
+          );
+        }
+
+        const areaStr = typeof deliveryArea === "string" ? deliveryArea.trim().toLowerCase() : "";
+        const chosen = areaStr
+          ? stateRates.find((rate) => rate.area?.toLowerCase() === areaStr) ||
+            stateRates.find((rate) => rate.parentId === null) ||
+            stateRates[0]
+          : stateRates.find((rate) => rate.parentId === null) || stateRates[0];
+
+        deliveryFeeKobo = chosen.isFree ? BigInt(0) : chosen.feeKobo;
       }
-
-      const areaStr = typeof deliveryArea === "string" ? deliveryArea.trim().toLowerCase() : "";
-      const chosen = areaStr
-        ? stateRates.find((rate) => rate.area?.toLowerCase() === areaStr) ||
-          stateRates.find((rate) => rate.parentId === null) ||
-          stateRates[0]
-        : stateRates.find((rate) => rate.parentId === null) || stateRates[0];
-
-      deliveryFeeKobo = chosen.isFree ? BigInt(0) : chosen.feeKobo;
     }
 
     const resolvedPaymentRoute = paymentRoute === "PAYSTACK" ? "PAYSTACK" : "BANK_TRANSFER";

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentMerchant } from "@/lib/auth";
+import { validateImageInput } from "@/lib/imageValidation";
 import { prisma } from "@/lib/prisma";
 import { getOwnedProduct } from "@/lib/owned";
 
@@ -137,28 +138,55 @@ export async function PATCH(
       }
     }
 
+    let validatedImages: string[] | undefined;
+    if (Array.isArray(body.images)) {
+      validatedImages = [];
+      for (let i = 0; i < body.images.length; i++) {
+        const check = validateImageInput(body.images[i], `Product image ${i + 1}`);
+        if (!check.ok) {
+          return NextResponse.json({ success: false, error: check.error }, { status: check.status });
+        }
+        if (check.value) validatedImages.push(check.value);
+      }
+    }
+
+    let validatedPhotoUrl: string | null | undefined;
+    if (body.photoUrl !== undefined && !Array.isArray(body.images)) {
+      const check = validateImageInput(body.photoUrl, "Product image");
+      if (!check.ok) {
+        return NextResponse.json({ success: false, error: check.error }, { status: check.status });
+      }
+      validatedPhotoUrl = check.value;
+    }
+
+    if (Array.isArray(body.variants)) {
+      for (const v of body.variants) {
+        const check = validateImageInput(v?.imageUrl, "Variant image");
+        if (!check.ok) {
+          return NextResponse.json({ success: false, error: check.error }, { status: check.status });
+        }
+      }
+    }
+
     const updated = await prisma.$transaction(async (tx) => {
       // Photo update if provided (supports full array of images or single photoUrl)
-      if (Array.isArray(body.images)) {
+      if (validatedImages !== undefined) {
         await tx.productImage.deleteMany({ where: { productId: id } });
-        const validImages = body.images
-          .filter((url: unknown) => typeof url === "string" && (url as string).trim().length > 0)
-          .map((url: string, index: number) => ({
-            productId: id,
-            url: url.trim(),
-            position: index,
-          }));
-        if (validImages.length > 0) {
+        if (validatedImages.length > 0) {
           await tx.productImage.createMany({
-            data: validImages,
+            data: validatedImages.map((url, index) => ({
+              productId: id,
+              url,
+              position: index,
+            })),
           });
         }
-      } else if (body.photoUrl) {
+      } else if (validatedPhotoUrl) {
         await tx.productImage.deleteMany({ where: { productId: id } });
         await tx.productImage.create({
           data: {
             productId: id,
-            url: body.photoUrl,
+            url: validatedPhotoUrl,
             position: 0,
           },
         });

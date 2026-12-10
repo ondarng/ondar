@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentMerchant } from "@/lib/auth";
+import { validateImageInput } from "@/lib/imageValidation";
 import { prisma } from "@/lib/prisma";
 import { CONFIG } from "@/lib/config";
 import { validateAndNormalizeCustomerPhone } from "@/lib/phone";
@@ -122,11 +123,19 @@ export async function POST(req: NextRequest) {
         );
       }
 
+      const logoCheck = validateImageInput(logoUrl, "Store logo");
+      if (!logoCheck.ok) {
+        return NextResponse.json(
+          { success: false, error: logoCheck.error },
+          { status: logoCheck.status }
+        );
+      }
+
       await prisma.businessProfile.update({
         where: { merchantId: merchant.id },
         data: {
           description: description?.trim() || null,
-          logoUrl: logoUrl || null,
+          logoUrl: logoCheck.value,
           whatsappNumber: phoneCheck.normalized,
           city: city.trim(),
           state: state.trim(),
@@ -144,6 +153,14 @@ export async function POST(req: NextRequest) {
 
     if (step === 3) {
       const { name, photoUrl, priceNaira, stockQuantity } = body;
+
+      const photoCheck = validateImageInput(photoUrl, "Product image");
+      if (!photoCheck.ok) {
+        return NextResponse.json(
+          { success: false, error: photoCheck.error },
+          { status: photoCheck.status }
+        );
+      }
 
       if (!name || !name.trim()) {
         return NextResponse.json(
@@ -196,12 +213,12 @@ export async function POST(req: NextRequest) {
           },
         });
 
-        if (photoUrl) {
+        if (photoCheck.value) {
           await prisma.productImage.deleteMany({ where: { productId: product.id } });
           await prisma.productImage.create({
             data: {
               productId: product.id,
-              url: photoUrl,
+              url: photoCheck.value,
               position: 0,
             },
           });
@@ -215,7 +232,7 @@ export async function POST(req: NextRequest) {
             priceKobo,
             stockOnHand: parsedStock,
             status: "ACTIVE",
-            images: photoUrl
+            images: photoCheck.value
               ? {
                   create: [{ url: photoUrl, position: 0 }],
                 }

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentMerchant } from "@/lib/auth";
+import { validateImageInput } from "@/lib/imageValidation";
 import { prisma } from "@/lib/prisma";
 
 export async function GET() {
@@ -62,11 +63,7 @@ export async function POST(req: NextRequest) {
     } = body;
 
     const productStatus = status === "DRAFT" ? "DRAFT" : "ACTIVE";
-    const resolvedName = typeof name === "string" && name.trim()
-      ? name.trim()
-      : productStatus === "DRAFT"
-        ? "Untitled Draft"
-        : "";
+    const resolvedName = typeof name === "string" ? name.trim() : "";
 
     if (!resolvedName) {
       return NextResponse.json(
@@ -125,53 +122,75 @@ export async function POST(req: NextRequest) {
 
     const uniqueSlug = `${baseSlug}-${Date.now().toString().slice(-4)}`;
 
-    // Variants handling
-    const variantsToCreate = Array.isArray(variants)
-      ? variants.map((v: any) => {
-          const vp = v.priceNaira !== undefined && v.priceNaira !== null && v.priceNaira !== "" ? parseFloat(v.priceNaira) : NaN;
-          const vc = v.costNaira !== undefined && v.costNaira !== null && v.costNaira !== "" ? parseFloat(v.costNaira) : NaN;
-          const rawStock = typeof v.stockOnHand === "number" ? v.stockOnHand : parseInt(v.stockOnHand, 10);
-          return {
-            title: String(v.title || "").trim() || "Default",
-            sku: v.sku ? String(v.sku).trim() : null,
-            priceKobo: Number.isFinite(vp) && vp >= 0 ? BigInt(Math.round(vp * 100)) : null,
-            costKobo: Number.isFinite(vc) && vc >= 0 ? BigInt(Math.round(vc * 100)) : null,
-            stockOnHand: Number.isFinite(rawStock) && rawStock >= 0 ? Math.floor(rawStock) : 0,
-            imageUrl: v.imageUrl || null,
-            options: v.options || {},
-          };
-        })
-      : [];
+    // Variants handling (validate variant imageUrls)
+    const variantsToCreate: any[] = [];
+    if (Array.isArray(variants)) {
+      for (const v of variants) {
+        const vImgCheck = validateImageInput(v?.imageUrl, "Variant image");
+        if (!vImgCheck.ok) {
+          return NextResponse.json(
+            { success: false, error: vImgCheck.error },
+            { status: vImgCheck.status }
+          );
+        }
+        const vp = v.priceNaira !== undefined && v.priceNaira !== null && v.priceNaira !== "" ? parseFloat(v.priceNaira) : NaN;
+        const vc = v.costNaira !== undefined && v.costNaira !== null && v.costNaira !== "" ? parseFloat(v.costNaira) : NaN;
+        const rawStock = typeof v.stockOnHand === "number" ? v.stockOnHand : parseInt(v.stockOnHand, 10);
+        variantsToCreate.push({
+          title: String(v.title || "").trim() || "Default",
+          sku: v.sku ? String(v.sku).trim() : null,
+          priceKobo: Number.isFinite(vp) && vp >= 0 ? BigInt(Math.round(vp * 100)) : null,
+          costKobo: Number.isFinite(vc) && vc >= 0 ? BigInt(Math.round(vc * 100)) : null,
+          stockOnHand: Number.isFinite(rawStock) && rawStock >= 0 ? Math.floor(rawStock) : 0,
+          imageUrl: vImgCheck.value,
+          options: v.options || {},
+        });
+      }
+    }
 
     if (variantsToCreate.length > 0) {
       parsedStock = variantsToCreate.reduce((acc, item) => acc + (item.stockOnHand || 0), 0);
     }
 
-    // Combine main photo and any extra images, or use full images array
+    // Validate & combine product images
     const imagesToCreate: { url: string; position: number }[] = [];
     if (Array.isArray(body.images) && body.images.length > 0) {
-      body.images.forEach((url: string, idx: number) => {
-        if (url && typeof url === "string" && url.trim()) {
-          imagesToCreate.push({ url: url.trim(), position: idx });
+      for (let idx = 0; idx < body.images.length; idx++) {
+        const check = validateImageInput(body.images[idx], `Product image ${idx + 1}`);
+        if (!check.ok) {
+          return NextResponse.json({ success: false, error: check.error }, { status: check.status });
         }
-      });
+        if (check.value) {
+          imagesToCreate.push({ url: check.value, position: imagesToCreate.length });
+        }
+      }
     } else {
-      if (photoUrl) {
-        imagesToCreate.push({ url: photoUrl, position: 0 });
+      if (photoUrl !== undefined && photoUrl !== null && photoUrl !== "") {
+        const check = validateImageInput(photoUrl, "Product image");
+        if (!check.ok) {
+          return NextResponse.json({ success: false, error: check.error }, { status: check.status });
+        }
+        if (check.value) {
+          imagesToCreate.push({ url: check.value, position: 0 });
+        }
       }
       if (Array.isArray(extraImages)) {
-        extraImages.forEach((imgUrl: string) => {
-          if (imgUrl && typeof imgUrl === "string" && imgUrl.trim()) {
-            imagesToCreate.push({ url: imgUrl.trim(), position: imagesToCreate.length });
+        for (let idx = 0; idx < extraImages.length; idx++) {
+          const check = validateImageInput(extraImages[idx], `Extra image ${idx + 1}`);
+          if (!check.ok) {
+            return NextResponse.json({ success: false, error: check.error }, { status: check.status });
           }
-        });
+          if (check.value) {
+            imagesToCreate.push({ url: check.value, position: imagesToCreate.length });
+          }
+        }
       }
     }
 
     const product = await prisma.product.create({
       data: {
         merchantId: merchant.id,
-        name: name.trim(),
+        name: resolvedName,
         slug: uniqueSlug,
         description: description?.trim() || null,
         sku: sku?.trim() || null,

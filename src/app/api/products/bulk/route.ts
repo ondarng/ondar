@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentMerchant } from "@/lib/auth";
+import { validateImageInput } from "@/lib/imageValidation";
 import { prisma } from "@/lib/prisma";
 
 export async function POST(req: NextRequest) {
@@ -77,28 +78,30 @@ export async function POST(req: NextRequest) {
 
       const uniqueSlug = `${baseSlug}-${Date.now().toString().slice(-4)}-${i}`;
 
-      // Handle image URLs (supports http(s) URLs and compressed data:image/... URLs)
-      const isValidImage = (u: unknown): u is string =>
-        typeof u === "string" &&
-        (u.trim().startsWith("http") || u.trim().startsWith("data:image/"));
-
+      // Handle image URLs (supports http(s) URLs and validated data:image/* URLs)
       let parsedImages: { url: string; position: number }[] = [];
-      if (Array.isArray(p.imageUrls)) {
-        parsedImages = p.imageUrls
-          .filter(isValidImage)
-          .map((u: string, idx: number) => ({ url: u.trim(), position: idx }));
-      } else if (typeof p.imageUrls === "string" && p.imageUrls.trim()) {
-        if (p.imageUrls.trim().startsWith("data:image/")) {
-          parsedImages = [{ url: p.imageUrls.trim(), position: 0 }];
-        } else {
-          parsedImages = p.imageUrls
-            .split(",")
-            .map((u: string) => u.trim())
-            .filter(isValidImage)
-            .map((u: string, idx: number) => ({ url: u, position: idx }));
+      const rawImageCandidates: unknown[] = Array.isArray(p.imageUrls)
+        ? p.imageUrls
+        : typeof p.imageUrls === "string" && p.imageUrls.trim()
+        ? p.imageUrls.trim().startsWith("data:")
+          ? [p.imageUrls.trim()]
+          : p.imageUrls.split(",").map((u: string) => u.trim())
+        : p.photoUrl
+        ? [p.photoUrl]
+        : [];
+
+      for (const candidate of rawImageCandidates) {
+        if (candidate === null || candidate === undefined || candidate === "") continue;
+        const imgCheck = validateImageInput(candidate, `Row ${rowNum} image`);
+        if (!imgCheck.ok) {
+          return NextResponse.json(
+            { success: false, error: imgCheck.error },
+            { status: imgCheck.status }
+          );
         }
-      } else if (isValidImage(p.photoUrl)) {
-        parsedImages = [{ url: p.photoUrl.trim(), position: 0 }];
+        if (imgCheck.value) {
+          parsedImages.push({ url: imgCheck.value, position: parsedImages.length });
+        }
       }
 
       try {

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentMerchant } from "@/lib/auth";
+import { validateImageInput } from "@/lib/imageValidation";
 import { prisma } from "@/lib/prisma";
 import { validateAndNormalizeCustomerPhone } from "@/lib/phone";
 
@@ -102,12 +103,20 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    const logoCheck = validateImageInput(logoUrl, "Store logo");
+    if (!logoCheck.ok) {
+      return NextResponse.json(
+        { success: false, error: logoCheck.error },
+        { status: logoCheck.status }
+      );
+    }
+
     const updatedProfile = await prisma.businessProfile.upsert({
       where: { merchantId: merchant.id },
       update: {
         ...(businessName !== undefined ? { businessName: businessName?.trim() || undefined } : {}),
         ...(description !== undefined ? { description: description?.trim() || null } : {}),
-        ...(logoUrl !== undefined ? { logoUrl: logoUrl || null } : {}),
+        ...(logoUrl !== undefined ? { logoUrl: logoCheck.value } : {}),
         ...(normalizedWhatsapp !== undefined ? { whatsappNumber: normalizedWhatsapp } : {}),
         ...(normalizedSecondary !== undefined ? { secondaryPhone: normalizedSecondary } : {}),
         ...(publicEmail !== undefined ? { publicEmail: publicEmail?.trim() || null } : {}),

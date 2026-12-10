@@ -158,7 +158,8 @@ function ProductContent({
   const totalPrice = ((unitPriceKobo * quantity) / 100).toLocaleString("en-NG");
 
   return (
-    <div className="min-h-screen bg-white antialiased text-gray-900 flex flex-col justify-between selection:bg-[#00A859]/20 selection:text-[#00A859]">
+    <div className="min-h-screen bg-[#E9E4DA] antialiased text-[#14110F] flex justify-center selection:bg-[#0B6B4B]/20 selection:text-[#0B6B4B]">
+      <div className="w-full max-w-[440px] bg-[#FBF8F3] min-h-screen flex flex-col justify-between shadow-[0_0_80px_rgba(0,0,0,0.1)]">
       <div>
         {/* Top Header */}
         <StorefrontHeader
@@ -166,14 +167,15 @@ function ProductContent({
           storeSlug={storeSlug}
           city={city}
           subtitle={tagline || "Everyday pieces, thoughtfully chosen"}
+          previewTemplate={previewTemplate}
         />
 
-        <main className="w-full max-w-[440px] mx-auto px-4 pb-8">
+        <main className="w-full px-4 pb-8">
           {/* Back to shop */}
           <div className="py-3">
             <Link
               href={storeUrl}
-              className="inline-flex items-center gap-1 text-sm font-medium text-[#00A859] hover:underline cursor-pointer"
+              className="inline-flex items-center gap-1 text-xs font-extrabold text-[#0B6B4B] hover:underline cursor-pointer"
             >
               <span className="text-base leading-none">←</span>
               <span>Back to shop</span>
@@ -181,7 +183,7 @@ function ProductContent({
           </div>
 
           {/* Product Hero Image */}
-          <div className="w-full aspect-square rounded-3xl bg-[#F6F5F2] overflow-hidden border border-gray-100 flex items-center justify-center p-2">
+          <div className="w-full aspect-square rounded-[26px] bg-[#F6F1E8] overflow-hidden border border-[#ECE6DC] flex items-center justify-center p-3">
             <img
               src={currentImage}
               alt={product.name}
@@ -191,19 +193,19 @@ function ProductContent({
 
           {/* Image Thumbnails if more than 1 */}
           {imagesList.length > 1 && (
-            <div className="flex items-center gap-2 mt-2">
+            <div className="flex items-center gap-2 mt-2.5 overflow-x-auto pb-1">
               {imagesList.map((url, idx) => (
                 <button
                   key={idx}
                   type="button"
                   onClick={() => setActiveImageIndex(idx)}
-                  className={`w-12 h-12 rounded-xl overflow-hidden border-2 transition-all cursor-pointer ${
+                  className={`w-13 h-13 rounded-xl bg-[#F6F1E8] p-1 overflow-hidden border-2 transition-all cursor-pointer shrink-0 ${
                     activeImageIndex === idx
-                      ? "border-[#00A859]"
-                      : "border-gray-200 opacity-60 hover:opacity-100"
+                      ? "border-[#0B6B4B]"
+                      : "border-[#ECE6DC] opacity-65 hover:opacity-100"
                   }`}
                 >
-                  <img src={url} alt={`Thumbnail ${idx + 1}`} className="w-full h-full object-cover" />
+                  <img src={url} alt={`Thumbnail ${idx + 1}`} className="w-full h-full object-contain rounded-lg" />
                 </button>
               ))}
             </div>
@@ -360,8 +362,8 @@ function ProductContent({
       </div>
 
       {/* Sticky Bottom Bar */}
-      <div className="sticky bottom-0 left-0 right-0 z-20 bg-white border-t border-gray-100 shadow-[0_-4px_16px_rgba(0,0,0,0.05)]">
-        <div className="w-full max-w-[440px] mx-auto p-4">
+      <div className="sticky bottom-0 left-0 right-0 z-20 bg-[#FBF8F3]/95 backdrop-blur-md border-t border-[#ECE6DC] shadow-[0_-4px_16px_rgba(20,17,15,0.06)]">
+        <div className="w-full p-4">
           {product.isPreorder ? (
             <div className="space-y-3">
               <div className="rounded-2xl bg-indigo-50/80 border border-indigo-200 p-3.5 space-y-2.5">
@@ -421,19 +423,19 @@ function ProductContent({
                   type="button"
                   onClick={handleAddToCart}
                   disabled={stockRemaining <= 0}
-                  className="w-full border border-[#00A859] hover:bg-[#E8F8EF] disabled:border-gray-200 disabled:bg-gray-100 disabled:text-gray-400 disabled:cursor-not-allowed text-[#00A859] font-bold rounded-xl py-3.5 flex items-center justify-center gap-1.5 cursor-pointer transition-colors text-xs"
+                  className="w-full border border-[#ECE6DC] bg-white hover:bg-[#F6F1E8] disabled:bg-gray-100 disabled:text-gray-400 disabled:cursor-not-allowed text-[#14110F] font-extrabold rounded-[15px] py-3.5 flex items-center justify-center gap-1.5 cursor-pointer transition-colors text-xs"
                 >
-                  <ShoppingBag className="w-4 h-4 stroke-[2]" />
-                  <span>{addedNotice ? "Added! ✓" : "Add to cart"}</span>
+                  <ShoppingBag className="w-4 h-4 stroke-[2] text-[#0B6B4B]" />
+                  <span>{addedNotice ? "Added! ✓" : "Add to bag"}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={handleBuyNow}
                   disabled={stockRemaining <= 0}
-                  className="w-full bg-[#00A859] hover:bg-[#008f4c] disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-bold rounded-xl py-3.5 flex items-center justify-center gap-1.5 cursor-pointer transition-colors shadow-sm active:scale-[0.99] text-xs"
+                  className="w-full bg-[#0B6B4B] hover:bg-[#09593E] disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-extrabold rounded-[15px] py-3.5 flex items-center justify-center gap-1.5 cursor-pointer transition-colors shadow-[0_10px_22px_-10px_rgba(11,107,75,0.65)] active:scale-[0.99] text-xs"
                 >
-                  <span>{stockRemaining <= 0 ? "Sold out" : "Buy Now"}</span>
+                  <span>{stockRemaining <= 0 ? "Sold out" : "Buy now"}</span>
                 </button>
               </div>
 
@@ -476,6 +478,7 @@ function ProductContent({
         priceNaira={nairaPrice}
         bottomOffsetClass="bottom-24"
       />
+      </div>
     </div>
   );
 }

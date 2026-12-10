@@ -13,7 +13,13 @@ interface PublicReview {
   createdAt: string;
 }
 
-export function StorefrontReviewsSection({ storeSlug }: { storeSlug: string }) {
+export function StorefrontReviewsSection({
+  storeSlug,
+  inlineInShell = false,
+}: {
+  storeSlug: string;
+  inlineInShell?: boolean;
+}) {
   const [data, setData] = useState<{
     showReviews: boolean;
     storeName?: string;
@@ -42,41 +48,47 @@ export function StorefrontReviewsSection({ storeSlug }: { storeSlug: string }) {
   }
 
   return (
-    <section className="max-w-[480px] mx-auto px-4 py-6 border-t border-neutral-200/70">
+    <section
+      className={
+        inlineInShell
+          ? "w-full px-4 pt-6 pb-2 border-t border-[#ECE6DC] mt-6"
+          : "max-w-[440px] mx-auto px-4 py-6 border-t border-[#ECE6DC]"
+      }
+    >
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h2 className="text-sm font-extrabold text-neutral-900 flex items-center gap-1.5">
+          <h2 className="text-sm font-extrabold text-[#14110F] flex items-center gap-1.5">
             <span>Verified Buyer Reviews</span>
-            <ShieldCheck className="w-4 h-4 text-[#00A859]" />
+            <ShieldCheck className="w-4 h-4 text-[#0B6B4B]" />
           </h2>
-          <p className="text-xs text-neutral-500 mt-0.5">
+          <p className="text-xs text-[#8B847C] mt-0.5">
             From customers with completed orders
           </p>
         </div>
 
-        <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200/70">
-          <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
-          <span className="text-xs font-black text-neutral-900">
+        <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FFF5DC] border border-[#F3DFA2]">
+          <Star className="w-3.5 h-3.5 text-[#E9B44C] fill-[#E9B44C]" />
+          <span className="text-xs font-black text-[#14110F]">
             {data.averageRating.toFixed(1)}
           </span>
-          <span className="text-[11px] text-neutral-500">
+          <span className="text-[11px] text-[#7A5B12]">
             ({data.totalReviews})
           </span>
         </div>
       </div>
 
-      <div className="space-y-3">
+      <div className="space-y-2.5">
         {data.reviews.slice(0, 6).map((rev) => (
           <div
             key={rev.id}
-            className="rounded-2xl bg-white border border-neutral-200/80 p-3.5 space-y-2 shadow-2xs"
+            className="rounded-[18px] bg-white border border-[#ECE6DC] p-3.5 space-y-2"
           >
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="text-xs font-bold text-neutral-900 truncate">
+                <span className="text-xs font-bold text-[#14110F] truncate">
                   {rev.customerName}
                 </span>
-                <span className="px-1.5 py-0.5 rounded-full bg-[#E8F8EF] text-[#007A41] text-[9px] font-bold">
+                <span className="px-1.5 py-0.5 rounded-full bg-[#E8F8EF] text-[#0B6B4B] text-[9.5px] font-bold">
                   Verified
                 </span>
               </div>
@@ -86,8 +98,8 @@ export function StorefrontReviewsSection({ storeSlug }: { storeSlug: string }) {
                     key={s}
                     className={`w-3 h-3 ${
                       s <= rev.rating
-                        ? "text-amber-400 fill-amber-400"
-                        : "text-neutral-200"
+                        ? "text-[#E9B44C] fill-[#E9B44C]"
+                        : "text-[#ECE6DC]"
                     }`}
                   />
                 ))}
@@ -95,23 +107,23 @@ export function StorefrontReviewsSection({ storeSlug }: { storeSlug: string }) {
             </div>
 
             {rev.productName && (
-              <p className="text-[11px] text-neutral-400 font-medium">
+              <p className="text-[11px] text-[#8B847C] font-medium">
                 Ordered: {rev.productName}
               </p>
             )}
 
             {rev.comment && (
-              <p className="text-xs text-neutral-700 leading-relaxed">
+              <p className="text-xs text-[#4A4540] leading-relaxed">
                 {rev.comment}
               </p>
             )}
 
             {rev.merchantReply && (
-              <div className="p-2.5 rounded-xl bg-neutral-50 border border-neutral-200/60 text-[11px]">
-                <span className="font-bold text-neutral-700">
+              <div className="p-2.5 rounded-xl bg-[#F6F1E8] border border-[#ECE6DC] text-[11px]">
+                <span className="font-bold text-[#14110F]">
                   {data.storeName || "Store"} replied:{" "}
                 </span>
-                <span className="text-neutral-600">{rev.merchantReply}</span>
+                <span className="text-[#4A4540]">{rev.merchantReply}</span>
               </div>
             )}
           </div>

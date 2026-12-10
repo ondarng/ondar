@@ -1001,52 +1001,47 @@ function CheckoutContent({
                 </p>
               </div>
 
-              {/* Big Locked Amount Card */}
-              <div className="bg-[#F8F9FA] border border-gray-100 rounded-3xl p-5 space-y-1">
-                <p className="text-xs text-gray-500 font-medium">Locked amount to pay</p>
-                <div className="flex items-baseline justify-between">
-                  <p className="text-3xl font-bold text-gray-900 tracking-tight">
+              {/* 6-Hour Stock Hold Banner (.hold) */}
+              <div className="bg-[#FFF5DC] border border-[#F3DFA2] rounded-2xl p-3.5 flex items-center gap-3">
+                <span className="text-2xl select-none" aria-hidden="true">
+                  ⏳
+                </span>
+                <div className="text-xs text-[#7A5B12]">
+                  <p className="font-extrabold text-[13px] text-[#14110F]">
+                    Your items are reserved · {countdownFormatted} remaining
+                  </p>
+                  <p className="mt-0.5 leading-relaxed">
+                    {isPaymentSent
+                      ? "Payment claim submitted — stock stays held for 6 hours while the seller confirms."
+                      : "Transfer the exact amount before the hold timer ends."}
+                  </p>
+                </div>
+              </div>
+
+              {/* Centered Transfer Amount (.amount) */}
+              <div className="text-center py-2">
+                <small className="text-[11.5px] text-[#8B847C] font-bold">
+                  Transfer exactly
+                </small>
+                <div className="flex items-center justify-center gap-2">
+                  <p className="text-[34px] font-black text-[#14110F] tracking-[-0.03em]">
                     ₦{totalFormatted}
                   </p>
                   <button
                     type="button"
                     onClick={() => copyToClipboard(totalFormatted.replace(/,/g, ""), "amount")}
-                    className="text-xs font-bold text-[#00A859] flex items-center gap-1 hover:underline cursor-pointer"
+                    className="text-xs font-extrabold text-[#0B6B4B] bg-white border border-[#ECE6DC] px-2.5 py-1 rounded-lg hover:bg-[#F6F1E8] cursor-pointer"
                   >
-                    {copiedField === "amount" ? (
-                      <>
-                        <Check className="w-3.5 h-3.5" />
-                        <span>Copied</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-3.5 h-3.5" />
-                        <span>Copy</span>
-                      </>
-                    )}
+                    {copiedField === "amount" ? "Copied" : "Copy"}
                   </button>
                 </div>
-                <p className="text-xs text-[#00A859] font-medium pt-1">
-                  Products: ₦{subtotalNaira} · {deliveryType === "pickup" ? "Pickup: Free" : `Delivery: ${deliveryFeeKobo === 0 ? "Free" : `₦${deliveryFeeFormatted}`}`}
+                <p className="text-xs text-[#0B6B4B] font-semibold mt-0.5">
+                  Products: ₦{subtotalNaira} ·{" "}
+                  {deliveryType === "pickup"
+                    ? "Pickup: Free"
+                    : `Delivery: ${deliveryFeeKobo === 0 ? "Free" : `₦${deliveryFeeFormatted}`}`}
                   {processingFeeKobo > 0 ? ` · Fee: ₦${processingFeeFormatted}` : ""}
                 </p>
-              </div>
-
-              {/* 6-Hour Stock Hold Countdown Card */}
-              <div className="bg-[#FEF3C7]/50 border border-[#FDE68A] rounded-2xl p-4 flex items-start gap-3">
-                <div className="w-6 h-6 rounded-full border-2 border-[#92400E] flex items-center justify-center text-[#92400E] flex-shrink-0 mt-0.5">
-                  <Clock className="w-3.5 h-3.5 stroke-[2.5]" />
-                </div>
-                <div className="text-xs text-[#92400E]">
-                  <p className="font-bold">
-                    Stock reserved · {countdownFormatted} remaining
-                  </p>
-                  <p className="mt-1 leading-relaxed text-[#A16207]">
-                    {isPaymentSent
-                      ? "Your payment claim has been submitted. Your stock hold is locked for 6 hours while the vendor confirms receipt."
-                      : "Your items are held for 6 hours while waiting for payment. Transfer the exact amount or tap 'I have sent the payment' to secure your reservation."}
-                  </p>
-                </div>
               </div>
 
               {/* Payment Method Switcher (if merchant has Paystack enabled) */}
@@ -1079,82 +1074,61 @@ function CheckoutContent({
                 </div>
               )}
 
-              {/* BANK TRANSFER DETAILS CARD */}
+              {/* BANK TRANSFER DETAILS CARD (Prototype v3 Dark Gradient .bank Card) */}
               {activePaymentMethod === "bank_transfer" && (
-                <div className="bg-white border border-neutral-200 rounded-2xl p-4.5 space-y-3.5">
-                  <div className="flex items-center justify-between pb-2 border-b border-neutral-100">
-                    <span className="text-xs font-bold text-neutral-900 flex items-center gap-1.5">
-                      <Building2 className="w-4 h-4 text-[#00A859]" />
-                      <span>Vendor Bank Account</span>
-                    </span>
-                    <span className="text-[11px] font-bold text-[#00A859] px-2 py-0.5 rounded-full bg-[#E8F8EF]">
-                      Verified by NIBSS
-                    </span>
-                  </div>
-
+                <div className="space-y-3">
                   {bankDetails ? (
-                    <div className="space-y-3">
-                      {/* Account Number */}
-                      <div>
-                        <div className="flex items-center justify-between mb-1">
-                          <span className="text-xs font-bold text-neutral-500">
-                            Account Number
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              copyToClipboard(bankDetails.accountNumber, "account")
-                            }
-                            className="text-xs font-bold text-[#00A859] flex items-center gap-1 hover:underline cursor-pointer"
-                          >
-                            {copiedField === "account" ? (
-                              <>
-                                <Check className="w-3.5 h-3.5" />
-                                <span>Copied</span>
-                              </>
-                            ) : (
-                              <>
-                                <Copy className="w-3.5 h-3.5" />
-                                <span>Copy number</span>
-                              </>
-                            )}
-                          </button>
-                        </div>
-                        <p className="text-xl font-black font-mono tracking-wider text-neutral-900 select-all">
+                    <div className="relative overflow-hidden rounded-[22px] bg-gradient-to-br from-[#14110F] to-[#2B2622] text-white p-[18px] space-y-2">
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute -right-8 -bottom-8 w-32 h-32 rounded-full bg-[#E9B44C]/20"
+                      />
+                      <div className="flex items-center justify-between gap-2">
+                        <small className="text-[10.5px] tracking-[0.12em] uppercase text-white/60 font-bold">
+                          {businessName} · {bankDetails.bankName}
+                        </small>
+                        <span className="text-[10px] font-bold text-[#FFE3A1] px-2 py-0.5 rounded-full bg-white/10">
+                          Verified by NIBSS
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 pt-1">
+                        <p className="text-[26px] font-black font-mono tracking-[0.04em] text-white select-all">
                           {bankDetails.accountNumber}
                         </p>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            copyToClipboard(bankDetails.accountNumber, "account")
+                          }
+                          className="text-[11.5px] font-bold bg-white/15 hover:bg-white/25 px-3 py-1.5 rounded-[10px] flex items-center gap-1 cursor-pointer relative z-10"
+                        >
+                          {copiedField === "account" ? (
+                            <>
+                              <Check className="w-3.5 h-3.5 text-[#E9B44C]" />
+                              <span>Copied</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="w-3.5 h-3.5" />
+                              <span>Copy</span>
+                            </>
+                          )}
+                        </button>
                       </div>
 
-                      {/* Bank Name */}
-                      <div>
-                        <span className="text-xs font-bold text-neutral-500 block mb-0.5">
-                          Bank Name
-                        </span>
-                        <p className="text-sm font-bold text-neutral-900">
-                          {bankDetails.bankName}
-                        </p>
-                      </div>
-
-                      {/* Account Name */}
-                      <div>
-                        <span className="text-xs font-bold text-neutral-500 block mb-0.5">
-                          Account Name
-                        </span>
-                        <p className="text-sm font-bold text-neutral-900">
-                          {bankDetails.accountName}
-                        </p>
-                      </div>
+                      <p className="text-[13.5px] font-semibold text-white/85">
+                        {bankDetails.accountName}
+                      </p>
 
                       {/* Payment Reference */}
-                      <div className="pt-2 border-t border-neutral-100 flex items-center justify-between">
-                        <div>
-                          <span className="text-xs font-bold text-neutral-500 block mb-0.5">
-                            Payment Reference
-                          </span>
-                          <p className="text-xs font-mono font-bold text-neutral-900 select-all">
+                      <div className="pt-2.5 mt-1 border-t border-white/10 flex items-center justify-between text-xs">
+                        <span className="text-white/70">
+                          Reference:{" "}
+                          <strong className="font-mono text-white select-all">
                             OND-{createdOrderNumber || 1048}
-                          </p>
-                        </div>
+                          </strong>
+                        </span>
                         <button
                           type="button"
                           onClick={() =>
@@ -1163,54 +1137,42 @@ function CheckoutContent({
                               "reference"
                             )
                           }
-                          className="text-xs font-bold text-[#00A859] flex items-center gap-1 hover:underline cursor-pointer"
+                          className="text-xs font-bold text-[#FFE3A1] flex items-center gap-1 hover:underline cursor-pointer relative z-10"
                         >
-                          {copiedField === "reference" ? (
-                            <>
-                              <Check className="w-3.5 h-3.5" />
-                              <span>Copied</span>
-                            </>
-                          ) : (
-                            <>
-                              <Copy className="w-3.5 h-3.5" />
-                              <span>Copy reference</span>
-                            </>
-                          )}
+                          {copiedField === "reference" ? "Copied" : "Copy reference"}
                         </button>
                       </div>
-
-                      {/* Optional Sender Name for fast WhatsApp verification */}
-                      {!isPaymentSent && (
-                        <div className="pt-2 border-t border-neutral-100 space-y-1.5">
-                          <label
-                            htmlFor="sender-name-input"
-                            className="text-xs font-bold text-neutral-700 block"
-                          >
-                            Name on your transfer account <span className="font-normal text-neutral-400">(optional)</span>
-                          </label>
-                          <input
-                            id="sender-name-input"
-                            type="text"
-                            value={senderName}
-                            onChange={(e) => setSenderName(e.target.value)}
-                            placeholder="e.g. Tolu Adeyemi — helps confirm faster"
-                            className="w-full border border-neutral-200 rounded-xl px-3.5 py-2.5 text-xs text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:border-[#00A859] bg-neutral-50/50 focus:bg-white transition-colors"
-                          />
-                          <p className="text-[11px] text-neutral-400">
-                            Tapping &ldquo;I have sent the payment&rdquo; locks your hold for 6 hours and opens WhatsApp to send your receipt screenshot.
-                          </p>
-                        </div>
-                      )}
                     </div>
                   ) : (
-                    <div className="p-3 text-center text-xs text-neutral-500">
+                    <div className="p-4 rounded-2xl bg-white border border-[#ECE6DC] text-center text-xs text-[#4A4540]">
                       Payment details are being configured by the vendor.
                     </div>
                   )}
 
+                  {/* Optional Sender Name for fast WhatsApp verification */}
+                  {bankDetails && !isPaymentSent && (
+                    <div className="p-3.5 rounded-2xl bg-white border border-[#ECE6DC] space-y-1.5">
+                      <label
+                        htmlFor="sender-name-input"
+                        className="text-xs font-extrabold text-[#14110F] block"
+                      >
+                        Name on your transfer account{" "}
+                        <span className="font-normal text-[#8B847C]">(optional)</span>
+                      </label>
+                      <input
+                        id="sender-name-input"
+                        type="text"
+                        value={senderName}
+                        onChange={(e) => setSenderName(e.target.value)}
+                        placeholder="e.g. Tolu Adeyemi — helps confirm faster"
+                        className="w-full border border-[#ECE6DC] rounded-xl px-3.5 py-2.5 text-xs text-[#14110F] placeholder:text-[#8B847C] focus:outline-none focus:border-[#00A859] bg-[#FBF8F3] focus:bg-white transition-colors"
+                      />
+                    </div>
+                  )}
+
                   {/* Mandatory PRD Disclaimer */}
-                  <div className="pt-2 border-t border-neutral-100 text-[11px] text-neutral-500 leading-relaxed italic">
-                    Ondar does not hold your payment, pay only to the account shown.
+                  <div className="text-[11px] text-[#8B847C] text-center leading-relaxed">
+                    Ondar does not hold your payment — pay only to the account shown above.
                   </div>
                 </div>
               )}

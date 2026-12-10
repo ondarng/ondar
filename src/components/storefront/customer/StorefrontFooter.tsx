@@ -43,15 +43,20 @@ export function StorefrontFooter({
 
   return (
     <>
-      <footer className="mt-12 pt-6 border-t border-neutral-100 text-center pb-8">
-        <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-semibold text-[#00A859]">
+      <footer className="mt-10 pt-6 border-t border-[#ECE6DC] text-center pb-10 text-[11.5px] text-[#8B847C] leading-relaxed">
+        <p className="font-extrabold text-[#4A4540] text-xs">{businessName}</p>
+        <p className="mt-0.5">
+          {returnPolicy ? returnPolicy : "Message us on WhatsApp for questions or order help"}
+        </p>
+
+        <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-bold text-[#0B6B4B] mt-3">
           {storeSlug ? (
             <Link
               href={`/s/${storeSlug}/policies`}
               className="hover:underline flex items-center gap-1 cursor-pointer"
             >
               <FileText className="w-3.5 h-3.5" />
-              <span>Store Policies</span>
+              <span>Store policies</span>
             </Link>
           ) : null}
           <button
@@ -70,7 +75,6 @@ export function StorefrontFooter({
           </button>
         </div>
 
-        {/* Social Links In Footer */}
         <div className="flex justify-center mt-3.5">
           <StorefrontSocialLinks
             instagram={instagram}
@@ -81,62 +85,69 @@ export function StorefrontFooter({
           />
         </div>
 
-        <p className="text-xs text-neutral-400 mt-4 flex items-center justify-center gap-1">
+        <p className="text-[11.5px] text-[#8B847C] mt-4 flex items-center justify-center gap-1">
           <span>Powered by</span>
-          <span className="font-black text-neutral-900 tracking-tight">
-            ondar<span className="text-[#00A859]">.</span>
+          <span className="font-black text-[#14110F] tracking-tight">
+            ondar<span className="text-[#0B6B4B]">.</span>
           </span>
         </p>
       </footer>
 
-      {/* Store Information Modal */}
+      {/* Store Information Bottom Sheet */}
       {modalType === "info" && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4">
-          <div className="w-full max-w-[430px] rounded-3xl bg-white p-5 space-y-4 animate-in slide-in-from-bottom-5">
+        <div
+          onClick={() => setModalType(null)}
+          className="fixed inset-0 z-50 flex items-end justify-center bg-[#14110F]/50 backdrop-blur-[3px]"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-[440px] rounded-t-[30px] bg-[#FBF8F3] px-5 pt-2.5 pb-6 space-y-4 animate-in slide-in-from-bottom-5"
+          >
+            <div className="w-11 h-1.5 rounded-full bg-[#D9D2C6] mx-auto mb-2" />
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-black text-neutral-900">Store information</h3>
+              <h3 className="text-lg font-black text-[#14110F]">Store information</h3>
               <button
                 type="button"
                 onClick={() => setModalType(null)}
-                className="p-1 text-neutral-400 hover:text-neutral-700 cursor-pointer"
+                className="w-8 h-8 rounded-full bg-white border border-[#ECE6DC] flex items-center justify-center text-[#4A4540] hover:text-[#14110F] cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="space-y-3 text-xs text-neutral-600">
-              <div className="flex items-start gap-2.5">
-                <MapPin className="w-4 h-4 text-[#00A859] flex-shrink-0 mt-0.5" />
+            <div className="space-y-3 text-xs text-[#4A4540]">
+              <div className="flex items-start gap-2.5 p-3.5 rounded-2xl bg-white border border-[#ECE6DC]">
+                <MapPin className="w-4 h-4 text-[#0B6B4B] flex-shrink-0 mt-0.5" />
                 <div>
-                  <p className="font-bold text-neutral-900">{businessName}</p>
-                  <p className="text-neutral-500">
+                  <p className="font-bold text-[#14110F]">{businessName}</p>
+                  <p className="text-[#8B847C]">
                     {city}, {state}
                   </p>
                 </div>
               </div>
 
               {returnPolicy && (
-                <div className="p-3 rounded-2xl bg-neutral-50 border border-neutral-100">
-                  <p className="font-bold text-neutral-900 mb-1">Return policy</p>
-                  <p className="text-neutral-600 leading-relaxed">{returnPolicy}</p>
+                <div className="p-3.5 rounded-2xl bg-white border border-[#ECE6DC]">
+                  <p className="font-bold text-[#14110F] mb-1">Return policy</p>
+                  <p className="text-[#4A4540] leading-relaxed">{returnPolicy}</p>
                 </div>
               )}
 
               {storeSlug && (
-                <div className="pt-1">
+                <div>
                   <Link
                     href={`/s/${storeSlug}/policies`}
                     onClick={() => setModalType(null)}
-                    className="w-full py-2.5 px-3 rounded-xl bg-neutral-50 hover:bg-neutral-100 border border-neutral-200 text-[#00A859] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors"
+                    className="w-full py-3 px-3.5 rounded-2xl bg-white hover:bg-[#F6F1E8] border border-[#ECE6DC] text-[#0B6B4B] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors"
                   >
                     <FileText className="w-3.5 h-3.5" />
-                    <span>View Full Store Policies Page →</span>
+                    <span>View full store policies →</span>
                   </Link>
                 </div>
               )}
 
-              <div className="flex items-center gap-2 text-neutral-500 pt-1">
-                <ShieldCheck className="w-4 h-4 text-[#00A859]" />
+              <div className="flex items-center gap-2 text-[#8B847C] pt-1">
+                <ShieldCheck className="w-4 h-4 text-[#0B6B4B]" />
                 <span>Verified Ondar Merchant Store</span>
               </div>
             </div>
@@ -144,7 +155,7 @@ export function StorefrontFooter({
             <button
               type="button"
               onClick={() => setModalType(null)}
-              className="w-full h-11 rounded-xl bg-neutral-100 text-neutral-800 text-xs font-bold hover:bg-neutral-200 cursor-pointer"
+              className="w-full h-11 rounded-2xl bg-white border border-[#ECE6DC] text-[#14110F] text-xs font-extrabold hover:bg-[#F6F1E8] cursor-pointer"
             >
               Close
             </button>
@@ -152,22 +163,29 @@ export function StorefrontFooter({
         </div>
       )}
 
-      {/* Contact Seller Modal */}
+      {/* Contact Seller Bottom Sheet */}
       {modalType === "contact" && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4">
-          <div className="w-full max-w-[430px] rounded-3xl bg-white p-5 space-y-4 animate-in slide-in-from-bottom-5">
+        <div
+          onClick={() => setModalType(null)}
+          className="fixed inset-0 z-50 flex items-end justify-center bg-[#14110F]/50 backdrop-blur-[3px]"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-[440px] rounded-t-[30px] bg-[#FBF8F3] px-5 pt-2.5 pb-6 space-y-4 animate-in slide-in-from-bottom-5"
+          >
+            <div className="w-11 h-1.5 rounded-full bg-[#D9D2C6] mx-auto mb-2" />
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-black text-neutral-900">Contact seller</h3>
+              <h3 className="text-lg font-black text-[#14110F]">Contact seller</h3>
               <button
                 type="button"
                 onClick={() => setModalType(null)}
-                className="p-1 text-neutral-400 hover:text-neutral-700 cursor-pointer"
+                className="w-8 h-8 rounded-full bg-white border border-[#ECE6DC] flex items-center justify-center text-[#4A4540] hover:text-[#14110F] cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <p className="text-xs text-neutral-500 leading-relaxed">
+            <p className="text-xs text-[#8B847C] leading-relaxed">
               Have questions about products, custom orders, or delivery timing? Reach out directly.
             </p>
 
@@ -177,7 +195,7 @@ export function StorefrontFooter({
                   href={waUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full h-12 rounded-2xl bg-[#25D366] hover:bg-[#20ba59] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-2xs transition-colors"
+                  className="w-full h-12 rounded-2xl bg-[#25D366] hover:bg-[#20ba59] text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-[0_10px_20px_-8px_rgba(37,211,102,0.6)] transition-colors"
                 >
                   <WhatsAppIcon className="w-4 h-4 text-white" />
                   <span>Chat on WhatsApp</span>
@@ -187,18 +205,18 @@ export function StorefrontFooter({
               {phoneNumber && (
                 <a
                   href={`tel:${phoneNumber}`}
-                  className="w-full h-12 rounded-2xl border border-neutral-200 hover:bg-neutral-50 text-neutral-900 font-bold text-xs flex items-center justify-center gap-2 shadow-2xs"
+                  className="w-full h-12 rounded-2xl border border-[#ECE6DC] hover:bg-[#F6F1E8] bg-white text-[#14110F] font-bold text-xs flex items-center justify-center gap-2"
                 >
-                  <Phone className="w-4 h-4" />
+                  <Phone className="w-4 h-4 text-[#0B6B4B]" />
                   <span>Call {phoneNumber}</span>
                 </a>
               )}
 
-              {/* Social Channels inside Contact Modal */}
               <div className="pt-1">
                 <StorefrontSocialLinks
                   instagram={instagram}
                   tiktok={tiktok}
+                  twitter={twitter}
                   whatsappNumber={null}
                   variant="pills"
                 />
@@ -208,7 +226,7 @@ export function StorefrontFooter({
             <button
               type="button"
               onClick={() => setModalType(null)}
-              className="w-full h-10 rounded-xl bg-neutral-100 text-neutral-800 text-xs font-bold hover:bg-neutral-200 cursor-pointer"
+              className="w-full h-11 rounded-2xl bg-white border border-[#ECE6DC] text-[#4A4540] text-xs font-bold hover:text-[#14110F] cursor-pointer"
             >
               Cancel
             </button>

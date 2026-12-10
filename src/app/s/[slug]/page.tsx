@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Metadata } from "next";
 import { Eye, X } from "lucide-react";
 import { prisma } from "@/lib/prisma";
+import { ShippingStateRate } from "@/lib/shipping";
 import { resolveTemplateId, STOREFRONT_TEMPLATES } from "@/lib/storefront-templates";
 import {
   StorefrontCatalogClient,
@@ -59,7 +60,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 
   const title = `${profile.businessName} — Order Online`;
-  const description = profile.description || `Browse and order directly from ${profile.businessName}. Direct bank transfer with instant stock reservation.`;
+  const description =
+    profile.description ||
+    `Browse and order directly from ${profile.businessName}. Direct bank transfer with instant stock reservation.`;
   const storeUrl = `https://${slug}.ondar.ng`;
   const imageUrl = profile.logoUrl || `https://${slug}.ondar.ng/ondar-logo.png`;
 
@@ -97,10 +100,73 @@ export default async function PublicStorefrontPage({ params, searchParams }: Pro
   }
 
   const rawProducts = profile.merchant.products;
-  // Non-destructive preview: presentation-only, never persists to merchant profile
   const templateId = resolveTemplateId(profile.templateId, previewTemplate);
-  const isPreviewing = Boolean(previewTemplate && Object.prototype.hasOwnProperty.call(STOREFRONT_TEMPLATES, previewTemplate));
+  const isPreviewing = Boolean(
+    previewTemplate && Object.prototype.hasOwnProperty.call(STOREFRONT_TEMPLATES, previewTemplate)
+  );
   const activeTemplateConfig = STOREFRONT_TEMPLATES[templateId];
+  const isDefaultTemplate =
+    templateId !== "food" && templateId !== "fashion" && templateId !== "electronics";
+
+  let stateRates: ShippingStateRate[] = [];
+  let bankDetails: { bankName: string; accountNumber: string; accountName: string } | null = null;
+
+  if (isDefaultTemplate) {
+    const [payoutAccount, rawRates] = await Promise.all([
+      prisma.payoutAccount.findUnique({
+        where: { merchantId: profile.merchantId },
+      }),
+      prisma.shippingRate.findMany({
+        where: { merchantId: profile.merchantId },
+        orderBy: { createdAt: "asc" },
+      }),
+    ]);
+
+    if (payoutAccount && payoutAccount.accountNumber) {
+      bankDetails = {
+        bankName: payoutAccount.bankName,
+        accountNumber: payoutAccount.accountNumber,
+        accountName: payoutAccount.accountName,
+      };
+    }
+
+    const stateRateMap = new Map<string, ShippingStateRate>();
+    rawRates
+      .filter((r) => !r.parentId)
+      .forEach((r) => {
+        stateRateMap.set(r.id, {
+          id: r.id,
+          state: r.state,
+          deliveryName: r.deliveryName,
+          isFree: r.isFree,
+          feeKobo: Number(r.feeKobo),
+          feeNaira: Number(r.feeKobo) / 100,
+          estimatedDelivery: r.estimatedDelivery,
+          overrides: [],
+        });
+      });
+
+    rawRates
+      .filter((r) => r.parentId)
+      .forEach((r) => {
+        const parent = stateRateMap.get(r.parentId!);
+        if (parent) {
+          parent.overrides.push({
+            id: r.id,
+            parentId: r.parentId!,
+            state: r.state,
+            area: r.area || "",
+            deliveryName: r.deliveryName,
+            isFree: r.isFree,
+            feeKobo: Number(r.feeKobo),
+            feeNaira: Number(r.feeKobo) / 100,
+            estimatedDelivery: r.estimatedDelivery,
+          });
+        }
+      });
+
+    stateRates = Array.from(stateRateMap.values());
+  }
 
   const products: CatalogProduct[] = rawProducts.map((p) => ({
     id: p.id,
@@ -128,16 +194,16 @@ export default async function PublicStorefrontPage({ params, searchParams }: Pro
   }));
 
   const previewBanner = isPreviewing ? (
-    <div className="sticky top-0 z-50 bg-neutral-900 text-white text-xs px-4 py-2 flex items-center justify-between border-b border-neutral-800 shadow-md">
+    <div className="sticky top-0 z-50 bg-[#14110F] text-white text-xs px-4 py-2 flex items-center justify-between border-b border-[#2B2622] shadow-md">
       <div className="flex items-center gap-2">
-        <Eye className="w-3.5 h-3.5 text-[#00A859]" />
+        <Eye className="w-3.5 h-3.5 text-[#E9B44C]" />
         <span>
           Previewing <strong>{activeTemplateConfig.name}</strong> · Not saved
         </span>
       </div>
       <Link
         href={`/s/${slug}`}
-        className="text-[11px] font-bold text-neutral-400 hover:text-white flex items-center gap-1"
+        className="text-[11px] font-bold text-white/70 hover:text-white flex items-center gap-1"
       >
         <span>Exit preview</span>
         <X className="w-3.5 h-3.5" />
@@ -148,7 +214,9 @@ export default async function PublicStorefrontPage({ params, searchParams }: Pro
   return (
     <>
       <StorefrontBeacon slug={slug} />
-      <StorefrontPromoBanner storeSlug={slug} announcementText={profile.announcementText} />
+      {!isDefaultTemplate && (
+        <StorefrontPromoBanner storeSlug={slug} announcementText={profile.announcementText} />
+      )}
       {previewBanner}
       {templateId === "food" ? (
         <FoodCatalogClient
@@ -225,9 +293,11 @@ export default async function PublicStorefrontPage({ params, searchParams }: Pro
           businessName={profile.businessName}
           storeSlug={slug}
           description={profile.description}
+          announcementText={profile.announcementText}
           logoUrl={profile.logoUrl}
           city={profile.city}
           state={profile.state}
+          pickupAddress={profile.address}
           whatsappNumber={profile.whatsappNumber}
           phoneNumber={profile.phoneNumber || undefined}
           instagram={profile.instagram}
@@ -235,11 +305,15 @@ export default async function PublicStorefrontPage({ params, searchParams }: Pro
           twitter={profile.twitter}
           returnPolicy={profile.returnPolicy}
           deliveryCoverage={profile.deliveryCoverage}
+          deliveryEnabled={profile.deliveryEnabled}
+          pickupEnabled={profile.pickupEnabled}
+          shippingRates={stateRates}
+          initialBankDetails={bankDetails}
           products={products}
           previewTemplate={previewTemplate}
         />
       )}
-      <StorefrontReviewsSection storeSlug={slug} />
+      {!isDefaultTemplate && <StorefrontReviewsSection storeSlug={slug} />}
     </>
   );
 }

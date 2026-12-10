@@ -34,9 +34,11 @@ function formatCountdown(msRemaining: number): string {
 function StorefrontPromoBannerInner({
   storeSlug,
   announcementText,
+  inlineInShell = false,
 }: {
   storeSlug: string;
   announcementText?: string | null;
+  inlineInShell?: boolean;
 }) {
   const searchParams = useSearchParams();
   const [promo, setPromo] = useState<ActivePromo | null>(null);
@@ -49,8 +51,10 @@ function StorefrontPromoBannerInner({
   useEffect(() => {
     const urlPromo = searchParams.get("promo");
     if (urlPromo && urlPromo.trim()) {
+      const upper = urlPromo.trim().toUpperCase();
       try {
-        sessionStorage.setItem(`ondar_promo_${cleanSlug}`, urlPromo.trim().toUpperCase());
+        sessionStorage.setItem(`ondar_promo_${cleanSlug}`, upper);
+        window.dispatchEvent(new CustomEvent("ondar-promo-saved", { detail: upper }));
       } catch {
         // Ignore
       }
@@ -95,6 +99,7 @@ function StorefrontPromoBannerInner({
     if (!promo) return;
     try {
       sessionStorage.setItem(`ondar_promo_${cleanSlug}`, promo.code);
+      window.dispatchEvent(new CustomEvent("ondar-promo-saved", { detail: promo.code }));
       setSavedCodeToast(true);
       setTimeout(() => setSavedCodeToast(false), 2000);
     } catch {
@@ -103,9 +108,9 @@ function StorefrontPromoBannerInner({
   };
 
   return (
-    <div className="sticky top-0 z-40">
+    <div className={inlineInShell ? "w-full" : "sticky top-0 z-40"}>
       {cleanAnnouncement && (
-        <div className="bg-[#064E3B] text-emerald-50 py-1.5 text-[11px] font-bold overflow-hidden border-b border-emerald-900/40">
+        <div className="bg-[#0B6B4B] text-[#EFFFF6] py-2 text-[11.5px] font-bold tracking-[0.02em] overflow-hidden whitespace-nowrap">
           <div className="animate-ondar-marquee px-4">
             {cleanAnnouncement}
           </div>
@@ -113,12 +118,12 @@ function StorefrontPromoBannerInner({
       )}
 
       {hasActivePromo && promo && (
-        <div className="bg-neutral-900 text-white px-4 py-2.5 text-xs border-b border-neutral-800 shadow-xs">
-          <div className="max-w-[480px] mx-auto flex flex-wrap items-center justify-between gap-2">
+        <div className="bg-[#14110F] text-white px-4 py-2.5 text-xs border-b border-[#2B2622]">
+          <div className="max-w-[440px] mx-auto flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 min-w-0">
               <span className="font-semibold truncate">{headline}</span>
               {promo.appliesToCategory && (
-                <span className="text-[10px] text-neutral-300 hidden sm:inline">
+                <span className="text-[10px] text-white/70 hidden sm:inline">
                   ({promo.appliesToCategory})
                 </span>
               )}
@@ -126,7 +131,7 @@ function StorefrontPromoBannerInner({
 
             <div className="flex items-center gap-2 shrink-0 ml-auto">
               {promo.showTimer && expiresMs !== null && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-mono text-[11px] font-bold">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E9B44C]/20 text-[#FFE3A1] font-mono text-[11px] font-bold">
                   <Clock className="w-3 h-3" />
                   {formatCountdown(expiresMs - nowMs)}
                 </span>
@@ -136,12 +141,12 @@ function StorefrontPromoBannerInner({
                 <button
                   type="button"
                   onClick={handleSaveCode}
-                  className="px-2 py-0.5 rounded-full bg-[#00A859] hover:bg-[#00964E] text-white font-bold text-[10px] inline-flex items-center gap-1 cursor-pointer transition-colors"
+                  className="px-2.5 py-1 rounded-full bg-[#E9B44C] hover:brightness-105 text-[#14110F] font-extrabold text-[10.5px] inline-flex items-center gap-1 cursor-pointer transition-all"
                 >
                   {savedCodeToast ? (
                     <>
                       <Check className="w-3 h-3" />
-                      <span>Saved</span>
+                      <span>Applied</span>
                     </>
                   ) : (
                     <span>Apply {promo.code}</span>
@@ -159,13 +164,19 @@ function StorefrontPromoBannerInner({
 export function StorefrontPromoBanner({
   storeSlug,
   announcementText,
+  inlineInShell = false,
 }: {
   storeSlug: string;
   announcementText?: string | null;
+  inlineInShell?: boolean;
 }) {
   return (
     <Suspense fallback={null}>
-      <StorefrontPromoBannerInner storeSlug={storeSlug} announcementText={announcementText} />
+      <StorefrontPromoBannerInner
+        storeSlug={storeSlug}
+        announcementText={announcementText}
+        inlineInShell={inlineInShell}
+      />
     </Suspense>
   );
 }

@@ -803,6 +803,10 @@ function StorefrontCatalogInner({
                   <span>Delivery</span>
                   <span className="text-[#8B847C]">Calculated at next step</span>
                 </div>
+                <div className="flex justify-between">
+                  <span>Have a promo code?</span>
+                  <span className="font-bold text-[#0B6B4B]">Add at checkout</span>
+                </div>
                 <div className="flex justify-between border-t border-dashed border-[#ECE6DC] pt-2.5 mt-2 text-[16px] font-black text-[#14110F]">
                   <span>Total</span>
                   <span>₦{subtotalNaira}</span>

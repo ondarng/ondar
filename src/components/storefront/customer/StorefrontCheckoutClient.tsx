@@ -925,7 +925,8 @@ function CheckoutContent({
   };
 
   return (
-    <div className="min-h-screen bg-[#FDFDFD] antialiased text-gray-900 flex flex-col justify-between selection:bg-[#00A859]/20 selection:text-[#00A859]">
+    <div className="min-h-screen bg-[#E9E4DA] antialiased text-[#14110F] flex justify-center selection:bg-[#0B6B4B]/20 selection:text-[#0B6B4B]">
+      <div className="w-full max-w-[440px] bg-[#FBF8F3] min-h-screen flex flex-col justify-between shadow-[0_0_80px_rgba(0,0,0,0.1)]">
       <div>
         {/* Storefront Header */}
         <StorefrontHeader
@@ -935,7 +936,7 @@ function CheckoutContent({
           subtitle={tagline || "Everyday pieces, thoughtfully chosen"}
         />
 
-        <main className="w-full max-w-[440px] mx-auto px-4 pt-3 pb-8">
+        <main className="w-full px-4 pt-3 pb-8">
           {/* Back Navigation Button at Every Checkout Step */}
           <div className="mb-2">
             {currentStep === 1 ? (
@@ -1389,7 +1390,7 @@ function CheckoutContent({
             <>
               {/* Stepper Progress Pill (C02) */}
               <div className="w-full mt-1 mb-3">
-                <span className="inline-block px-3 py-1 rounded-full bg-neutral-100 text-neutral-700 text-xs font-semibold">
+                <span className="inline-block px-3 py-1 rounded-full bg-[#EFE9DE] text-[#14110F] text-xs font-bold">
                   {currentStep === 1 ? "1 · Delivery details" : "2 · Review order"}
                 </span>
               </div>
@@ -1541,14 +1542,14 @@ function CheckoutContent({
 
                   {/* Delivery vs Pickup Toggle */}
                   {isDeliveryAvailable && isPickupAvailable ? (
-                    <div className="grid grid-cols-2 p-1 bg-neutral-100 rounded-2xl">
+                    <div className="grid grid-cols-2 p-1 bg-[#EFE9DE] rounded-[14px] gap-1">
                       <button
                         type="button"
                         onClick={() => setDeliveryType("delivery")}
-                        className={`py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                        className={`py-2.5 rounded-[11px] text-xs font-extrabold flex items-center justify-center gap-2 transition-all cursor-pointer ${
                           deliveryType === "delivery"
-                            ? "bg-white text-neutral-900 shadow-xs"
-                            : "text-neutral-500 hover:text-neutral-800"
+                            ? "bg-white text-[#14110F] shadow-xs"
+                            : "text-[#4A4540] hover:text-[#14110F]"
                         }`}
                       >
                         <Truck className="w-4 h-4" />
@@ -1557,10 +1558,10 @@ function CheckoutContent({
                       <button
                         type="button"
                         onClick={() => setDeliveryType("pickup")}
-                        className={`py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                        className={`py-2.5 rounded-[11px] text-xs font-extrabold flex items-center justify-center gap-2 transition-all cursor-pointer ${
                           deliveryType === "pickup"
-                            ? "bg-white text-neutral-900 shadow-xs"
-                            : "text-neutral-500 hover:text-neutral-800"
+                            ? "bg-white text-[#14110F] shadow-xs"
+                            : "text-[#4A4540] hover:text-[#14110F]"
                         }`}
                       >
                         <Store className="w-4 h-4" />
@@ -1638,7 +1639,7 @@ function CheckoutContent({
                                 }`}
                               >
                                 {!isExplicitIntl && (
-                                  <span className="px-3 py-3 text-xs font-bold text-neutral-500 bg-neutral-50 border-r border-neutral-200 select-none">
+                                  <span className="px-3 py-3 text-xs font-extrabold text-[#4A4540] bg-[#F6F1E8] border-r border-[#ECE6DC] select-none">
                                     +234
                                   </span>
                                 )}
@@ -1673,8 +1674,9 @@ function CheckoutContent({
                                   className="flex-1 px-4 py-3 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none bg-transparent"
                                 />
                               </div>
-                              <p className="text-[11px] text-neutral-400 mt-1">
-                                Used for delivery and order updates. Saved as {formattedPhonePreview}.
+                              <p className="text-[11px] text-[#8B847C] mt-1">
+                                Used for delivery and order updates. Saved as{" "}
+                                <span className="font-bold text-[#0B6B4B]">{formattedPhonePreview}</span>.
                               </p>
                               {hasPhoneError && (
                                 <p className="text-xs text-red-600 mt-1.5 font-semibold">
@@ -1685,33 +1687,23 @@ function CheckoutContent({
                           );
                         })()}
 
-                        {/* Email (collapsed unless opened or prefilled for faster checkout) */}
-                        {showEmailField || email ? (
-                          <div>
-                            <div className="flex items-center justify-between mb-1.5">
-                              <label htmlFor="customer-email-input" className="text-xs font-bold text-neutral-900">
-                                Email address
-                              </label>
-                              <span className="text-xs text-neutral-400">Optional</span>
-                            </div>
-                            <input
-                              id="customer-email-input"
-                              type="email"
-                              value={email}
-                              onChange={(e) => setEmail(e.target.value)}
-                              placeholder="Add email for digital payment receipt"
-                              className="w-full border border-neutral-200 rounded-xl px-4 py-3 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:border-[#00A859] bg-white"
-                            />
+                        {/* Email (always visible so customers can receive digital receipts) */}
+                        <div>
+                          <div className="flex items-center justify-between mb-1.5">
+                            <label htmlFor="customer-email-input" className="text-xs font-bold text-[#14110F]">
+                              Email address
+                            </label>
+                            <span className="text-[11px] text-[#8B847C]">Optional · for receipt</span>
                           </div>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => setShowEmailField(true)}
-                            className="text-xs font-bold text-[#00A859] hover:underline cursor-pointer"
-                          >
-                            + Add email for receipt (optional)
-                          </button>
-                        )}
+                          <input
+                            id="customer-email-input"
+                            type="email"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            placeholder="you@example.com"
+                            className="w-full border border-[#ECE6DC] rounded-[14px] px-4 py-3 text-sm text-[#14110F] placeholder:text-[#8B847C] focus:outline-none focus:border-[#0B6B4B] bg-white"
+                          />
+                        </div>
                       </div>
 
                       {/* 2. FULFILMENT DETAILS */}
@@ -1882,18 +1874,18 @@ function CheckoutContent({
 
                   {/* Promo Code Box (for standard storefront orders) */}
                   {!isCustomDeal && (
-                    <div className="p-4 rounded-2xl bg-white border border-neutral-200 space-y-2.5 mt-4">
+                    <div className="p-4 rounded-[18px] bg-white border border-[#ECE6DC] space-y-2.5 mt-4">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-neutral-900">Promo code</span>
-                        <span className="text-[11px] text-neutral-400">Optional</span>
+                        <span className="text-xs font-extrabold text-[#14110F]">Have a promo code?</span>
+                        <span className="text-[11px] text-[#8B847C]">Optional</span>
                       </div>
                       {appliedPromo ? (
                         <div className="flex items-center justify-between px-3 py-2.5 rounded-xl bg-[#E8F8EF] border border-[#A7F3D0]">
                           <div className="text-xs">
-                            <span className="font-mono font-black text-[#007A41]">
+                            <span className="font-mono font-black text-[#0B6B4B]">
                               {appliedPromo.code}
                             </span>
-                            <span className="text-[#047857] font-semibold ml-2">
+                            <span className="text-[#0B6B4B] font-semibold ml-2">
                               ({appliedPromo.label})
                             </span>
                           </div>
@@ -1908,7 +1900,7 @@ function CheckoutContent({
                                 // Ignore
                               }
                             }}
-                            className="text-[11px] font-bold text-red-600 hover:underline cursor-pointer"
+                            className="text-[11px] font-bold text-[#E4572E] hover:underline cursor-pointer"
                           >
                             Remove
                           </button>
@@ -1923,20 +1915,20 @@ function CheckoutContent({
                                 setPromoInput(e.target.value.toUpperCase());
                                 if (promoError) setPromoError(null);
                               }}
-                              placeholder="Enter code (e.g. SAVE10)"
-                              className="flex-1 min-w-0 border border-neutral-200 rounded-xl px-3.5 py-2.5 text-xs font-mono font-bold uppercase placeholder:font-sans placeholder:normal-case placeholder:font-normal placeholder:text-neutral-400 focus:outline-none focus:border-[#00A859]"
+                              placeholder="Enter promo code (e.g. SAVE10)"
+                              className="flex-1 min-w-0 border border-[#ECE6DC] rounded-[13px] px-3.5 py-2.5 text-xs font-mono font-bold uppercase text-[#14110F] placeholder:font-sans placeholder:normal-case placeholder:font-normal placeholder:text-[#8B847C] focus:outline-none focus:border-[#0B6B4B]"
                             />
                             <button
                               type="button"
                               onClick={handleApplyPromo}
                               disabled={isValidatingPromo || !promoInput.trim()}
-                              className="px-4 py-2.5 rounded-xl bg-neutral-900 hover:bg-neutral-800 disabled:bg-neutral-300 text-white text-xs font-bold cursor-pointer transition-colors"
+                              className="px-4 py-2.5 rounded-[13px] bg-[#14110F] hover:bg-[#2B2622] disabled:bg-neutral-300 text-white text-xs font-extrabold cursor-pointer transition-colors"
                             >
                               {isValidatingPromo ? "..." : "Apply"}
                             </button>
                           </div>
                           {promoError && (
-                            <p className="text-xs text-red-600 font-semibold">{promoError}</p>
+                            <p className="text-xs text-[#E4572E] font-semibold">{promoError}</p>
                           )}
                         </div>
                       )}
@@ -2137,8 +2129,8 @@ function CheckoutContent({
       {/* ============================================================== */}
       {/* STICKY BOTTOM BARS FOR ALL STEPS */}
       {/* ============================================================== */}
-      <div className="sticky bottom-0 left-0 right-0 z-20 bg-white border-t border-gray-100 shadow-[0_-4px_16px_rgba(0,0,0,0.05)]">
-        <div className="w-full max-w-[440px] mx-auto p-4">
+      <div className="sticky bottom-0 left-0 right-0 z-20 bg-[#FBF8F3]/95 backdrop-blur-md border-t border-[#ECE6DC] shadow-[0_-4px_16px_rgba(20,17,15,0.06)]">
+        <div className="w-full p-4">
           {/* Step 1 Bottom Bar (Screen C02) */}
           {currentStep === 1 && (
             <div>
@@ -2146,7 +2138,7 @@ function CheckoutContent({
                 type="button"
                 onClick={handleProceedToReview}
                 disabled={isBagEmpty}
-                className="w-full bg-[#00A859] hover:bg-[#008f4c] disabled:bg-neutral-300 disabled:cursor-not-allowed text-white font-bold rounded-xl py-3.5 flex items-center justify-center text-center cursor-pointer transition-colors shadow-sm active:scale-[0.99]"
+                className="w-full bg-[#0B6B4B] hover:bg-[#09593E] disabled:bg-neutral-300 disabled:cursor-not-allowed text-white font-extrabold rounded-[17px] py-3.5 flex items-center justify-center text-center cursor-pointer transition-colors shadow-[0_10px_22px_-10px_rgba(11,107,75,0.65)] active:scale-[0.99]"
               >
                 {isBagEmpty
                   ? "Your bag is empty · ₦0"
@@ -2157,7 +2149,7 @@ function CheckoutContent({
               <div className="text-center mt-2.5">
                 <Link
                   href={`/s/${storeSlug}/cart`}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-500 hover:text-neutral-800 transition-colors"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#4A4540] hover:text-[#14110F] transition-colors"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   <span>Back to bag</span>
@@ -2169,7 +2161,7 @@ function CheckoutContent({
           {/* Step 3 Bottom Bar ("One last look") */}
           {currentStep === 3 && (
             <>
-              <p className="text-sm font-bold text-gray-900 mb-2">
+              <p className="text-sm font-black text-[#14110F] mb-2">
                 You&apos;ll pay exactly ₦{totalFormatted}
               </p>
               {paymentError && (
@@ -2181,7 +2173,7 @@ function CheckoutContent({
                 type="button"
                 onClick={handlePlaceOrder}
                 disabled={isSubmitting}
-                className="w-full bg-[#00A859] hover:bg-[#008f4c] disabled:bg-gray-300 text-white font-medium rounded-xl py-3.5 flex items-center justify-center text-center cursor-pointer transition-colors"
+                className="w-full bg-[#0B6B4B] hover:bg-[#09593E] disabled:bg-gray-300 text-white font-extrabold rounded-[17px] py-3.5 flex items-center justify-center text-center cursor-pointer transition-colors shadow-[0_10px_22px_-10px_rgba(11,107,75,0.65)]"
               >
                 {isSubmitting ? "Placing order..." : "Place order"}
               </button>
@@ -2191,7 +2183,7 @@ function CheckoutContent({
                   setCurrentStep(1);
                   window.scrollTo({ top: 0, behavior: "smooth" });
                 }}
-                className="w-full mt-2 py-2.5 rounded-xl border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-700 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                className="w-full mt-2 py-2.5 rounded-[14px] border border-[#ECE6DC] bg-white hover:bg-[#F6F2EA] text-[#14110F] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Back to edit details</span>
@@ -2354,6 +2346,7 @@ function CheckoutContent({
           setIsAreaModalOpen(false);
         }}
       />
+      </div>
     </div>
   );
 }

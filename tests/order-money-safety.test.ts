@@ -190,6 +190,7 @@ vi.mock("@/lib/prisma", () => {
 });
 
 import { getCurrentMerchant } from "@/lib/auth";
+import { CONFIG } from "@/lib/config";
 import { computePaystackProcessingFeeKobo } from "@/lib/fees";
 import { POST as createOrderPOST } from "@/app/api/orders/route";
 import { PATCH as orderPatchPATCH } from "@/app/api/orders/[id]/route";
@@ -274,27 +275,38 @@ describe("Day 2 Money & Stock Safety", () => {
     expect(bankData.processingFeeKobo).toBe("0");
     expect(bankData.totalKobo).toBe("1000000");
 
-    // 2. PAYSTACK with CUSTOMER feeBearer ignores tampered 0 and computes exact fee
-    state.feeBearer = "CUSTOMER";
-    const paystackReq = new NextRequest("http://localhost/api/orders", {
-      method: "POST",
-      body: JSON.stringify({
-        storeSlug: "adas-edit",
-        customerName: "Tolu",
-        customerPhone: "+2348031234567",
-        deliveryType: "pickup",
-        paymentRoute: "PAYSTACK",
-        processingFeeKobo: 0, // TAMPERED!
-        items: [{ productId: "prod_1", quantity: 1 }],
-      }),
-    });
+    // 2. PAYSTACK is blocked with 403 when CONFIG.ENABLE_PAYSTACK is false
+    const makePaystackReq = () =>
+      new NextRequest("http://localhost/api/orders", {
+        method: "POST",
+        body: JSON.stringify({
+          storeSlug: "adas-edit",
+          customerName: "Tolu",
+          customerPhone: "+2348031234567",
+          deliveryType: "pickup",
+          paymentRoute: "PAYSTACK",
+          processingFeeKobo: 0, // TAMPERED!
+          items: [{ productId: "prod_1", quantity: 1 }],
+        }),
+      });
 
-    const paystackRes = await createOrderPOST(paystackReq);
-    const paystackData = await paystackRes.json();
-    const expectedFee = computePaystackProcessingFeeKobo(BigInt(1000000));
-    expect(paystackRes.status).toBe(200);
-    expect(paystackData.processingFeeKobo).toBe(expectedFee.toString());
-    expect(paystackData.totalKobo).toBe((BigInt(1000000) + expectedFee).toString());
+    const blockedPaystack = await createOrderPOST(makePaystackReq());
+    expect(blockedPaystack.status).toBe(403);
+
+    // 3. When PAYSTACK is enabled with CUSTOMER feeBearer, ignores tampered 0 and computes exact fee
+    state.feeBearer = "CUSTOMER";
+    const prevFlag = CONFIG.ENABLE_PAYSTACK;
+    (CONFIG as any).ENABLE_PAYSTACK = true;
+    try {
+      const paystackRes = await createOrderPOST(makePaystackReq());
+      const paystackData = await paystackRes.json();
+      const expectedFee = computePaystackProcessingFeeKobo(BigInt(1000000));
+      expect(paystackRes.status).toBe(200);
+      expect(paystackData.processingFeeKobo).toBe(expectedFee.toString());
+      expect(paystackData.totalKobo).toBe((BigInt(1000000) + expectedFee).toString());
+    } finally {
+      (CONFIG as any).ENABLE_PAYSTACK = prevFlag;
+    }
   });
 
   it("deduplicates simultaneous POSTs with the same Idempotency-Key and reserves stock once", async () => {

@@ -59,16 +59,24 @@ export async function POST(
     const holdUntil = new Date(Date.now() + 6 * 60 * 60 * 1000);
     const now = new Date();
 
-    const [updatedOrder] = await prisma.$transaction([
-      prisma.order.update({
-        where: { id },
+    const updated = await prisma.$transaction(async (tx) => {
+      const claim = await tx.order.updateMany({
+        where: {
+          id,
+          orderStatus: "AWAITING_PAYMENT",
+        },
         data: {
           orderStatus: "PAYMENT_SENT",
           paymentSentAt: now,
           holdExpiresAt: holdUntil,
         },
-      }),
-      prisma.orderEvent.create({
+      });
+
+      if (claim.count === 0) {
+        return false;
+      }
+
+      await tx.orderEvent.create({
         data: {
           orderId: id,
           fromStatus: "AWAITING_PAYMENT",
@@ -78,8 +86,19 @@ export async function POST(
             ? `Customer tapped 'I have sent the payment' via bank transfer. Sender name: ${cleanSenderName}.`
             : "Customer tapped 'I have sent the payment' via bank transfer.",
         },
-      }),
-    ]);
+      });
+
+      return true;
+    });
+
+    if (!updated) {
+      return NextResponse.json(
+        {
+          error: "Order is no longer awaiting payment (it may have expired or been cancelled).",
+        },
+        { status: 409 }
+      );
+    }
 
     const origin = process.env.NEXT_PUBLIC_APP_URL || getRequestOrigin(req);
     await sendMerchantOrderAlertEmail({
@@ -98,9 +117,9 @@ export async function POST(
 
     return NextResponse.json({
       success: true,
-      orderStatus: updatedOrder.orderStatus,
-      holdExpiresAt: updatedOrder.holdExpiresAt,
-      paymentSentAt: updatedOrder.paymentSentAt,
+      orderStatus: "PAYMENT_SENT",
+      holdExpiresAt: holdUntil,
+      paymentSentAt: now,
     });
   } catch (error: any) {
     console.error("Payment sent update error:", error);

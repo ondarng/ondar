@@ -7,6 +7,9 @@ function isWholePositiveQuantity(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
 }
 
+class OrderConflictError extends Error {}
+class OrderValidationError extends Error {}
+
 function canRunOrderAction(order: {
   orderStatus: string;
   paymentStatus: string;
@@ -110,28 +113,61 @@ export async function PATCH(
         return NextResponse.json({ error: "Invalid refund amount" }, { status: 400 });
       }
 
-      const currentRefunded = order.refundedKobo || BigInt(0);
-      const newTotalRefunded = currentRefunded + amountKobo;
-      if (newTotalRefunded > order.totalKobo) {
-        return NextResponse.json({ error: "Refund cannot exceed the order total." }, { status: 400 });
-      }
-
-      const orderedQuantities = new Map(order.lines.map((line) => [line.productId, line.quantity]));
-      if (!Array.isArray(returnItems) || returnItems.some((item) =>
-        !item || typeof item.productId !== "string" || !isWholePositiveQuantity(item.quantity) ||
-        item.quantity > (orderedQuantities.get(item.productId) || 0)
-      )) {
+      if (!Array.isArray(returnItems)) {
         return NextResponse.json({ error: "Returned items must be products and quantities from this order." }, { status: 400 });
       }
 
-      const newPaymentStatus =
-        newTotalRefunded >= order.totalKobo ? "REFUNDED" : "PARTIALLY_REFUNDED";
+      const newPaymentStatus = await prisma.$transaction(async (tx) => {
+        const txOrder = await tx.order.findFirst({
+          where: { id, merchantId: merchant.id },
+          include: { lines: true },
+        });
+        if (!txOrder || !canRunOrderAction(txOrder, "RECORD_REFUND")) {
+          throw new OrderConflictError("Cannot record refund from this order state.");
+        }
 
-      await prisma.$transaction(async (tx) => {
+        const currentRefunded = txOrder.refundedKobo || BigInt(0);
+        const newTotalRefunded = currentRefunded + amountKobo;
+        if (newTotalRefunded > txOrder.totalKobo) {
+          throw new OrderValidationError("Refund cannot exceed the order total.");
+        }
+
+        const orderedQuantities = new Map(txOrder.lines.map((line) => [line.productId, line.quantity]));
+        if (
+          returnItems.some(
+            (item) =>
+              !item ||
+              typeof item.productId !== "string" ||
+              !isWholePositiveQuantity(item.quantity) ||
+              item.quantity > (orderedQuantities.get(item.productId) || 0)
+          )
+        ) {
+          throw new OrderValidationError("Returned items must be products and quantities from this order.");
+        }
+
+        const nextPaymentStatus =
+          newTotalRefunded >= txOrder.totalKobo ? "REFUNDED" : "PARTIALLY_REFUNDED";
+
+        const claim = await tx.order.updateMany({
+          where: {
+            id,
+            merchantId: merchant.id,
+            paymentStatus: txOrder.paymentStatus,
+            refundedKobo: currentRefunded,
+          },
+          data: {
+            refundedKobo: newTotalRefunded,
+            paymentStatus: nextPaymentStatus,
+          },
+        });
+        if (claim.count === 0) {
+          throw new OrderConflictError("Order was updated concurrently. Please refresh and try again.");
+        }
+
         // Restock returned items if requested
         for (const ret of returnItems) {
           const product = await tx.product.findFirst({ where: { id: ret.productId, merchantId: merchant.id } });
-          if (product && isWholePositiveQuantity(ret.quantity)) {
+          if (product && product.trackStock && isWholePositiveQuantity(ret.quantity)) {
             const beforeOnHand = product.stockOnHand;
             const beforeReserved = product.stockReserved;
             const beforeAvailable = Math.max(0, beforeOnHand - beforeReserved);
@@ -155,31 +191,25 @@ export async function PATCH(
                 beforeReserved,
                 afterReserved: beforeReserved,
                 reason: "MANUAL_RESTOCK",
-                referenceId: `#${order.orderNumber}`,
-                note: `Refund restock for order #${order.orderNumber} (${ret.quantity} unit returned)`,
+                referenceId: `#${txOrder.orderNumber}`,
+                note: `Refund restock for order #${txOrder.orderNumber} (${ret.quantity} unit returned)`,
                 actor: "merchant",
               },
             });
           }
         }
 
-        await tx.order.update({
-          where: { id },
-          data: {
-            refundedKobo: newTotalRefunded,
-            paymentStatus: newPaymentStatus,
-          },
-        });
-
         await tx.orderEvent.create({
           data: {
             orderId: id,
-            fromStatus: order.orderStatus,
-            toStatus: order.orderStatus,
+            fromStatus: txOrder.orderStatus,
+            toStatus: txOrder.orderStatus,
             note: `Refund of ₦${(Number(amountKobo) / 100).toLocaleString()} recorded outside Ondar. Reason: ${reason || "Not specified"}`,
             actor: "vendor",
           },
         });
+
+        return nextPaymentStatus;
       });
 
       return NextResponse.json({ success: true, paymentStatus: newPaymentStatus });
@@ -188,11 +218,38 @@ export async function PATCH(
     if (action === "CONFIRM_PAYMENT") {
       // Manual bank transfer confirmation by vendor
       await prisma.$transaction(async (tx) => {
-        // 1. Commit stock reduction
-        const wasCancelled = order.orderStatus === "CANCELLED";
-        for (const line of order.lines) {
+        const txOrder = await tx.order.findFirst({
+          where: { id, merchantId: merchant.id },
+          include: { lines: true },
+        });
+        if (!txOrder || !canRunOrderAction(txOrder, "CONFIRM_PAYMENT")) {
+          throw new OrderConflictError("Cannot confirm payment from this order state.");
+        }
+
+        // Atomically claim AWAITING_PAYMENT -> PAID inside the transaction before touching stock
+        const claim = await tx.order.updateMany({
+          where: {
+            id,
+            merchantId: merchant.id,
+            paymentStatus: "AWAITING_PAYMENT",
+          },
+          data: {
+            paymentStatus: "PAID",
+            orderStatus: "TO_FULFIL",
+            paymentConfirmedAt: now,
+            flag: null,
+            flagDetails: null,
+          },
+        });
+        if (claim.count === 0) {
+          throw new OrderConflictError("Payment was already confirmed or order state changed.");
+        }
+
+        // 1. Commit stock reduction (respecting product.trackStock)
+        const wasCancelled = txOrder.orderStatus === "CANCELLED";
+        for (const line of txOrder.lines) {
           const product = await tx.product.findFirst({ where: { id: line.productId, merchantId: merchant.id } });
-          if (product) {
+          if (product && product.trackStock) {
             const beforeOnHand = product.stockOnHand;
             const beforeReserved = product.stockReserved;
             const beforeAvailable = Math.max(0, beforeOnHand - beforeReserved);
@@ -239,28 +296,16 @@ export async function PATCH(
                 beforeReserved,
                 afterReserved,
                 reason: "COMMIT_SALE",
-                referenceId: `#${order.orderNumber}`,
-                note: `Bank transfer payment confirmed by merchant for order #${order.orderNumber}`,
+                referenceId: `#${txOrder.orderNumber}`,
+                note: `Bank transfer payment confirmed by merchant for order #${txOrder.orderNumber}`,
                 actor: "merchant",
               },
             });
           }
         }
 
-        // 2. Update order to PAID and TO_FULFIL
-        await tx.order.update({
-          where: { id },
-          data: {
-            paymentStatus: "PAID",
-            orderStatus: "TO_FULFIL",
-            paymentConfirmedAt: now,
-            flag: null,
-            flagDetails: null,
-          },
-        });
-
-        // 3. Upsert customer record
-        const cleanPhone = order.customerPhone.replace(/[^0-9+]/g, "");
+        // 2. Upsert customer record
+        const cleanPhone = txOrder.customerPhone.replace(/[^0-9+]/g, "");
         if (cleanPhone) {
           await tx.customer.upsert({
             where: {
@@ -272,25 +317,25 @@ export async function PATCH(
             create: {
               merchantId: merchant.id,
               phone: cleanPhone,
-              name: order.customerName,
-              email: order.customerEmail,
+              name: txOrder.customerName,
+              email: txOrder.customerEmail,
               totalOrders: 1,
-              totalSpentKobo: order.totalKobo,
+              totalSpentKobo: txOrder.totalKobo,
             },
             update: {
-              name: order.customerName,
-              email: order.customerEmail || undefined,
+              name: txOrder.customerName,
+              email: txOrder.customerEmail || undefined,
               totalOrders: { increment: 1 },
-              totalSpentKobo: { increment: order.totalKobo },
+              totalSpentKobo: { increment: txOrder.totalKobo },
             },
           });
         }
 
-        // 4. Log event
+        // 3. Log event
         await tx.orderEvent.create({
           data: {
             orderId: id,
-            fromStatus: order.orderStatus,
+            fromStatus: txOrder.orderStatus,
             toStatus: "TO_FULFIL",
             note: "Bank transfer payment verified and confirmed by merchant.",
             actor: "vendor",
@@ -360,20 +405,52 @@ export async function PATCH(
 
     if (action === "CANCEL_ORDER") {
       const { itemsToRestock = [] } = body; // Array of { productId, quantity }
-      const orderedQuantities = new Map(order.lines.map((line) => [line.productId, line.quantity]));
-      if (!Array.isArray(itemsToRestock) || itemsToRestock.some((item) =>
-        !item || typeof item.productId !== "string" || !isWholePositiveQuantity(item.quantity) ||
-        item.quantity > (orderedQuantities.get(item.productId) || 0)
-      )) {
+      if (!Array.isArray(itemsToRestock)) {
         return NextResponse.json({ error: "Restocked items must be products and quantities from this order." }, { status: 400 });
       }
 
       await prisma.$transaction(async (tx) => {
-        // If stock was reserved and unpaid, release reserved
-        if (order.paymentStatus === "AWAITING_PAYMENT") {
-          for (const line of order.lines) {
+        const txOrder = await tx.order.findFirst({
+          where: { id, merchantId: merchant.id },
+          include: { lines: true },
+        });
+        if (!txOrder || !canRunOrderAction(txOrder, "CANCEL_ORDER")) {
+          throw new OrderConflictError("Cannot cancel order from this order state.");
+        }
+
+        const orderedQuantities = new Map(txOrder.lines.map((line) => [line.productId, line.quantity]));
+        if (
+          itemsToRestock.some(
+            (item) =>
+              !item ||
+              typeof item.productId !== "string" ||
+              !isWholePositiveQuantity(item.quantity) ||
+              item.quantity > (orderedQuantities.get(item.productId) || 0)
+          )
+        ) {
+          throw new OrderValidationError("Restocked items must be products and quantities from this order.");
+        }
+
+        const claim = await tx.order.updateMany({
+          where: {
+            id,
+            merchantId: merchant.id,
+            orderStatus: txOrder.orderStatus,
+            paymentStatus: txOrder.paymentStatus,
+          },
+          data: {
+            orderStatus: "CANCELLED",
+          },
+        });
+        if (claim.count === 0) {
+          throw new OrderConflictError("Order was updated concurrently. Please refresh and try again.");
+        }
+
+        // If stock was reserved and unpaid, release reserved (respecting product.trackStock)
+        if (txOrder.paymentStatus === "AWAITING_PAYMENT") {
+          for (const line of txOrder.lines) {
             const product = await tx.product.findFirst({ where: { id: line.productId, merchantId: merchant.id } });
-            if (product) {
+            if (product && product.trackStock) {
               const beforeOnHand = product.stockOnHand;
               const beforeReserved = product.stockReserved;
               const beforeAvailable = Math.max(0, beforeOnHand - beforeReserved);
@@ -404,18 +481,18 @@ export async function PATCH(
                   beforeReserved,
                   afterReserved,
                   reason: "RELEASE_HOLD",
-                  referenceId: `#${order.orderNumber}`,
-                  note: `Order #${order.orderNumber} cancelled by merchant. Stock reservation released.`,
+                  referenceId: `#${txOrder.orderNumber}`,
+                  note: `Order #${txOrder.orderNumber} cancelled by merchant. Stock reservation released.`,
                   actor: "merchant",
                 },
               });
             }
           }
         } else {
-          // Order was PAID: Return selected items back to onHand
+          // Order was PAID: Return selected items back to onHand (respecting product.trackStock)
           for (const item of itemsToRestock) {
             const product = await tx.product.findFirst({ where: { id: item.productId, merchantId: merchant.id } });
-            if (product && isWholePositiveQuantity(item.quantity)) {
+            if (product && product.trackStock && isWholePositiveQuantity(item.quantity)) {
               const beforeOnHand = product.stockOnHand;
               const beforeReserved = product.stockReserved;
               const beforeAvailable = Math.max(0, beforeOnHand - beforeReserved);
@@ -439,8 +516,8 @@ export async function PATCH(
                   beforeReserved,
                   afterReserved: beforeReserved,
                   reason: "MANUAL_RESTOCK",
-                  referenceId: `#${order.orderNumber}`,
-                  note: `Cancellation restock: ${item.quantity} units returned to inventory for order #${order.orderNumber}.`,
+                  referenceId: `#${txOrder.orderNumber}`,
+                  note: `Cancellation restock: ${item.quantity} units returned to inventory for order #${txOrder.orderNumber}.`,
                   actor: "merchant",
                 },
               });
@@ -448,24 +525,17 @@ export async function PATCH(
           }
         }
 
-        if (order.paymentStatus === "AWAITING_PAYMENT" && order.promoCode) {
+        if (txOrder.paymentStatus === "AWAITING_PAYMENT" && txOrder.promoCode) {
           await tx.promoCode.updateMany({
-            where: { merchantId: merchant.id, code: order.promoCode, usedCount: { gt: 0 } },
+            where: { merchantId: merchant.id, code: txOrder.promoCode, usedCount: { gt: 0 } },
             data: { usedCount: { decrement: 1 } },
           });
         }
 
-        await tx.order.update({
-          where: { id },
-          data: {
-            orderStatus: "CANCELLED",
-          },
-        });
-
         await tx.orderEvent.create({
           data: {
             orderId: id,
-            fromStatus: order.orderStatus,
+            fromStatus: txOrder.orderStatus,
             toStatus: "CANCELLED",
             note: cancelReason || "Order cancelled by merchant.",
             actor: "vendor",
@@ -478,6 +548,12 @@ export async function PATCH(
 
     return NextResponse.json({ error: "Invalid action" }, { status: 400 });
   } catch (error: any) {
+    if (error instanceof OrderConflictError) {
+      return NextResponse.json({ error: error.message }, { status: 409 });
+    }
+    if (error instanceof OrderValidationError) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
     console.error("Order action error:", error);
     return NextResponse.json({ error: error.message || "Action failed" }, { status: 500 });
   }

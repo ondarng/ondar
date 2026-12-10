@@ -448,12 +448,6 @@ export function StorefrontHub({
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <h2 className="text-sm font-bold text-neutral-900">Your storefront</h2>
-                    <Link
-                      href="/settings/templates"
-                      className="text-xs font-bold text-[#00A859] hover:underline"
-                    >
-                      Change template →
-                    </Link>
                   </div>
 
                   {/* Banner Canvas Customizer Action Card */}

@@ -19,6 +19,7 @@ import {
   Truck,
   Package,
   Share2,
+  ImageDown,
   RotateCcw,
   MapPin,
   X,
@@ -27,6 +28,7 @@ import {
 } from "lucide-react";
 import { formatToWhatsappNumber, getWhatsappChatUrl } from "@/lib/phone";
 import { getOrderTrackingUrl } from "@/lib/urls";
+import { downloadReceiptAsPng } from "@/lib/receiptImage";
 
 export interface OrderItemLine {
   id: string;
@@ -373,7 +375,7 @@ export function OrderDetailView({
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl p-5 border border-neutral-200/80 shadow-sm space-y-3">
+          <div className="bg-white rounded-2xl p-5 border border-neutral-200/80 shadow-sm space-y-3 print:hidden">
             <h3 className="text-[14px] font-bold text-neutral-900">Delivery address</h3>
             <div>
               <label className="text-[12px] font-bold text-neutral-700 block mb-1">Street address</label>
@@ -852,7 +854,7 @@ export function OrderDetailView({
                     <p className="text-[15px] font-black text-neutral-900 truncate">
                       {businessName || "Ondar Store"}
                     </p>
-                    <p className="text-[11px] font-semibold text-neutral-500">Official Store Receipt</p>
+                    <p className="text-[11px] font-semibold text-neutral-500">Official Store Receipt ? <a href={`https://${storeSlug}.ondar.ng`} target="_blank" rel="noopener noreferrer" className="text-[#00A859] hover:underline">{storeSlug}.ondar.ng</a></p>
                   </div>
                 </div>
                 <span className="px-2.5 py-1 rounded-full bg-[#E6F7EF] border border-[#B3E8CE] text-[#00703C] text-[10px] font-black tracking-wider uppercase shrink-0">
@@ -964,25 +966,74 @@ export function OrderDetailView({
                 )}
               </div>
               <p className="text-center text-[10px] text-neutral-400 pt-2 border-t border-neutral-100">
-                Powered by Ondar · Thank you for your patronage
+                Powered by{" "}
+                <a
+                  href="https://ondar.ng"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-bold text-[#00A859] hover:underline"
+                >
+                  ondar.ng
+                </a>{" "}
+                · Thank you for your patronage
               </p>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5 print:hidden">
+          <div className="grid grid-cols-3 gap-2 print:hidden">
             <button
               onClick={handleShareReceipt}
-              className="h-12 bg-white border border-neutral-200 text-[#00A859] hover:bg-neutral-50 rounded-2xl text-[13px] font-bold flex items-center justify-center gap-2 transition-colors shadow-2xs cursor-pointer"
+              className="h-11 bg-white border border-neutral-200 text-[#00A859] hover:bg-neutral-50 rounded-2xl text-[12px] font-bold flex items-center justify-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
             >
-              <Share2 className="w-4 h-4" />
-              {copiedLink ? "Link copied!" : "Share receipt"}
+              <Share2 className="w-3.5 h-3.5" />
+              <span>{copiedLink ? "Copied!" : "Share"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                downloadReceiptAsPng({
+                  businessName: businessName || "Ondar Store",
+                  storeSlug,
+                  orderNumber: order.orderNumber,
+                  placedDate: orderPlacedDate,
+                  verifiedTime: paymentVerifiedTime,
+                  customerName: order.customerName,
+                  customerPhone: order.customerPhone,
+                  paymentMethod:
+                    order.paymentRoute === "BANK_TRANSFER"
+                      ? "Bank Transfer"
+                      : order.paymentRoute || "Paystack",
+                  reference: order.paymentReference || `OND-${order.orderNumber}`,
+                  items: order.lines.map((item) => ({
+                    name: item.name,
+                    quantity: item.quantity,
+                    unitPriceText: formatNaira(item.priceKobo),
+                    lineTotalText: formatNaira(item.lineTotal),
+                  })),
+                  subtotalText: formatNaira(order.subtotalKobo),
+                  deliveryText: formatNaira(order.deliveryFeeKobo),
+                  feeText:
+                    Number(order.processingFeeKobo) > 0
+                      ? formatNaira(order.processingFeeKobo)
+                      : null,
+                  totalPaidText: formatNaira(order.totalKobo),
+                  refundedText:
+                    Number(order.refundedKobo) > 0
+                      ? formatNaira(order.refundedKobo)
+                      : null,
+                })
+              }
+              className="h-11 bg-white border border-neutral-200 text-neutral-800 hover:bg-neutral-50 rounded-2xl text-[12px] font-bold flex items-center justify-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
+            >
+              <ImageDown className="w-3.5 h-3.5" />
+              <span>Save Image</span>
             </button>
             <button
               type="button"
               onClick={() => typeof window !== "undefined" && window.print()}
-              className="h-12 bg-[#00A859] hover:bg-[#00924c] text-white rounded-2xl text-[13px] font-bold flex items-center justify-center gap-2 transition-colors shadow-2xs cursor-pointer"
+              className="h-11 bg-[#00A859] hover:bg-[#00924c] text-white rounded-2xl text-[12px] font-bold flex items-center justify-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
             >
-              <span>Print / Save PDF</span>
+              <span>Print / PDF</span>
             </button>
           </div>
 

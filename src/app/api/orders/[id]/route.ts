@@ -22,11 +22,11 @@ function canRunOrderAction(order: {
       // (including AWAITING_PAYMENT, PAYMENT_SENT, EXPIRED, TO_FULFIL, or CANCELLED holds)
       return order.paymentStatus === "AWAITING_PAYMENT";
     case "MARK_READY_FOR_PICKUP":
-      return order.paymentStatus === "PAID" && order.deliveryType === "pickup" && order.orderStatus === "TO_FULFIL";
+      return ["PAID", "PARTIALLY_REFUNDED"].includes(order.paymentStatus) && order.deliveryType === "pickup" && order.orderStatus === "TO_FULFIL";
     case "MARK_OUT_FOR_DELIVERY":
-      return order.paymentStatus === "PAID" && order.deliveryType !== "pickup" && order.orderStatus === "TO_FULFIL";
+      return ["PAID", "PARTIALLY_REFUNDED"].includes(order.paymentStatus) && order.deliveryType !== "pickup" && order.orderStatus === "TO_FULFIL";
     case "MARK_COMPLETED":
-      return order.paymentStatus === "PAID" && (order.orderStatus === "OUT_FOR_DELIVERY" || order.orderStatus === "READY_FOR_PICKUP");
+      return ["PAID", "PARTIALLY_REFUNDED"].includes(order.paymentStatus) && (order.orderStatus === "OUT_FOR_DELIVERY" || order.orderStatus === "READY_FOR_PICKUP");
     case "RECORD_REFUND":
       return ["PAID", "PARTIALLY_REFUNDED"].includes(order.paymentStatus);
     case "CANCEL_ORDER":
@@ -60,10 +60,12 @@ export async function PATCH(
     }
 
     if (!canRunOrderAction(order, action)) {
-      return NextResponse.json(
-        { error: `Cannot ${String(action).toLowerCase().replaceAll("_", " ")} from this order state.` },
-        { status: 409 }
-      );
+      const reason =
+        (action === "MARK_OUT_FOR_DELIVERY" || action === "MARK_READY_FOR_PICKUP" || action === "MARK_COMPLETED") &&
+        order.paymentStatus === "AWAITING_PAYMENT"
+          ? "Confirm payment before updating fulfilment status."
+          : `Cannot ${String(action).toLowerCase().replaceAll("_", " ")} (current status: ${order.orderStatus.toLowerCase().replaceAll("_", " ")}, payment: ${order.paymentStatus.toLowerCase().replaceAll("_", " ")}).`;
+      return NextResponse.json({ error: reason }, { status: 409 });
     }
 
     const now = new Date();

@@ -178,7 +178,7 @@ export function OrderDetailView({
         body: JSON.stringify({ action }),
       });
       if (res.ok) {
-        onRefresh();
+        await onRefresh();
       } else {
         const data = await res.json();
         alert(data.error || "Action failed");

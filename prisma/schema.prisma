@@ -56,9 +56,11 @@ enum StockChangeReason {
 model Merchant {
   id              String           @id @default(cuid())
   email           String           @unique
-  passwordHash    String?          // For Email + Password auth (null for Google-only users)
-  googleId        String?          @unique
-  onboardingStep  Int              @default(1)
+  passwordHash          String?          // For Email + Password auth (null for Google-only users)
+  googleId              String?          @unique
+  payoutReauthProofHash String?          // Single-use 10m proof hash for payout bank changes
+  payoutReauthExpiresAt DateTime?
+  onboardingStep        Int              @default(1)
   onboardingState OnboardingStatus @default(IN_PROGRESS)
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt

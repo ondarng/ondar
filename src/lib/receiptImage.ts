@@ -28,8 +28,15 @@ function loadLogoImage(src: string): Promise<HTMLImageElement | null> {
     if (!src.startsWith("data:")) {
       img.crossOrigin = "anonymous";
     }
-    const timer = setTimeout(() => resolve(null), 2500);
-    img.onload = () => {
+    const timer = setTimeout(() => resolve(null), 3000);
+    img.onload = async () => {
+      try {
+        if (typeof img.decode === "function") {
+          await img.decode();
+        }
+      } catch {
+        // Proceed with loaded image even if decode() rejects
+      }
       clearTimeout(timer);
       resolve(img);
     };

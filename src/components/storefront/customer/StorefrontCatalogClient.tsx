@@ -1343,6 +1343,7 @@ function StorefrontCatalogInner({
                         <img
                           src={imageUrl}
                           alt={p.name}
+                          loading="lazy"
                           className={`w-full h-full object-contain rounded-xl transition-transform duration-300 group-hover:scale-105 ${
                             isOutOfStock ? "opacity-55 grayscale-[25%]" : ""
                           }`}

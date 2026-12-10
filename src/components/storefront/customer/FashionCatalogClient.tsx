@@ -306,6 +306,7 @@ function FashionCatalogContent({
                       <img
                         src={p.images[0].url}
                         alt={p.name}
+                        loading="lazy"
                         className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500 ease-out"
                       />
                     ) : (

@@ -6,7 +6,7 @@ export async function compressImageFileToDataUrl(
   file: File,
   options: { maxWidth?: number; maxHeight?: number; quality?: number } = {}
 ): Promise<string> {
-  const { maxWidth = 1000, maxHeight = 1000, quality = 0.82 } = options;
+  const { maxWidth = 800, maxHeight = 800, quality = 0.7 } = options;
 
   // Read raw file first
   const rawDataUrl = await new Promise<string>((resolve, reject) => {
@@ -52,12 +52,12 @@ export async function compressImageFileToDataUrl(
         const mime = isPng ? "image/png" : "image/jpeg";
         let out = canvas.toDataURL(mime, quality);
 
-        // If PNG is still large (> 800 KB), re-encode as WebP/JPEG to guarantee small payload
-        if (out.length > 800_000) {
-          out = canvas.toDataURL("image/webp", quality);
+        // Target under 150 KB binary (~200,000 base64 chars): step down to JPEG if larger
+        if (out.length > 200_000) {
+          out = canvas.toDataURL("image/jpeg", Math.min(quality, 0.7));
         }
-        if (out.length > 1_200_000) {
-          out = canvas.toDataURL("image/jpeg", 0.72);
+        if (out.length > 200_000) {
+          out = canvas.toDataURL("image/jpeg", 0.55);
         }
 
         resolve(out);

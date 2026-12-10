@@ -6,6 +6,7 @@ import { Eye, X } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { ShippingStateRate } from "@/lib/shipping";
 import { resolveTemplateId, STOREFRONT_TEMPLATES } from "@/lib/storefront-templates";
+import { getPublicProductImageUrl } from "@/lib/productImageUrl";
 import {
   StorefrontCatalogClient,
   type CatalogProduct,
@@ -177,7 +178,7 @@ export default async function PublicStorefrontPage({ params, searchParams }: Pro
     isPreorder: p.isPreorder,
     preorderNote: p.preorderNote,
     lowStockThreshold: p.lowStockThreshold,
-    images: p.images.map((img) => ({ url: img.url })),
+    images: p.images.map((img) => ({ id: img.id, url: getPublicProductImageUrl(img) })),
     variants: p.variants.map((v) => ({
       id: v.id,
       title: v.title,

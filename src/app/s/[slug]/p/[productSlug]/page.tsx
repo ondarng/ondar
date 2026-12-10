@@ -5,6 +5,7 @@ import { Metadata } from "next";
 import { Eye, X } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { resolveTemplateId, STOREFRONT_TEMPLATES } from "@/lib/storefront-templates";
+import { getPublicProductImageUrl } from "@/lib/productImageUrl";
 import { StorefrontProductClient } from "@/components/storefront/customer/StorefrontProductClient";
 import { FashionProductClient } from "@/components/storefront/customer/FashionProductClient";
 import { LuxeFashionProductClient } from "@/components/storefront/customer/LuxeFashionProductClient";
@@ -67,7 +68,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     rawProduct.description?.slice(0, 160) ||
     `Order ${rawProduct.name} for ₦${nairaPrice} from ${profile.businessName} on Ondar. Direct bank transfer & fast checkout.`;
   const productUrl = `https://${slug}.ondar.ng/p/${rawProduct.slug}`;
-  const imageUrl = rawProduct.images[0]?.url || profile.logoUrl || `https://${slug}.ondar.ng/sample-product.png`;
+  const firstImageUrl = rawProduct.images[0]
+    ? getPublicProductImageUrl(rawProduct.images[0])
+    : null;
+  const imageUrl =
+    (firstImageUrl && firstImageUrl.startsWith("/") ? `https://${slug}.ondar.ng${firstImageUrl}` : firstImageUrl) ||
+    profile.logoUrl ||
+    `https://${slug}.ondar.ng/sample-product.png`;
 
   return {
     title,
@@ -123,7 +130,7 @@ export default async function PublicProductPage({ params, searchParams }: Props)
     isPreorder: rawProduct.isPreorder,
     preorderNote: rawProduct.preorderNote,
     lowStockThreshold: rawProduct.lowStockThreshold,
-    images: rawProduct.images.map((img) => ({ url: img.url })),
+    images: rawProduct.images.map((img) => ({ url: getPublicProductImageUrl(img) })),
     variants: rawProduct.variants.map((v) => ({
       id: v.id,
       title: v.title,

@@ -2,6 +2,7 @@ import React from "react";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { ShippingStateRate } from "@/lib/shipping";
+import { getPublicProductImageUrl } from "@/lib/productImageUrl";
 import { StorefrontCheckoutClient } from "@/components/storefront/customer/StorefrontCheckoutClient";
 import { StorefrontPromoBanner } from "@/components/storefront/StorefrontPromoBanner";
 
@@ -166,7 +167,7 @@ export default async function PublicCheckoutPage({ params, searchParams }: Props
             priceKobo: priceKoboNum,
             priceNaira: Math.round(priceKoboNum / 100),
             quantity: Number(it.quantity) || 1,
-            imageUrl: prod?.images[0]?.url || undefined,
+            imageUrl: prod?.images[0] ? getPublicProductImageUrl(prod.images[0]) : undefined,
             slug: prod?.slug || undefined,
           };
         });
@@ -233,7 +234,7 @@ export default async function PublicCheckoutPage({ params, searchParams }: Props
           priceKobo: effectivePriceKobo,
           priceNaira: Math.round(effectivePriceKobo / 100),
           quantity: effectiveQty,
-          imageUrl: dbProduct.images[0]?.url || undefined,
+          imageUrl: dbProduct.images[0] ? getPublicProductImageUrl(dbProduct.images[0]) : undefined,
           slug: dbProduct.slug,
           variantTitle: matchedVariant ? matchedVariant.title : undefined,
         };

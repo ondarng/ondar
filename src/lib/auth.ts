@@ -183,6 +183,83 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
   return bcrypt.compare(password, hash);
 }
 
+export function createPayoutOtpToken(merchantId: string, email: string, code: string): string {
+  const expiresAt = Math.floor(Date.now() / 1000) + 10 * 60; // 10 minutes
+  const cleanEmail = email.toLowerCase().trim();
+  const codeHash = createHmac("sha256", getSessionSecret())
+    .update(`payout_otp:${merchantId}:${cleanEmail}:${code.trim()}`)
+    .digest("hex");
+  const payloadObj = {
+    v: "payout_otp_v1",
+    merchantId,
+    email: cleanEmail,
+    codeHash,
+    exp: expiresAt,
+  };
+  const payload = Buffer.from(JSON.stringify(payloadObj), "utf8").toString("base64url");
+  const sig = signSessionPayload(payload);
+  return `${payload}.${sig}`;
+}
+
+export function verifyPayoutOtpToken(
+  token: string,
+  merchantId: string,
+  code: string
+): { merchantId: string; email: string } | null {
+  const parts = token.split(".");
+  if (parts.length !== 2) return null;
+  const [payload, sig] = parts;
+  if (!payload || !sig) return null;
+
+  const expectedSig = signSessionPayload(payload);
+  const expectedBuf = Buffer.from(expectedSig, "utf8");
+  const receivedBuf = Buffer.from(sig, "utf8");
+  if (expectedBuf.length !== receivedBuf.length || !timingSafeEqual(expectedBuf, receivedBuf)) {
+    return null;
+  }
+
+  let parsed: {
+    v?: string;
+    merchantId?: string;
+    email?: string;
+    codeHash?: string;
+    exp?: number;
+  };
+  try {
+    parsed = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+  } catch {
+    return null;
+  }
+
+  if (
+    parsed.v !== "payout_otp_v1" ||
+    parsed.merchantId !== merchantId ||
+    !parsed.email ||
+    !parsed.codeHash ||
+    !Number.isSafeInteger(parsed.exp) ||
+    (parsed.exp as number) <= Math.floor(Date.now() / 1000)
+  ) {
+    return null;
+  }
+
+  const candidateCodeHash = createHmac("sha256", getSessionSecret())
+    .update(`payout_otp:${merchantId}:${parsed.email}:${code.trim()}`)
+    .digest("hex");
+  const a = Buffer.from(parsed.codeHash, "utf8");
+  const b = Buffer.from(candidateCodeHash, "utf8");
+  if (a.length !== b.length || !timingSafeEqual(a, b)) {
+    return null;
+  }
+
+  return { merchantId: parsed.merchantId, email: parsed.email };
+}
+
+export function hashPayoutReauthProof(proof: string): string {
+  return createHmac("sha256", getSessionSecret())
+    .update(`payout_proof:${proof.trim()}`)
+    .digest("hex");
+}
+
 export async function setSessionCookie(merchantId: string) {
   const cookieStore = await cookies();
   cookieStore.set(SESSION_COOKIE_NAME, createSessionToken(merchantId), {

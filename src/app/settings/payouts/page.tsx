@@ -46,10 +46,17 @@ export default function PayoutSettingsPage() {
   const [resolveError, setResolveError] = useState<string | null>(null);
   const [isNameResolved, setIsNameResolved] = useState(false);
 
-  // Save states
+  // Save & Email OTP re-auth states
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [otpModalOpen, setOtpModalOpen] = useState(false);
+  const [otpToken, setOtpToken] = useState<string | null>(null);
+  const [maskedEmail, setMaskedEmail] = useState<string | null>(null);
+  const [otpCode, setOtpCode] = useState("");
+  const [otpError, setOtpError] = useState<string | null>(null);
+  const [isSendingOtp, setIsSendingOtp] = useState(false);
+  const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
 
   // Fetch current account and bank list on load
   useEffect(() => {
@@ -156,6 +163,74 @@ export default function PayoutSettingsPage() {
     }
   };
 
+  const submitPayoutUpdate = async (reauthProof: string) => {
+    if (!selectedBank) return;
+    setIsSaving(true);
+    setSaveError(null);
+    setSaveSuccess(false);
+
+    try {
+      const res = await fetch("/api/settings/payouts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          bankName: selectedBank.name,
+          bankCode: selectedBank.code,
+          accountNumber,
+          accountName,
+          reauthProof,
+        }),
+      });
+
+      const data = await res.json();
+      if (res.ok && data.payoutAccount) {
+        setCurrentAccount(data.payoutAccount);
+        setAccountNumber("");
+        setAccountName("");
+        setIsNameResolved(false);
+        setSaveSuccess(true);
+        setOtpModalOpen(false);
+        setOtpCode("");
+        setOtpToken(null);
+        setTimeout(() => {
+          router.refresh();
+        }, 1500);
+      } else {
+        setSaveError(data.error || "Failed to save bank account.");
+      }
+    } catch {
+      setSaveError("Network error saving bank account.");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleRequestOtp = async () => {
+    setIsSendingOtp(true);
+    setOtpError(null);
+    setSaveError(null);
+    try {
+      const res = await fetch("/api/settings/payouts/reauth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "send_code" }),
+      });
+      const data = await res.json();
+      if (res.ok && data.otpToken) {
+        setOtpToken(data.otpToken);
+        setMaskedEmail(data.maskedEmail || "your email");
+        setOtpCode("");
+        setOtpModalOpen(true);
+      } else {
+        setSaveError(data.error || "Could not send verification code.");
+      }
+    } catch {
+      setSaveError("Network error sending verification code.");
+    } finally {
+      setIsSendingOtp(false);
+    }
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedBank) {
@@ -171,36 +246,38 @@ export default function PayoutSettingsPage() {
       return;
     }
 
-    setIsSaving(true);
-    setSaveError(null);
-    setSaveSuccess(false);
+    await handleRequestOtp();
+  };
 
+  const handleVerifyOtpAndSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!otpToken || otpCode.trim().length < 6) {
+      setOtpError("Enter the 6-digit code sent to your email.");
+      return;
+    }
+
+    setIsVerifyingOtp(true);
+    setOtpError(null);
     try {
-      const res = await fetch("/api/settings/payouts", {
+      const res = await fetch("/api/settings/payouts/reauth", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          bankName: selectedBank.name,
-          bankCode: selectedBank.code,
-          accountNumber,
-          accountName,
+          action: "verify_code",
+          otpToken,
+          code: otpCode.trim(),
         }),
       });
-
       const data = await res.json();
-      if (res.ok && data.payoutAccount) {
-        setCurrentAccount(data.payoutAccount);
-        setSaveSuccess(true);
-        setTimeout(() => {
-          router.refresh();
-        }, 1500);
-      } else {
-        setSaveError(data.error || "Failed to save bank account.");
+      if (!res.ok || !data.reauthProof) {
+        setOtpError(data.error || "Invalid or expired verification code.");
+        return;
       }
+      await submitPayoutUpdate(data.reauthProof);
     } catch {
-      setSaveError("Network error saving bank account.");
+      setOtpError("Network error verifying code.");
     } finally {
-      setIsSaving(false);
+      setIsVerifyingOtp(false);
     }
   };
 
@@ -457,6 +534,69 @@ export default function PayoutSettingsPage() {
                 ))}
               </div>
             </div>
+          </div>
+        )}
+        {otpModalOpen && (
+          <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <form
+              onSubmit={handleVerifyOtpAndSave}
+              className="w-full max-w-[440px] bg-white rounded-t-3xl sm:rounded-2xl p-5 shadow-xl space-y-4"
+            >
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-black text-neutral-900">
+                  Verify payout change
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setOtpModalOpen(false)}
+                  className="text-xs font-bold text-neutral-400 hover:text-neutral-700"
+                >
+                  Cancel
+                </button>
+              </div>
+              <p className="text-xs text-neutral-600 leading-relaxed">
+                Enter the 6-digit verification code sent to{" "}
+                <span className="font-bold text-neutral-900">{maskedEmail}</span> to confirm
+                updating your payout bank account.
+              </p>
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                value={otpCode}
+                onChange={(e) => {
+                  setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6));
+                  if (otpError) setOtpError(null);
+                }}
+                placeholder="6-digit code"
+                className="w-full h-12 px-4 rounded-xl border border-neutral-200 text-center text-lg font-mono font-bold tracking-[0.35em] text-neutral-900 focus:outline-none focus:border-[#00A859]"
+              />
+              {otpError && (
+                <p className="text-xs font-semibold text-red-600">{otpError}</p>
+              )}
+              <button
+                type="submit"
+                disabled={isVerifyingOtp || isSaving || isSendingOtp || otpCode.length < 6}
+                className="w-full h-11 rounded-xl bg-[#00A859] hover:bg-[#008f4c] disabled:bg-neutral-300 text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
+              >
+                {isVerifyingOtp || isSaving ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Verifying &amp; saving...</span>
+                  </>
+                ) : (
+                  <span>Confirm &amp; update bank account</span>
+                )}
+              </button>
+              <button
+                type="button"
+                disabled={isSendingOtp}
+                onClick={handleRequestOtp}
+                className="w-full text-xs font-bold text-[#00A859] hover:underline cursor-pointer"
+              >
+                {isSendingOtp ? "Sending code..." : "Resend code"}
+              </button>
+            </form>
           </div>
         )}
       </div>

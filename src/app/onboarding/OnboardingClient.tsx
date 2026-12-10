@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { OndarLogo } from "@/components/OndarLogo";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
+import { getSupportWhatsappUrl } from "@/lib/constants";
 import { NIGERIAN_STATES } from "@/lib/constants";
 import { getStoreUrls } from "@/lib/urls";
 import { compressImageFileToDataUrl } from "@/lib/imageCompress";
@@ -552,13 +553,15 @@ export function OnboardingClient({ initialData }: { initialData?: OnboardingInit
         {/* Top Header */}
         <header className="flex items-center justify-between pt-2 pb-6">
           <OndarLogo />
-          <button
-            type="button"
-            className="flex items-center gap-1.5 text-neutral-500 hover:text-neutral-900 transition-colors text-sm font-medium py-1 px-2 rounded-lg"
+          <a
+            href={getSupportWhatsappUrl()}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-1.5 text-[#00A859] hover:text-[#008C4A] transition-colors text-xs font-bold py-1.5 px-2.5 rounded-lg bg-[#E8F8EF]"
           >
-            <HelpCircle className="w-4 h-4 text-neutral-500" />
-            <span>Help</span>
-          </button>
+            <WhatsAppIcon className="w-3.5 h-3.5 fill-current shrink-0" />
+            <span>Need help? WhatsApp us</span>
+          </a>
         </header>
 
         {/* Stepper Progress Bar */}

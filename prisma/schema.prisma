@@ -60,6 +60,9 @@ model Merchant {
   googleId              String?          @unique
   payoutReauthProofHash String?          // Single-use 10m proof hash for payout bank changes
   payoutReauthExpiresAt DateTime?
+  plan                  String           @default("TRIAL")
+  trialEndsAt           DateTime         @default(dbgenerated("NOW() + interval '14 days'"))
+  paidUntil             DateTime?
   onboardingStep        Int              @default(1)
   onboardingState OnboardingStatus @default(IN_PROGRESS)
   createdAt       DateTime         @default(now())

@@ -25,6 +25,7 @@ export async function GET(req: NextRequest) {
           select: {
             products: true,
             orders: true,
+            storeVisits: true,
           },
         },
         products: {
@@ -77,12 +78,19 @@ export async function GET(req: NextRequest) {
 
     let totalProductsCount = 0;
     let totalOrdersCount = 0;
+    let totalStoreVisitsCount = 0;
+    let merchantsWithProducts = 0;
+    let merchantsWithOrders = 0;
     let totalPlatformRevenueKobo = BigInt(0);
 
     // Format merchant list with computed helpers
     const formattedMerchants = merchants.map((m) => {
       totalProductsCount += m._count.products;
       totalOrdersCount += m._count.orders;
+      const storeVisitsCount = m._count.storeVisits ?? 0;
+      totalStoreVisitsCount += storeVisitsCount;
+      if (m._count.products > 0) merchantsWithProducts += 1;
+      if (m._count.orders > 0) merchantsWithOrders += 1;
 
       const merchantRevenueKobo = revenueByMerchant.get(m.id) ?? BigInt(0);
       totalPlatformRevenueKobo += merchantRevenueKobo;
@@ -103,6 +111,9 @@ export async function GET(req: NextRequest) {
         createdAt: m.createdAt.toISOString(),
         onboardingStep: m.onboardingStep,
         onboardingState: m.onboardingState,
+        plan: m.plan || "TRIAL",
+        trialEndsAt: m.trialEndsAt ? m.trialEndsAt.toISOString() : null,
+        paidUntil: m.paidUntil ? m.paidUntil.toISOString() : null,
         business: m.businessProfile
           ? {
               id: m.businessProfile.id,
@@ -134,6 +145,7 @@ export async function GET(req: NextRequest) {
         stats: {
           productCount: m._count.products,
           orderCount: m._count.orders,
+          storeVisits: m._count.storeVisits ?? 0,
           revenueKobo: merchantRevenueKobo.toString(),
           revenueNaira: Math.round(Number(merchantRevenueKobo) / 100),
         },
@@ -186,6 +198,9 @@ export async function GET(req: NextRequest) {
         totalMerchants,
         completedOnboarding,
         inProgressOnboarding: totalMerchants - completedOnboarding,
+        merchantsWithProducts,
+        merchantsWithOrders,
+        storeVisits: totalStoreVisitsCount,
         totalProducts: totalProductsCount,
         totalOrders: totalOrdersCount,
         totalRevenueKobo: totalPlatformRevenueKobo.toString(),

@@ -33,6 +33,9 @@ interface MerchantSummary {
   totalMerchants: number;
   completedOnboarding: number;
   inProgressOnboarding: number;
+  merchantsWithProducts: number;
+  merchantsWithOrders: number;
+  storeVisits: number;
   totalProducts: number;
   totalOrders: number;
   totalRevenueNaira: number;
@@ -44,6 +47,9 @@ interface MerchantItem {
   createdAt: string;
   onboardingStep: number;
   onboardingState: string;
+  plan: string;
+  trialEndsAt: string | null;
+  paidUntil: string | null;
   business: {
     id: string;
     name: string;
@@ -71,6 +77,7 @@ interface MerchantItem {
   stats: {
     productCount: number;
     orderCount: number;
+    storeVisits: number;
     revenueNaira: number;
   };
   recentProducts: Array<{
@@ -107,6 +114,49 @@ export function AdminDashboardClient({ initialAuthenticated }: { initialAuthenti
   const [copiedText, setCopiedText] = useState<string | null>(null);
   const [merchantToDelete, setMerchantToDelete] = useState<MerchantItem | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [billingDrafts, setBillingDrafts] = useState<
+    Record<string, { plan: string; paidUntil: string }>
+  >({});
+  const [savingBillingId, setSavingBillingId] = useState<string | null>(null);
+
+  const handleSaveBilling = async (m: MerchantItem) => {
+    const draft = billingDrafts[m.id] || {
+      plan: m.plan || "TRIAL",
+      paidUntil: m.paidUntil ? m.paidUntil.slice(0, 10) : "",
+    };
+    setSavingBillingId(m.id);
+    try {
+      const res = await fetch(`/api/admin/merchants/${m.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          plan: draft.plan,
+          paidUntil: draft.paidUntil ? new Date(`${draft.paidUntil}T23:59:59Z`).toISOString() : null,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.merchant) {
+        setMerchants((prev) =>
+          prev.map((item) =>
+            item.id === m.id
+              ? {
+                  ...item,
+                  plan: data.merchant.plan,
+                  trialEndsAt: data.merchant.trialEndsAt,
+                  paidUntil: data.merchant.paidUntil,
+                }
+              : item
+          )
+        );
+      } else {
+        setFetchError(data.error || "Failed to update billing");
+      }
+    } catch {
+      setFetchError("Network error updating merchant billing");
+    } finally {
+      setSavingBillingId(null);
+    }
+  };
 
   const handleDeleteMerchant = async () => {
     if (!merchantToDelete) return;
@@ -355,7 +405,7 @@ export function AdminDashboardClient({ initialAuthenticated }: { initialAuthenti
         )}
         {/* KPI Summary Cards */}
         {summary && (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
             <div className="bg-neutral-900/90 border border-neutral-800/90 rounded-2xl p-4.5">
               <div className="flex items-center justify-between text-neutral-400 text-xs font-semibold mb-2">
                 <span>Total Merchants</span>
@@ -371,12 +421,12 @@ export function AdminDashboardClient({ initialAuthenticated }: { initialAuthenti
 
             <div className="bg-neutral-900/90 border border-neutral-800/90 rounded-2xl p-4.5">
               <div className="flex items-center justify-between text-neutral-400 text-xs font-semibold mb-2">
-                <span>Active Stores</span>
+                <span>Store Visits</span>
                 <Store className="w-4 h-4 text-blue-400" />
               </div>
-              <div className="text-2xl font-black text-white">{summary.completedOnboarding}</div>
+              <div className="text-2xl font-black text-white">{summary.storeVisits}</div>
               <div className="text-[11px] text-neutral-400 mt-1">
-                Stores with link ready
+                Across all storefronts
               </div>
             </div>
 
@@ -387,7 +437,7 @@ export function AdminDashboardClient({ initialAuthenticated }: { initialAuthenti
               </div>
               <div className="text-2xl font-black text-white">{summary.totalProducts}</div>
               <div className="text-[11px] text-neutral-400 mt-1">
-                Across all catalogs
+                <span className="text-purple-300 font-semibold">{summary.merchantsWithProducts}</span> merchants with products
               </div>
             </div>
 
@@ -398,11 +448,11 @@ export function AdminDashboardClient({ initialAuthenticated }: { initialAuthenti
               </div>
               <div className="text-2xl font-black text-white">{summary.totalOrders}</div>
               <div className="text-[11px] text-neutral-400 mt-1">
-                Platform-wide sales
+                <span className="text-amber-300 font-semibold">{summary.merchantsWithOrders}</span> merchants with orders
               </div>
             </div>
 
-            <div className="bg-neutral-900/90 border border-neutral-800/90 rounded-2xl p-4.5 col-span-2 md:col-span-1">
+            <div className="bg-neutral-900/90 border border-neutral-800/90 rounded-2xl p-4.5 col-span-2 lg:col-span-2">
               <div className="flex items-center justify-between text-neutral-400 text-xs font-semibold mb-2">
                 <span>Platform GMV</span>
                 <TrendingUp className="w-4 h-4 text-[#00A859]" />
@@ -632,6 +682,17 @@ export function AdminDashboardClient({ initialAuthenticated }: { initialAuthenti
                     {/* Stats & Expand Toggle */}
                     <div className="flex items-center gap-4">
                       <div className="flex items-center gap-3 text-neutral-400 font-medium">
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          m.plan === "PAID"
+                            ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
+                            : "bg-neutral-800 text-neutral-300 border border-neutral-700"
+                        }`}>
+                          {m.plan || "TRIAL"}
+                        </span>
+                        <span>
+                          <strong className="text-white">{m.stats.storeVisits}</strong> visits
+                        </span>
+                        <span>·</span>
                         <span>
                           <strong className="text-white">{m.stats.productCount}</strong> products
                         </span>
@@ -665,9 +726,70 @@ export function AdminDashboardClient({ initialAuthenticated }: { initialAuthenti
                     </div>
                   </div>
 
-                  {/* Expandable Section: Products & Orders details */}
+                  {/* Expandable Section: Billing, Products & Orders details */}
                   {isExpanded && (
                     <div className="bg-neutral-950/90 border-t border-neutral-800 p-4 sm:p-6 space-y-6">
+                      {/* Manual Billing Controls */}
+                      <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-4 flex flex-wrap items-end justify-between gap-3">
+                        <div className="flex flex-wrap items-end gap-3">
+                          <div>
+                            <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-1">
+                              Plan
+                            </label>
+                            <select
+                              value={billingDrafts[m.id]?.plan ?? (m.plan || "TRIAL")}
+                              onChange={(e) =>
+                                setBillingDrafts((prev) => ({
+                                  ...prev,
+                                  [m.id]: {
+                                    plan: e.target.value,
+                                    paidUntil:
+                                      prev[m.id]?.paidUntil ??
+                                      (m.paidUntil ? m.paidUntil.slice(0, 10) : ""),
+                                  },
+                                }))
+                              }
+                              className="h-9 bg-neutral-950 border border-neutral-700 rounded-xl px-3 text-xs font-bold text-white focus:outline-none focus:border-[#00A859]"
+                            >
+                              <option value="TRIAL">TRIAL</option>
+                              <option value="PAID">PAID</option>
+                            </select>
+                          </div>
+
+                          <div>
+                            <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-1">
+                              Paid Until
+                            </label>
+                            <input
+                              type="date"
+                              value={
+                                billingDrafts[m.id]?.paidUntil ??
+                                (m.paidUntil ? m.paidUntil.slice(0, 10) : "")
+                              }
+                              onChange={(e) =>
+                                setBillingDrafts((prev) => ({
+                                  ...prev,
+                                  [m.id]: {
+                                    plan: prev[m.id]?.plan ?? (m.plan || "TRIAL"),
+                                    paidUntil: e.target.value,
+                                  },
+                                }))
+                              }
+                              className="h-9 bg-neutral-950 border border-neutral-700 rounded-xl px-3 text-xs text-white focus:outline-none focus:border-[#00A859]"
+                            />
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          disabled={savingBillingId === m.id}
+                          onClick={() => handleSaveBilling(m)}
+                          className="h-9 px-4 rounded-xl bg-[#00A859] hover:bg-[#00924c] disabled:opacity-50 text-white text-xs font-bold cursor-pointer transition-colors"
+                        >
+                          {savingBillingId === m.id ? "Saving..." : "Save Billing"}
+                        </button>
+                      </div>
+
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         {/* Products list */}
                         <div className="space-y-3">

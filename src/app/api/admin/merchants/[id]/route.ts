@@ -2,6 +2,76 @@ import { NextRequest, NextResponse } from "next/server";
 import { isAdminAuthenticated } from "@/lib/adminAuth";
 import { prisma } from "@/lib/prisma";
 
+export async function PATCH(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const isAuth = await isAdminAuthenticated();
+    if (!isAuth) {
+      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { id } = await params;
+    if (!id || typeof id !== "string") {
+      return NextResponse.json({ success: false, error: "Merchant ID required" }, { status: 400 });
+    }
+
+    const body = await req.json().catch(() => ({}));
+    const updateData: { plan?: string; paidUntil?: Date | null } = {};
+
+    if (body.plan !== undefined) {
+      if (typeof body.plan !== "string" || !body.plan.trim()) {
+        return NextResponse.json({ success: false, error: "Invalid plan" }, { status: 400 });
+      }
+      updateData.plan = body.plan.trim().toUpperCase().slice(0, 32);
+    }
+
+    if (body.paidUntil !== undefined) {
+      if (body.paidUntil === null || body.paidUntil === "") {
+        updateData.paidUntil = null;
+      } else {
+        const parsed = new Date(String(body.paidUntil));
+        if (Number.isNaN(parsed.getTime())) {
+          return NextResponse.json({ success: false, error: "Invalid paidUntil date" }, { status: 400 });
+        }
+        updateData.paidUntil = parsed;
+      }
+    }
+
+    if (Object.keys(updateData).length === 0) {
+      return NextResponse.json({ success: false, error: "No billing fields provided" }, { status: 400 });
+    }
+
+    const updated = await prisma.merchant.update({
+      where: { id },
+      data: updateData,
+      select: {
+        id: true,
+        plan: true,
+        trialEndsAt: true,
+        paidUntil: true,
+      },
+    });
+
+    return NextResponse.json({
+      success: true,
+      merchant: {
+        id: updated.id,
+        plan: updated.plan,
+        trialEndsAt: updated.trialEndsAt.toISOString(),
+        paidUntil: updated.paidUntil ? updated.paidUntil.toISOString() : null,
+      },
+    });
+  } catch (err) {
+    console.error("Admin update merchant billing error:", err);
+    return NextResponse.json(
+      { success: false, error: "Failed to update merchant billing" },
+      { status: 500 }
+    );
+  }
+}
+
 export async function DELETE(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }

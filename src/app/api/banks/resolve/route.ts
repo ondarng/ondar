@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { handleApiError } from "@/lib/apiError";
 import { getCurrentMerchant } from "@/lib/auth";
 import { resolveBankAccount } from "@/lib/paystack";
 
@@ -32,22 +33,26 @@ export async function POST(req: NextRequest) {
       accountNumber: data.account_number,
     });
   } catch (error: unknown) {
-    const rawMessage = error instanceof Error ? error.message : "Failed to verify account";
+    const rawMessage = error instanceof Error ? error.message : "";
     const isLimitExceeded =
       rawMessage.toLowerCase().includes("limit of 3 live bank resolves exceeded") ||
       rawMessage.toLowerCase().includes("test mode daily limit");
 
-    const message = isLimitExceeded
-      ? "Paystack Test Mode: Daily limit of 3 live bank lookups reached. You can enter your account name manually below, or switch to your live Paystack key."
-      : rawMessage;
+    if (isLimitExceeded) {
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            "Paystack Test Mode: Daily limit of 3 live bank lookups reached. You can enter your account name manually below, or switch to your live Paystack key.",
+          limitExceeded: true,
+        },
+        { status: 400 }
+      );
+    }
 
-    return NextResponse.json(
-      {
-        success: false,
-        error: message,
-        limitExceeded: isLimitExceeded,
-      },
-      { status: 400 }
-    );
+    return handleApiError(error, "Bank resolve error", "Failed to verify bank account", {
+      success: false,
+      limitExceeded: false,
+    });
   }
 }

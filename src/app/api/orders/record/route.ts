@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { handleApiError } from "@/lib/apiError";
 import { getCurrentMerchant } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
@@ -157,8 +158,7 @@ export async function POST(req: NextRequest) {
       orderNumber: newOrder.orderNumber,
       orderId: newOrder.id,
     });
-  } catch (error: any) {
-    console.error("Recorded sale error:", error);
-    return NextResponse.json({ error: error.message || "Failed to record sale" }, { status: 500 });
+  } catch (error: unknown) {
+    return handleApiError(error, "Recorded sale error", "Failed to record sale");
   }
 }

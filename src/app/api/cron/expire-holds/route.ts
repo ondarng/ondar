@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { handleApiError } from "@/lib/apiError";
 import { releaseExpiredHolds } from "@/lib/holdExpiry";
 
 /**
@@ -22,12 +23,10 @@ export async function GET(req: NextRequest) {
       timestamp: new Date().toISOString(),
       ...result,
     });
-  } catch (error: any) {
-    console.error("Hold expiry routine error:", error);
-    return NextResponse.json(
-      { success: false, error: error.message || "Failed to process hold expirations" },
-      { status: 500 }
-    );
+  } catch (error: unknown) {
+    return handleApiError(error, "Hold expiry routine error", "Failed to process hold expirations", {
+      success: false,
+    });
   }
 }
 

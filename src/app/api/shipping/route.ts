@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { handleApiError } from "@/lib/apiError";
 import { getCurrentMerchant } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { generateCoveragePreview, ShippingStateRate } from "@/lib/shipping";
@@ -157,11 +158,9 @@ export async function PATCH(req: NextRequest) {
       pickupEnabled: updated.pickupEnabled,
       coveragePreview: preview,
     });
-  } catch (error: any) {
-    console.error("Failed to update shipping status:", error);
-    return NextResponse.json(
-      { success: false, error: error.message || "Failed to update shipping status" },
-      { status: 500 }
-    );
+  } catch (error: unknown) {
+    return handleApiError(error, "Failed to update shipping status", "Failed to update shipping status", {
+      success: false,
+    });
   }
 }

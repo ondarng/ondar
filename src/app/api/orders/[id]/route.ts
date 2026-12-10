@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { handleApiError } from "@/lib/apiError";
 import { getCurrentMerchant } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { jsonSafe } from "@/lib/json";
@@ -554,7 +555,6 @@ export async function PATCH(
     if (error instanceof OrderValidationError) {
       return NextResponse.json({ error: error.message }, { status: 400 });
     }
-    console.error("Order action error:", error);
-    return NextResponse.json({ error: error.message || "Action failed" }, { status: 500 });
+    return handleApiError(error, "Order action error", "Action failed");
   }
 }

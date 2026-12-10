@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { handleApiError } from "@/lib/apiError";
 import { getCurrentMerchant } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
@@ -41,11 +42,9 @@ export async function DELETE(
     }
 
     return NextResponse.json({ success: true });
-  } catch (error: any) {
-    console.error("Failed to delete shipping rate:", error);
-    return NextResponse.json(
-      { success: false, error: error.message || "Failed to delete shipping rate" },
-      { status: 500 }
-    );
+  } catch (error: unknown) {
+    return handleApiError(error, "Failed to delete shipping rate", "Failed to delete shipping rate", {
+      success: false,
+    });
   }
 }

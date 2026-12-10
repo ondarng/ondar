@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { handleApiError } from "@/lib/apiError";
 import { getCurrentMerchant } from "@/lib/auth";
 import { fetchNigerianBanks } from "@/lib/paystack";
 
@@ -12,7 +13,8 @@ export async function GET() {
     const banks = await fetchNigerianBanks();
     return NextResponse.json({ success: true, banks });
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : "Failed to load banks";
-    return NextResponse.json({ success: false, error: message }, { status: 500 });
+    return handleApiError(error, "Failed to load banks", "Failed to load banks", {
+      success: false,
+    });
   }
 }

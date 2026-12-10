@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import * as Sentry from "@sentry/nextjs";
 import { getCurrentMerchant } from "@/lib/auth";
 import { validateImageInput } from "@/lib/imageValidation";
 import { prisma } from "@/lib/prisma";
@@ -152,11 +153,17 @@ export async function POST(req: NextRequest) {
           priceKobo: created.priceKobo.toString(),
           costKobo: created.costKobo ? created.costKobo.toString() : null,
         });
-      } catch (itemErr: any) {
+      } catch (itemErr: unknown) {
+        console.error(`Bulk product row ${rowNum} error:`, itemErr);
+        try {
+          Sentry.captureException(itemErr, { tags: { apiContext: "Bulk product create" } });
+        } catch {
+          // Ignore telemetry error
+        }
         errors.push({
           row: rowNum,
           name,
-          error: itemErr.message || "Failed to create product in database",
+          error: "Failed to create product in database",
         });
       }
     }

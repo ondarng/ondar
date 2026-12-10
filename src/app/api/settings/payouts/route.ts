@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { handleApiError } from "@/lib/apiError";
 import { getCurrentMerchant, hashPayoutReauthProof } from "@/lib/auth";
 import { escapeHtml } from "@/lib/htmlEscape";
 import { prisma } from "@/lib/prisma";
@@ -201,11 +202,9 @@ export async function POST(req: NextRequest) {
         isVerified: updated.isVerified,
       },
     });
-  } catch (err: any) {
-    console.error("Payout account update error:", err);
-    return NextResponse.json(
-      { success: false, error: err.message || "Failed to save bank account." },
-      { status: 500 }
-    );
+  } catch (err: unknown) {
+    return handleApiError(err, "Payout account update error", "Failed to save bank account.", {
+      success: false,
+    });
   }
 }

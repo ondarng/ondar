@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { handleApiError } from "@/lib/apiError";
 import { isAdminAuthenticated } from "@/lib/adminAuth";
 import { prisma } from "@/lib/prisma";
 
@@ -122,11 +123,9 @@ export async function DELETE(
     await prisma.merchant.delete({ where: { id } });
 
     return NextResponse.json({ success: true, message: `Merchant ${merchant.email} deleted.` });
-  } catch (err: any) {
-    console.error("Admin delete merchant error:", err);
-    return NextResponse.json(
-      { success: false, error: err.message || "Failed to delete merchant" },
-      { status: 500 }
-    );
+  } catch (err: unknown) {
+    return handleApiError(err, "Admin delete merchant error", "Failed to delete merchant", {
+      success: false,
+    });
   }
 }

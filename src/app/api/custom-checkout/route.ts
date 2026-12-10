@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { handleApiError } from "@/lib/apiError";
 import { getCurrentMerchant } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getCustomCheckoutUrl } from "@/lib/urls";
@@ -108,8 +109,7 @@ export async function POST(req: NextRequest) {
       expiresAt: link.expiresAt.toISOString(),
       totalKobo: link.totalKobo.toString(),
     });
-  } catch (error: any) {
-    console.error("Custom checkout link creation error:", error);
-    return NextResponse.json({ error: error.message || "Failed to create custom checkout link" }, { status: 500 });
+  } catch (error: unknown) {
+    return handleApiError(error, "Custom checkout link creation error", "Failed to create custom checkout link");
   }
 }

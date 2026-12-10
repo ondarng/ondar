@@ -98,6 +98,10 @@ function makeProducts(count: number, opts?: { longName?: boolean; missingImages?
       compareAtKobo: idx % 2 === 0 ? String(700000 + idx * 10000) : null,
       category: idx % 2 === 0 ? "Featured" : "New Arrivals",
       available: 10,
+      stockOnHand: 10,
+      stockReserved: 0,
+      isOutOfStockManual: false,
+      lowStockThreshold: 3,
       trackStock: true,
       isFeatured: idx <= 2,
       images: opts?.missingImages

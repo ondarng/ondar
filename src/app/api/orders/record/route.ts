@@ -3,6 +3,8 @@ import { handleApiError } from "@/lib/apiError";
 import { getCurrentMerchant } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
+class RecordOrderValidationError extends Error {}
+
 export async function POST(req: NextRequest) {
   try {
     const merchant = await getCurrentMerchant();
@@ -52,14 +54,16 @@ export async function POST(req: NextRequest) {
           where: { id: item.productId, merchantId: merchant.id },
         });
         if (!product) {
-          throw new Error(`Product ${item.name || item.productId} not found or does not belong to this store.`);
+          throw new RecordOrderValidationError(
+            `Product ${item.name || item.productId} not found or does not belong to this store.`
+          );
         }
         const quantity = Number(item.quantity);
         let unitPriceKobo = product.priceKobo;
         if (item.priceKobo !== undefined && item.priceKobo !== null && item.priceKobo !== "") {
           const parsedUnit = Number(item.priceKobo);
           if (!Number.isFinite(parsedUnit) || parsedUnit < 0) {
-            throw new Error(`Invalid unit price for ${product.name}.`);
+            throw new RecordOrderValidationError(`Invalid unit price for ${product.name}.`);
           }
           unitPriceKobo = BigInt(Math.round(parsedUnit));
         }
@@ -159,6 +163,9 @@ export async function POST(req: NextRequest) {
       orderId: newOrder.id,
     });
   } catch (error: unknown) {
+    if (error instanceof RecordOrderValidationError) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
     return handleApiError(error, "Recorded sale error", "Failed to record sale");
   }
 }

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { checkRateLimit } from "@/lib/rateLimit";
 import { createPasswordResetToken } from "@/lib/auth";
+import { escapeHtml } from "@/lib/htmlEscape";
 import { getRequestOrigin } from "@/lib/urls";
 
 export async function POST(req: NextRequest) {
@@ -60,6 +61,9 @@ export async function POST(req: NextRequest) {
     const origin = process.env.NEXT_PUBLIC_APP_URL || getRequestOrigin(req);
     const resetUrl = `${origin.replace(/\/$/, "")}/reset-password?token=${encodeURIComponent(token)}`;
     const storeName = merchant.businessProfile?.businessName || "your Ondar store";
+    const safeStoreName = escapeHtml(storeName);
+    const safeEmail = escapeHtml(cleanEmail);
+    const safeResetUrl = escapeHtml(resetUrl);
     const fromEmail = process.env.RESEND_FROM_EMAIL || "Ondar <noreply@ondar.ng>";
 
     const resendRes = await fetch("https://api.resend.com/emails", {
@@ -76,9 +80,9 @@ export async function POST(req: NextRequest) {
           <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; color: #171717;">
             <h2 style="margin: 0 0 12px; font-size: 20px; font-weight: 800;">Reset your password</h2>
             <p style="margin: 0 0 16px; font-size: 14px; line-height: 1.6; color: #525252;">
-              We received a request to reset the password for <strong>${storeName}</strong> (${cleanEmail}).
+              We received a request to reset the password for <strong>${safeStoreName}</strong> (${safeEmail}).
             </p>
-            <a href="${resetUrl}" style="display: inline-block; background-color: #00A859; color: #ffffff; text-decoration: none; font-weight: 700; font-size: 14px; padding: 12px 24px; border-radius: 12px;">
+            <a href="${safeResetUrl}" style="display: inline-block; background-color: #00A859; color: #ffffff; text-decoration: none; font-weight: 700; font-size: 14px; padding: 12px 24px; border-radius: 12px;">
               Reset Password
             </a>
             <p style="margin: 20px 0 0; font-size: 12px; line-height: 1.5; color: #737373;">

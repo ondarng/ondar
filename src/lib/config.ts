@@ -6,13 +6,16 @@
  * Paystack cannot be enabled until the gate in Section 12 is fully satisfied.
  */
 
+const BANK_TRANSFER_HOLD_HOURS = 6;
+
 export const CONFIG = {
   // Paystack Off Switch (Ticket A-01, D-03). Default: false.
   ENABLE_PAYSTACK: process.env.NEXT_PUBLIC_ENABLE_PAYSTACK === "true",
 
-  // Stock hold durations
-  HOLD_DURATION_AWAITING_PAYMENT_MINUTES: 360, // 6 hours initial hold
-  HOLD_DURATION_PAYMENT_SENT_HOURS: 6,         // 6 hours while vendor verifies claimed transfer
+  // Stock hold durations (authoritative single source of truth)
+  HOLD_HOURS: BANK_TRANSFER_HOLD_HOURS,
+  HOLD_DURATION_AWAITING_PAYMENT_MINUTES: BANK_TRANSFER_HOLD_HOURS * 60,
+  HOLD_DURATION_PAYMENT_SENT_HOURS: BANK_TRANSFER_HOLD_HOURS,
 
   // Platform cut (Subscription-only model: 0% cut)
   ONDAR_CUT_PERCENT: 0,

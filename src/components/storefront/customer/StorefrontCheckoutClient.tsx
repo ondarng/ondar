@@ -26,6 +26,7 @@ import {
   User,
 } from "lucide-react";
 import { StorefrontHeader } from "./StorefrontHeader";
+import { CONFIG } from "@/lib/config";
 import { CartProvider, useCart } from "@/context/StorefrontCartContext";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 import { ShippingStateRate } from "@/lib/shipping";
@@ -347,8 +348,8 @@ function CheckoutContent({
       const data = await res.json();
       if (res.ok) {
         setIsPaymentSent(true);
-        // Lock hold for 6 hours
-        setSecondsRemaining(6 * 3600);
+        // Lock hold for CONFIG.HOLD_HOURS
+        setSecondsRemaining(CONFIG.HOLD_HOURS * 3600);
 
         // Open merchant WhatsApp so customer can attach & send transfer proof screenshot directly
         if (cleanWhatsapp && typeof window !== "undefined") {
@@ -1026,7 +1027,7 @@ function CheckoutContent({
                   </p>
                   <p className="mt-0.5 leading-relaxed">
                     {isPaymentSent
-                      ? "Payment claim submitted — stock stays held for 6 hours while the seller confirms."
+                      ? `Payment claim submitted — stock stays held for ${CONFIG.HOLD_HOURS} hours while the seller confirms.`
                       : "Transfer the exact amount before the hold timer ends."}
                   </p>
                 </div>
@@ -2091,7 +2092,7 @@ function CheckoutContent({
                         Your price locks when you place the order
                       </h4>
                       <p className="mt-1 leading-relaxed">
-                        We&apos;ll recheck price and stock first. If anything changed, you&apos;ll review it before confirming. Your item is then held for 6 hours to complete payment.
+                        We&apos;ll recheck price and stock first. If anything changed, you&apos;ll review it before confirming. Your item is then held for {CONFIG.HOLD_HOURS} hours to complete payment.
                       </p>
                     </div>
                   </div>

@@ -28,6 +28,7 @@ import { StorefrontFooter } from "./StorefrontFooter";
 import { ProductShareModal } from "./ProductShareModal";
 import { StorefrontSocialLinks } from "../StorefrontSocialLinks";
 import { StorefrontFloatingWhatsapp } from "../StorefrontFloatingWhatsapp";
+import { CONFIG } from "@/lib/config";
 import { StorefrontPromoBanner } from "../StorefrontPromoBanner";
 import { StorefrontReviewsSection } from "../StorefrontReviewsSection";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
@@ -229,7 +230,7 @@ function StorefrontCatalogInner({
   // Order placement & payment sheet state
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
   const [placedOrder, setPlacedOrder] = useState<PlacedOrderState | null>(null);
-  const [holdSecondsLeft, setHoldSecondsLeft] = useState(6 * 3600);
+  const [holdSecondsLeft, setHoldSecondsLeft] = useState(CONFIG.HOLD_HOURS * 3600);
   const [senderName, setSenderName] = useState("");
   const [isClaimingPayment, setIsClaimingPayment] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -785,7 +786,7 @@ function StorefrontCatalogInner({
             : `Pickup · ${pickupAddress || `${city}, ${state}`}`,
       });
 
-      setHoldSecondsLeft(6 * 3600);
+      setHoldSecondsLeft(CONFIG.HOLD_HOURS * 3600);
       clearCart();
       idempotencyKeyRef.current = null;
       handleRemovePromo();
@@ -1000,7 +1001,7 @@ function StorefrontCatalogInner({
 
               <p className="text-[14px] text-[#4A4540] leading-[1.55] mt-2 max-w-[350px]">
                 {description?.trim() ||
-                  "Pick what you love, hold it for 6 hours, and pay by direct bank transfer. No account, no stress."}
+                  `Pick what you love, hold it for ${CONFIG.HOLD_HOURS} hours, and pay by direct bank transfer. No account, no stress.`}
               </p>
 
               <StorefrontSocialLinks
@@ -1015,7 +1016,7 @@ function StorefrontCatalogInner({
               <div className="flex flex-wrap gap-2 mt-4">
                 <span className="inline-flex items-center gap-1.5 bg-white border border-[#ECE6DC] rounded-full px-3 py-[7px] text-[11.5px] font-bold text-[#4A4540]">
                   <Clock className="w-3.5 h-3.5 text-[#0B6B4B]" />
-                  Stock held 6 hrs
+                  Stock held {CONFIG.HOLD_HOURS} hrs
                 </span>
                 <span className="inline-flex items-center gap-1.5 bg-white border border-[#ECE6DC] rounded-full px-3 py-[7px] text-[11.5px] font-bold text-[#4A4540]">
                   <ShieldCheck className="w-3.5 h-3.5 text-[#0B6B4B]" />
@@ -2197,7 +2198,7 @@ function StorefrontCatalogInner({
             One last look
           </h4>
           <p className="text-[12.5px] text-[#8B847C] mb-4">
-            Confirm your items and details before reserving stock for 6 hours.
+            Confirm your items and details before reserving stock for {CONFIG.HOLD_HOURS} hours.
           </p>
 
           {formError && (

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { CONFIG } from "@/lib/config";
 import { sendMerchantOrderAlertEmail } from "@/lib/orderEmails";
 import { getRequestOrigin } from "@/lib/urls";
 
@@ -55,8 +56,8 @@ export async function POST(
       );
     }
 
-    // Calculate 6-hour locked hold from now while vendor verifies claimed payment
-    const holdUntil = new Date(Date.now() + 6 * 60 * 60 * 1000);
+    // Calculate locked hold from CONFIG.HOLD_HOURS while vendor verifies claimed payment
+    const holdUntil = new Date(Date.now() + CONFIG.HOLD_HOURS * 60 * 60 * 1000);
     const now = new Date();
 
     const updated = await prisma.$transaction(async (tx) => {

@@ -1,3 +1,5 @@
+import { toPng } from "html-to-image";
+
 export interface ReceiptImageData {
   businessName: string;
   storeSlug: string;
@@ -22,20 +24,20 @@ export interface ReceiptImageData {
   refundedText?: string | null;
 }
 
-function loadLogoImage(src: string): Promise<HTMLImageElement | null> {
+function loadImage(src: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
     const img = new Image();
     if (!src.startsWith("data:")) {
       img.crossOrigin = "anonymous";
     }
-    const timer = setTimeout(() => resolve(null), 3000);
+    const timer = setTimeout(() => resolve(null), 3500);
     img.onload = async () => {
       try {
         if (typeof img.decode === "function") {
           await img.decode();
         }
       } catch {
-        // Proceed with loaded image even if decode() rejects
+        // Ignore decode warning if image already loaded
       }
       clearTimeout(timer);
       resolve(img);
@@ -48,8 +50,95 @@ function loadLogoImage(src: string): Promise<HTMLImageElement | null> {
   });
 }
 
+function triggerDataUrlDownload(dataUrl: string, filename: string) {
+  const a = document.createElement("a");
+  a.href = dataUrl;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
+
 /**
- * Renders a high-DPI PNG receipt matching the Official Store Receipt card and downloads it.
+ * Captures the exact live DOM receipt card (matching the PDF/HTML receipt pixel-for-pixel,
+ * including the store logo) at 3x retina resolution, framed cleanly on a soft background.
+ * Falls back to offscreen canvas rendering if DOM capture is blocked by the browser.
+ */
+export async function captureReceiptElementAsPng(
+  element: HTMLElement | null,
+  orderNumber: number,
+  fallbackData: ReceiptImageData
+): Promise<void> {
+  if (!element) {
+    return downloadReceiptAsPng(fallbackData);
+  }
+
+  try {
+    // Ensure any <img> inside the receipt card (e.g. store logo) is decoded before snapshot
+    const imgs = Array.from(element.querySelectorAll("img"));
+    await Promise.all(
+      imgs.map(async (img) => {
+        try {
+          if (!img.complete) {
+            await new Promise<void>((res) => {
+              img.addEventListener("load", () => res(), { once: true });
+              img.addEventListener("error", () => res(), { once: true });
+              setTimeout(res, 2000);
+            });
+          }
+          if (typeof img.decode === "function") {
+            await img.decode();
+          }
+        } catch {
+          // Continue snapshot
+        }
+      })
+    );
+
+    const cardPngDataUrl = await toPng(element, {
+      pixelRatio: 3,
+      cacheBust: false,
+      backgroundColor: "#FFFFFF",
+    });
+
+    const cardImg = await loadImage(cardPngDataUrl);
+    if (!cardImg || !cardImg.naturalWidth || !cardImg.naturalHeight) {
+      triggerDataUrlDownload(cardPngDataUrl, `ondar-receipt-${orderNumber}.png`);
+      return;
+    }
+
+    // Frame the captured 3x card on a clean off-white canvas so rounded borders look crisp
+    const margin = 48;
+    const canvas = document.createElement("canvas");
+    canvas.width = cardImg.naturalWidth + margin * 2;
+    canvas.height = cardImg.naturalHeight + margin * 2;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      triggerDataUrlDownload(cardPngDataUrl, `ondar-receipt-${orderNumber}.png`);
+      return;
+    }
+
+    ctx.fillStyle = "#F5F5F4";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(cardImg, margin, margin);
+
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+    if (!blob) {
+      triggerDataUrlDownload(cardPngDataUrl, `ondar-receipt-${orderNumber}.png`);
+      return;
+    }
+
+    const url = URL.createObjectURL(blob);
+    triggerDataUrlDownload(url, `ondar-receipt-${orderNumber}.png`);
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  } catch (err) {
+    console.warn("DOM receipt capture fallback to canvas:", err);
+    await downloadReceiptAsPng(fallbackData);
+  }
+}
+
+/**
+ * Fallback offscreen HTML5 canvas renderer for environments blocking SVG foreignObject.
  */
 export async function downloadReceiptAsPng(data: ReceiptImageData): Promise<void> {
   const outerW = 820;
@@ -78,11 +167,9 @@ export async function downloadReceiptAsPng(data: ReceiptImageData): Promise<void
 
   ctx.scale(scale, scale);
 
-  // Outer soft background
   ctx.fillStyle = "#F5F5F4";
   ctx.fillRect(0, 0, outerW, outerH);
 
-  // Card shadow + rounded white container
   ctx.save();
   ctx.shadowColor = "rgba(0, 0, 0, 0.06)";
   ctx.shadowBlur = 24;
@@ -93,7 +180,6 @@ export async function downloadReceiptAsPng(data: ReceiptImageData): Promise<void
   ctx.fill();
   ctx.restore();
 
-  // Clip card for top emerald accent bar
   ctx.save();
   ctx.beginPath();
   ctx.roundRect(cardX, cardY, cardW, cardH, 24);
@@ -102,7 +188,6 @@ export async function downloadReceiptAsPng(data: ReceiptImageData): Promise<void
   ctx.fillRect(cardX, cardY, cardW, 12);
   ctx.restore();
 
-  // Subtle card border
   ctx.strokeStyle = "#E5E5E5";
   ctx.lineWidth = 1.5;
   ctx.beginPath();
@@ -112,12 +197,11 @@ export async function downloadReceiptAsPng(data: ReceiptImageData): Promise<void
   const headerTop = cardY + 40;
   const logoSize = 60;
 
-  // Store logo (always same-origin for http URLs so canvas is never tainted) or monogram
   const logoSrc =
     data.logoUrl && /^https?:\/\//i.test(data.logoUrl) && data.storeSlug
       ? `/api/images/logo/${encodeURIComponent(data.storeSlug)}`
       : data.logoUrl || null;
-  const loadedLogo = logoSrc ? await loadLogoImage(logoSrc) : null;
+  const loadedLogo = logoSrc ? await loadImage(logoSrc) : null;
   if (loadedLogo) {
     const natW = loadedLogo.naturalWidth || logoSize;
     const natH = loadedLogo.naturalHeight || logoSize;
@@ -162,7 +246,6 @@ export async function downloadReceiptAsPng(data: ReceiptImageData): Promise<void
   const textX = leftX + logoSize + 16;
   let y = headerTop + 26;
 
-  // Business name + PAID pill
   ctx.fillStyle = "#171717";
   ctx.font = "800 24px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
   ctx.fillText((data.businessName || "Ondar Store").slice(0, 26), textX, y);
@@ -189,7 +272,6 @@ export async function downloadReceiptAsPng(data: ReceiptImageData): Promise<void
   ctx.fillStyle = "#00A859";
   ctx.fillText(`${data.storeSlug}.ondar.ng`, textX + prefixW, y);
 
-  // Dashed divider
   y = headerTop + logoSize + 24;
   ctx.strokeStyle = "#E5E5E5";
   ctx.lineWidth = 1;
@@ -200,7 +282,6 @@ export async function downloadReceiptAsPng(data: ReceiptImageData): Promise<void
   ctx.stroke();
   ctx.setLineDash([]);
 
-  // Receipt No + Billed To card
   y += 22;
   ctx.fillStyle = "#FAFAFA";
   ctx.beginPath();
@@ -229,7 +310,6 @@ export async function downloadReceiptAsPng(data: ReceiptImageData): Promise<void
 
   y += 130;
 
-  // Items header
   ctx.fillStyle = "#171717";
   ctx.font = "800 16px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
   ctx.fillText("Items", leftX, y);
@@ -253,7 +333,6 @@ export async function downloadReceiptAsPng(data: ReceiptImageData): Promise<void
     y += 31;
   }
 
-  // Totals divider
   ctx.strokeStyle = "#EEEEEE";
   ctx.beginPath();
   ctx.moveTo(leftX, y);
@@ -284,7 +363,6 @@ export async function downloadReceiptAsPng(data: ReceiptImageData): Promise<void
     drawRow("Refunds recorded", data.refundedText, false, "#DC2626");
   }
 
-  // Meta footer
   y += 10;
   ctx.strokeStyle = "#E5E5E5";
   ctx.setLineDash([6, 6]);
@@ -328,11 +406,6 @@ export async function downloadReceiptAsPng(data: ReceiptImageData): Promise<void
   if (!blob) return;
 
   const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `ondar-receipt-${data.orderNumber}.png`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
+  triggerDataUrlDownload(url, `ondar-receipt-${data.orderNumber}.png`);
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   ArrowLeft,
   Lock,
@@ -28,7 +28,7 @@ import {
 } from "lucide-react";
 import { formatToWhatsappNumber, getWhatsappChatUrl } from "@/lib/phone";
 import { getOrderTrackingUrl } from "@/lib/urls";
-import { downloadReceiptAsPng } from "@/lib/receiptImage";
+import { captureReceiptElementAsPng } from "@/lib/receiptImage";
 
 export interface OrderItemLine {
   id: string;
@@ -140,6 +140,12 @@ export function OrderDetailView({
   const [showReceiptView, setShowReceiptView] = useState(
     order.orderStatus === "COMPLETED"
   );
+  const receiptCardRef = useRef<HTMLDivElement | null>(null);
+  const [isSavingImage, setIsSavingImage] = useState(false);
+  const safeLogoSrc =
+    logoUrl && /^https?:\/\//i.test(logoUrl)
+      ? `/api/images/logo/${encodeURIComponent(storeSlug)}`
+      : logoUrl || null;
 
   const formatNaira = (koboStr: string) => {
     const val = Math.round(Number(koboStr) / 100);
@@ -834,14 +840,14 @@ export function OrderDetailView({
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl overflow-hidden border border-neutral-200/80 shadow-sm print:shadow-none print:border-neutral-300">
+          <div ref={receiptCardRef} className="bg-white rounded-2xl overflow-hidden border border-neutral-200/80 shadow-sm print:shadow-none print:border-neutral-300">
             <div className="h-2 bg-[#00A859]" />
             <div className="p-5 space-y-4">
               <div className="flex items-start justify-between gap-3 pb-4 border-b border-dashed border-neutral-200">
                 <div className="flex items-center gap-3 min-w-0">
-                  {logoUrl ? (
+                  {safeLogoSrc ? (
                     <img
-                      src={logoUrl}
+                      src={safeLogoSrc}
                       alt={businessName || "Store logo"}
                       className="w-11 h-11 rounded-xl object-contain bg-neutral-50 border border-neutral-200/70 p-0.5 shrink-0"
                     />
@@ -854,7 +860,7 @@ export function OrderDetailView({
                     <p className="text-[15px] font-black text-neutral-900 truncate">
                       {businessName || "Ondar Store"}
                     </p>
-                    <p className="text-[11px] font-semibold text-neutral-500">Official Store Receipt ? <a href={`https://${storeSlug}.ondar.ng`} target="_blank" rel="noopener noreferrer" className="text-[#00A859] hover:underline">{storeSlug}.ondar.ng</a></p>
+                    <p className="text-[11px] font-semibold text-neutral-500">Official Store Receipt &middot; <a href={`https://${storeSlug}.ondar.ng`} target="_blank" rel="noopener noreferrer" className="text-[#00A859] hover:underline">{storeSlug}.ondar.ng</a></p>
                   </div>
                 </div>
                 <span className="px-2.5 py-1 rounded-full bg-[#E6F7EF] border border-[#B3E8CE] text-[#00703C] text-[10px] font-black tracking-wider uppercase shrink-0">
@@ -990,43 +996,58 @@ export function OrderDetailView({
             </button>
             <button
               type="button"
-              onClick={() =>
-                downloadReceiptAsPng({
-                  businessName: businessName || "Ondar Store",
-                  storeSlug,
-                  orderNumber: order.orderNumber,
-                  placedDate: orderPlacedDate,
-                  verifiedTime: paymentVerifiedTime,
-                  customerName: order.customerName,
-                  customerPhone: order.customerPhone,
-                  paymentMethod:
-                    order.paymentRoute === "BANK_TRANSFER"
-                      ? "Bank Transfer"
-                      : order.paymentRoute || "Paystack",
-                  reference: order.paymentReference || `OND-${order.orderNumber}`,
-                  items: order.lines.map((item) => ({
-                    name: item.name,
-                    quantity: item.quantity,
-                    unitPriceText: formatNaira(item.priceKobo),
-                    lineTotalText: formatNaira(item.lineTotal),
-                  })),
-                  subtotalText: formatNaira(order.subtotalKobo),
-                  deliveryText: formatNaira(order.deliveryFeeKobo),
-                  feeText:
-                    Number(order.processingFeeKobo) > 0
-                      ? formatNaira(order.processingFeeKobo)
-                      : null,
-                  totalPaidText: formatNaira(order.totalKobo),
-                  refundedText:
-                    Number(order.refundedKobo) > 0
-                      ? formatNaira(order.refundedKobo)
-                      : null,
-                })
-              }
-              className="h-11 bg-[#00A859] hover:bg-[#00924c] text-white rounded-2xl text-[12px] font-bold flex items-center justify-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
+              disabled={isSavingImage}
+              onClick={async () => {
+                setIsSavingImage(true);
+                try {
+                  await captureReceiptElementAsPng(
+                    receiptCardRef.current,
+                    order.orderNumber,
+                    {
+                      businessName: businessName || "Ondar Store",
+                      storeSlug,
+                      logoUrl: safeLogoSrc,
+                      orderNumber: order.orderNumber,
+                      placedDate: orderPlacedDate,
+                      verifiedTime: paymentVerifiedTime,
+                      customerName: order.customerName,
+                      customerPhone: order.customerPhone,
+                      paymentMethod:
+                        order.paymentRoute === "BANK_TRANSFER"
+                          ? "Bank Transfer"
+                          : order.paymentRoute || "Paystack",
+                      reference: order.paymentReference || `OND-${order.orderNumber}`,
+                      items: order.lines.map((item) => ({
+                        name: item.name,
+                        quantity: item.quantity,
+                        unitPriceText: formatNaira(item.priceKobo),
+                        lineTotalText: formatNaira(item.lineTotal),
+                      })),
+                      subtotalText: formatNaira(order.subtotalKobo),
+                      deliveryText: formatNaira(order.deliveryFeeKobo),
+                      feeText:
+                        Number(order.processingFeeKobo) > 0
+                          ? formatNaira(order.processingFeeKobo)
+                          : null,
+                      totalPaidText: formatNaira(order.totalKobo),
+                      refundedText:
+                        Number(order.refundedKobo) > 0
+                          ? formatNaira(order.refundedKobo)
+                          : null,
+                    }
+                  );
+                } finally {
+                  setIsSavingImage(false);
+                }
+              }}
+              className="h-11 bg-[#00A859] hover:bg-[#00924c] disabled:opacity-60 text-white rounded-2xl text-[12px] font-bold flex items-center justify-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
             >
-              <ImageDown className="w-3.5 h-3.5" />
-              <span>Save Image</span>
+              {isSavingImage ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <ImageDown className="w-3.5 h-3.5" />
+              )}
+              <span>{isSavingImage ? "Saving..." : "Save Image"}</span>
             </button>
             <button
               type="button"

@@ -20,25 +20,39 @@ export default function LoginPage() {
   React.useEffect(() => {
     let isSubscribed = true;
 
-    async function handleSessionSync(user: { email?: string | null; id: string }) {
-      if (!user.email) return;
+    async function handleSessionSync(session: {
+      access_token?: string;
+      user?: { email?: string | null; id: string } | null;
+    }) {
+      if (!session?.user?.email || !session?.access_token) return;
       try {
         setIsGoogleLoading(true);
         const syncRes = await fetch("/api/auth/sync-session", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${session.access_token}`,
+          },
           body: JSON.stringify({
-            email: user.email,
-            supabaseId: user.id,
+            email: session.user.email,
+            supabaseId: session.user.id,
           }),
         });
+        const syncData = await syncRes.json().catch(() => ({}));
         if (syncRes.ok) {
-          const syncData = await syncRes.json();
           window.location.href = syncData.redirectTo || "/dashboard";
           return;
         }
+        if (isSubscribed) {
+          setErrorMessage(
+            syncData.error || "Could not complete sign-in. Please try again."
+          );
+        }
       } catch (err) {
         console.error("Session sync error:", err);
+        if (isSubscribed) {
+          setErrorMessage("Unable to connect to the authentication service. Please try again.");
+        }
       } finally {
         if (isSubscribed) setIsGoogleLoading(false);
       }
@@ -47,16 +61,20 @@ export default function LoginPage() {
     // 1. Check if Supabase already holds an active session in local storage / cookies
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (!isSubscribed) return;
-      if (session?.user?.email) {
-        handleSessionSync(session.user);
+      if (session?.user?.email && session?.access_token) {
+        handleSessionSync(session);
       }
     });
 
     // 2. Listen for auth state changes (e.g. OAuth hash fragment parsed by browser)
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (!isSubscribed) return;
-      if (session?.user?.email && (event === "SIGNED_IN" || event === "INITIAL_SESSION")) {
-        handleSessionSync(session.user);
+      if (
+        session?.user?.email &&
+        session?.access_token &&
+        (event === "SIGNED_IN" || event === "INITIAL_SESSION")
+      ) {
+        handleSessionSync(session);
       }
     });
 
@@ -71,8 +89,8 @@ export default function LoginPage() {
         // Attempt client-side PKCE exchange directly with local storage verifier
         supabase.auth.exchangeCodeForSession(code).then(async ({ data, error }) => {
           if (!isSubscribed) return;
-          if (data?.session?.user?.email) {
-            await handleSessionSync(data.session.user);
+          if (data?.session?.user?.email && data?.session?.access_token) {
+            await handleSessionSync(data.session);
           } else if (!clientExchange) {
             // If client exchange wasn't forced and didn't find session, try server route
             window.location.href = `/api/auth/callback?code=${encodeURIComponent(code)}&next=/dashboard`;
@@ -128,36 +146,26 @@ export default function LoginPage() {
     setIsLoading(true);
 
     try {
-      // 1. Authenticate with Supabase Auth (battle-tested security & session management)
-      const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
-        email: email.trim().toLowerCase(),
-        password,
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: email.trim().toLowerCase(),
+          password,
+        }),
       });
 
-      if (authError) {
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
         setErrorMessage(
-          authError.message === "Invalid login credentials"
-            ? "Incorrect email or password. Please check your details and try again."
-            : authError.message
+          data.error || "Incorrect email or password. Please check your details and try again."
         );
         setIsLoading(false);
         return;
       }
 
-      // 2. Synchronize session with Ondar merchant database
-      const syncRes = await fetch("/api/auth/sync-session", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: authData.user?.email || email.trim().toLowerCase(),
-          supabaseId: authData.user?.id,
-        }),
-      });
-
-      const syncData = await syncRes.json().catch(() => ({}));
-
-      // 3. Navigate straight to destination
-      window.location.href = syncData.redirectTo || "/dashboard";
+      window.location.href = data.redirectTo || "/dashboard";
     } catch {
       setErrorMessage("Unable to connect to the authentication service. Please check your connection.");
       setIsLoading(false);

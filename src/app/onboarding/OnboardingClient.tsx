@@ -25,6 +25,7 @@ import { getSupportWhatsappUrl } from "@/lib/constants";
 import { NIGERIAN_STATES } from "@/lib/constants";
 import { getStoreUrls } from "@/lib/urls";
 import { compressImageFileToDataUrl } from "@/lib/imageCompress";
+import { readOnboardingStep2Draft, submitOnboardingStep } from "@/lib/onboardingSave";
 import { validateAndNormalizeCustomerPhone, formatNigerianInputSubscriber } from "@/lib/phone";
 
 
@@ -125,6 +126,24 @@ export function OnboardingClient({ initialData }: { initialData?: OnboardingInit
   // Step 5 State (Copied feedback)
   const [copiedStore, setCopiedStore] = useState(false);
   const [copiedProduct, setCopiedProduct] = useState(false);
+
+  // Hydrate Step 2 draft from localStorage on mount if server profile fields are missing
+  useEffect(() => {
+    const draft = readOnboardingStep2Draft(typeof window !== "undefined" ? window.localStorage : null);
+    if (!draft) return;
+    if (draft.description && !initialData?.profile?.description) {
+      setDescription(draft.description);
+    }
+    if (draft.whatsappNumber && !initialData?.profile?.whatsappNumber) {
+      setWhatsappNumber(formatNigerianInputSubscriber(draft.whatsappNumber));
+    }
+    if (draft.city && !initialData?.profile?.city) {
+      setCity(draft.city);
+    }
+    if (draft.state && !initialData?.profile?.state) {
+      setSelectedState(draft.state);
+    }
+  }, [initialData]);
 
   // Prefetch dashboard once merchant reaches Step 3+
   useEffect(() => {
@@ -333,7 +352,6 @@ export function OnboardingClient({ initialData }: { initialData?: OnboardingInit
       return;
     }
 
-    // Optimistic advance for instant feel on slow 3G; persist in background with 1 retry
     try {
       localStorage.setItem(
         "ondar_onboarding_step2",
@@ -343,35 +361,32 @@ export function OnboardingClient({ initialData }: { initialData?: OnboardingInit
       // ignore storage quota
     }
 
-    setCurrentStep(3);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-
-    const payload = JSON.stringify({
-      step: 2,
-      description,
-      logoUrl: logoPreview,
-      whatsappNumber: normalizedWhatsapp,
-      city,
-      state: selectedState,
-    });
-
-    const saveStep2 = () =>
-      fetch("/api/onboarding", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: payload,
-      });
-
+    setIsSubmitting(true);
     try {
-      let res = await saveStep2();
-      if (!res.ok && res.status !== 413) {
-        res = await saveStep2();
+      const result = await submitOnboardingStep(
+        fetch,
+        {
+          step: 2,
+          description,
+          logoUrl: logoPreview,
+          whatsappNumber: normalizedWhatsapp,
+          city,
+          state: selectedState,
+        },
+        "Could not save store profile. Please try again."
+      );
+      if (!result.ok) {
+        setErrorMessage(
+          result.status === 413
+            ? "Your logo image was too large to upload ? please try a smaller photo."
+            : result.error
+        );
+        return;
       }
-      if (res.status === 413) {
-        setErrorMessage("Your logo image was too large to upload — please try a smaller photo in Profile Settings.");
-      }
-    } catch {
-      // Non-blocking on flaky 3G; final Step 4 save will complete onboarding
+      setCurrentStep(3);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -396,48 +411,37 @@ export function OnboardingClient({ initialData }: { initialData?: OnboardingInit
       return;
     }
 
-    // Optimistic advance for instant feel on slow 3G; publish product in background with 1 retry
-    const optimisticProductSlug =
+    const fallbackSlug =
       productName
         .toLowerCase()
         .trim()
         .replace(/[^a-z0-9\s-]/g, "")
         .replace(/\s+/g, "-")
         .replace(/-+/g, "-") || "product";
-    setProductSlug(optimisticProductSlug);
-    setCurrentStep(4);
-    setPayoutSubStep("input");
-    window.scrollTo({ top: 0, behavior: "smooth" });
 
-    const payload = JSON.stringify({
-      step: 3,
-      name: productName.trim(),
-      photoUrl: productPhotoPreview,
-      priceNaira: rawPrice,
-      stockQuantity,
-    });
-
-    const saveStep3 = () =>
-      fetch("/api/onboarding", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: payload,
-      });
-
+    setIsSubmitting(true);
     try {
-      let res = await saveStep3();
-      if (!res.ok) {
-        res = await saveStep3();
+      const result = await submitOnboardingStep(
+        fetch,
+        {
+          step: 3,
+          name: productName.trim(),
+          photoUrl: productPhotoPreview,
+          priceNaira: rawPrice,
+          stockQuantity,
+        },
+        "Could not save first product. Please try again."
+      );
+      if (!result.ok) {
+        setErrorMessage(result.error);
+        return;
       }
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data?.productSlug) {
-        setProductSlug(data.productSlug);
-      }
-      if (!res.ok) {
-        setErrorMessage(data.error || "Could not save first product — you can also add it from Inventory.");
-      }
-    } catch {
-      // Non-blocking on flaky 3G
+      setProductSlug(result.data?.productSlug || fallbackSlug);
+      setCurrentStep(4);
+      setPayoutSubStep("input");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } finally {
+      setIsSubmitting(false);
     }
   };
 

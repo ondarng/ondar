@@ -104,7 +104,7 @@ interface DashboardClientProps {
   formattedDate: string;
   billingBanner?: BillingBannerInfo;
   metrics: DashboardMetrics;
-  periodHistory?: Record<"today" | "yesterday" | "7d" | "30d" | "all", PeriodStats>;
+  periodHistory?: Record<"today" | "yesterday" | "7d" | "month" | "30d" | "all", PeriodStats>;
   charts: {
     chart7D: ChartItem[];
     chart30D: ChartItem[];
@@ -166,7 +166,7 @@ export function DashboardClient({
 
   // Timeline / Date filter for past days & history
   const [selectedPeriod, setSelectedPeriod] = useState<
-    "today" | "yesterday" | "7d" | "30d" | "all"
+    "today" | "yesterday" | "7d" | "month" | "30d" | "all"
   >("today");
   const [isDateFilterOpen, setIsDateFilterOpen] = useState(false);
 
@@ -174,6 +174,7 @@ export function DashboardClient({
     today: "Today",
     yesterday: "Yesterday",
     "7d": "Last 7 Days",
+    month: "This month",
     "30d": "Last 30 Days",
     all: "All Time",
   };
@@ -182,6 +183,7 @@ export function DashboardClient({
     today: "Today at a glance",
     yesterday: "Yesterday at a glance",
     "7d": "Last 7 days performance",
+    month: "This month performance",
     "30d": "Last 30 days performance",
     all: "All time performance",
   };
@@ -621,7 +623,7 @@ export function DashboardClient({
 
               {isDateFilterOpen && (
                 <div className="absolute right-0 top-full mt-1.5 z-30 w-44 bg-white rounded-xl border border-neutral-200 shadow-lg py-1 text-xs">
-                  {(["today", "yesterday", "7d", "30d", "all"] as const).map((p) => (
+                  {(["today", "yesterday", "7d", "month", "30d", "all"] as const).map((p) => (
                     <button
                       key={p}
                       type="button"

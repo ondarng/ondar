@@ -73,7 +73,7 @@ interface AnalyticsClientProps {
   products: ProductRecord[];
 }
 
-type TimeRange = "today" | "7d" | "30d" | "all";
+type TimeRange = "today" | "7d" | "month" | "30d" | "all";
 
 export function AnalyticsClient({
   businessName,
@@ -95,6 +95,8 @@ export function AnalyticsClient({
       cutoff = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     } else if (timeRange === "7d") {
       cutoff = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+    } else if (timeRange === "month") {
+      cutoff = new Date(now.getFullYear(), now.getMonth(), 1);
     } else if (timeRange === "30d") {
       cutoff = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
     }
@@ -307,11 +309,12 @@ export function AnalyticsClient({
         </div>
 
         {/* Time Filter Pills */}
-        <div className="grid grid-cols-4 gap-1.5 p-1 bg-neutral-100 rounded-2xl mb-4 text-xs font-bold">
+        <div className="grid grid-cols-5 gap-1 p-1 bg-neutral-100 rounded-2xl mb-4 text-[11px] font-bold">
           {(
             [
               { id: "today", label: "Today" },
               { id: "7d", label: "7 Days" },
+              { id: "month", label: "This Month" },
               { id: "30d", label: "30 Days" },
               { id: "all", label: "All Time" },
             ] as const

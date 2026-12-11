@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { getStoreUrls } from "@/lib/urls";
 import { computeBillingBannerState } from "@/lib/billingBanner";
 import { prisma } from "@/lib/prisma";
+import { computeDashboardOrderSummary } from "@/lib/dashboardMetrics";
 import { DashboardClient } from "./DashboardClient";
 
 export default async function DashboardPage() {
@@ -67,6 +68,7 @@ export default async function DashboardPage() {
     const results = await Promise.all([
       prisma.order.findMany({
         where: { merchantId: merchant.id },
+        include: { lines: { select: { productId: true, quantity: true } } },
         orderBy: { createdAt: "desc" },
       }),
       prisma.product.findMany({
@@ -81,84 +83,19 @@ export default async function DashboardPage() {
     console.error("Dashboard database query notice:", error);
   }
 
-  // 3. Paid orders & revenue calculations
-  const paidOrders = orders.filter((o: any) => o.paymentStatus === "PAID");
-  const totalPaidKobo: bigint = paidOrders.reduce((acc: bigint, o: any) => acc + toSafeBigInt(o.totalKobo), BigInt(0));
-  const totalPaidNaira = Math.round(Number(totalPaidKobo) / 100);
-
-  // Growth vs previous 7 days
-  const paidLast7 = paidOrders.filter((o: any) => (o.createdAt ? new Date(o.createdAt) >= sevenDaysAgo : false));
-  const paidPrev7 = paidOrders.filter((o: any) => {
-    if (!o.createdAt) return false;
-    const d = new Date(o.createdAt);
-    return d >= fourteenDaysAgo && d < sevenDaysAgo;
-  });
-  const salesLast7: bigint = paidLast7.reduce((acc: bigint, o: any) => acc + toSafeBigInt(o.totalKobo), BigInt(0));
-  const salesPrev7: bigint = paidPrev7.reduce((acc: bigint, o: any) => acc + toSafeBigInt(o.totalKobo), BigInt(0));
-
-  let salesGrowthPct = 0;
-  if (salesPrev7 > BigInt(0)) {
-    salesGrowthPct = Math.round(Number(((salesLast7 - salesPrev7) * BigInt(100)) / salesPrev7));
-  } else if (salesLast7 > BigInt(0)) {
-    salesGrowthPct = 100;
-  }
-
-  let ordersGrowthPct = 0;
-  if (paidPrev7.length > 0) {
-    ordersGrowthPct = Math.round(((paidLast7.length - paidPrev7.length) / paidPrev7.length) * 100);
-  } else if (paidLast7.length > 0) {
-    ordersGrowthPct = 100;
-  }
-
-  // Est. profit (0% platform cut — merchant keeps 100% of total paid sales)
-  const estProfitNaira = totalPaidNaira;
-
-  // 4. Pending payments
-  const pendingOrders = orders.filter((o: any) => o.paymentStatus === "AWAITING_PAYMENT");
-  const pendingKobo: bigint = pendingOrders.reduce((acc: bigint, o: any) => acc + toSafeBigInt(o.totalKobo), BigInt(0));
-  const pendingNaira = Math.round(Number(pendingKobo) / 100);
-
-  // 5. Today's stats & History Metrics
-  const startOfYesterday = new Date(startOfToday.getTime() - 24 * 60 * 60 * 1000);
-  const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-
-  const todayPaid = paidOrders.filter((o: any) => (o.createdAt ? new Date(o.createdAt) >= startOfToday : false));
-  const todayPaidKobo: bigint = todayPaid.reduce((acc: bigint, o: any) => acc + toSafeBigInt(o.totalKobo), BigInt(0));
-  const todayPaidNaira = Math.round(Number(todayPaidKobo) / 100);
+  const {
+    paidOrders,
+    pendingOrders,
+    pendingNaira,
+    totalPaidNaira,
+    estProfitNaira,
+    salesGrowthPct,
+    ordersGrowthPct,
+    todayPaidNaira,
+    periodHistory,
+  } = computeDashboardOrderSummary(orders, products, now);
 
   const newOrdersToday = orders.filter((o: any) => (o.createdAt ? new Date(o.createdAt) >= startOfToday : false));
-
-  function getStatsForOrders(orderList: typeof paidOrders, growth = 0) {
-    const kobo: bigint = orderList.reduce((acc: bigint, o: any) => acc + toSafeBigInt(o.totalKobo), BigInt(0));
-    const paidSales = Math.round(Number(kobo) / 100);
-    const paidOrdersCount = orderList.length;
-    const estProfit = paidSales;
-    return {
-      paidSales,
-      paidOrdersCount,
-      estProfit,
-      transactionsCount: paidOrdersCount,
-      growthPct: growth,
-    };
-  }
-
-  const periodHistory = {
-    today: getStatsForOrders(todayPaid, salesGrowthPct),
-    yesterday: getStatsForOrders(
-      paidOrders.filter((o) => {
-        if (!o.createdAt) return false;
-        const d = new Date(o.createdAt);
-        return d >= startOfYesterday && d < startOfToday;
-      }),
-      0
-    ),
-    "7d": getStatsForOrders(paidLast7, salesGrowthPct),
-    "30d": getStatsForOrders(
-      paidOrders.filter((o) => (o.createdAt ? new Date(o.createdAt) >= thirtyDaysAgo : false)),
-      0
-    ),
-    all: getStatsForOrders(paidOrders, 0),
-  };
 
   // 6. Low stock products (stockOnHand <= 2)
   const lowStockProducts = products.filter((p) => (p.stockOnHand ?? 0) <= 2 && p.trackStock);

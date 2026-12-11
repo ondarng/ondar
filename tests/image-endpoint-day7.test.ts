@@ -172,7 +172,7 @@ describe("Day 7 /api/images/product/[id] & SSR HTML payload", () => {
 
     for (const t of templates) {
       const html = renderToStaticMarkup(
-        React.createElement(t.Component, { ...baseProps, products })
+        React.createElement(t.Component as React.ComponentType<any>, { ...baseProps, products })
       );
       const htmlBytes = Buffer.byteLength(html, "utf8");
       console.log(`[DAY7 PERF 20-products] ${t.name}: HTML=${(htmlBytes / 1024).toFixed(1)} KB`);

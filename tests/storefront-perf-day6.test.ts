@@ -87,7 +87,7 @@ describe("Day 6 Storefront performance (20 products)", () => {
 
     for (const t of templates) {
       const html = renderToStaticMarkup(
-        React.createElement(t.Component, { ...baseProps, products: productsWithUrls })
+        React.createElement(t.Component as React.ComponentType<any>, { ...baseProps, products: productsWithUrls })
       );
       expect(html).toContain('loading="lazy"');
       const htmlBytes = Buffer.byteLength(html, "utf8");

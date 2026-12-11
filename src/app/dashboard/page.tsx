@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { getStoreUrls } from "@/lib/urls";
 import { computeBillingBannerState } from "@/lib/billingBanner";
+import { ONDAR_SUPPORT_WHATSAPP } from "@/lib/constants";
+import { CONFIG } from "@/lib/config";
 import { prisma } from "@/lib/prisma";
 import { computeDashboardOrderSummary } from "@/lib/dashboardMetrics";
 import { DashboardClient } from "./DashboardClient";
@@ -240,6 +242,15 @@ export default async function DashboardPage() {
     now
   );
 
+  const companyBank = {
+    accountName: process.env.ONDAR_BILLING_ACCOUNT_NAME || process.env.NEXT_PUBLIC_ONDAR_BILLING_ACCOUNT_NAME || "",
+    bankName: process.env.ONDAR_BILLING_BANK_NAME || process.env.NEXT_PUBLIC_ONDAR_BILLING_BANK_NAME || "",
+    accountNumber: process.env.ONDAR_BILLING_ACCOUNT_NUMBER || process.env.NEXT_PUBLIC_ONDAR_BILLING_ACCOUNT_NUMBER || "",
+  };
+  const billingWhatsappUrl = `https://wa.me/${ONDAR_SUPPORT_WHATSAPP}?text=${encodeURIComponent(
+    `Hi Ondar, I've paid ₦${CONFIG.FOUNDING_PRICE_NAIRA.toLocaleString("en-NG")} for ${business?.businessName || "my store"} (${slug}). Please activate my store.`
+  )}`;
+
   return (
     <DashboardClient
       merchantName={firstName}
@@ -252,6 +263,8 @@ export default async function DashboardPage() {
       displayStoreUrl={urls.displayStore}
       formattedDate={formattedDate}
       billingBanner={billingBanner}
+      companyBank={companyBank}
+      billingWhatsappUrl={billingWhatsappUrl}
       metrics={{
         paidSales: totalPaidNaira,
         paidOrdersCount: paidOrders.length,

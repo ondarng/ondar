@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { ShippingStateRate } from "@/lib/shipping";
 import { resolveTemplateId, STOREFRONT_TEMPLATES } from "@/lib/storefront-templates";
 import { getPublicProductImageUrl } from "@/lib/productImageUrl";
+import { computeBillingBannerState } from "@/lib/billingBanner";
 import {
   StorefrontCatalogClient,
   type CatalogProduct,
@@ -206,6 +207,30 @@ export default async function PublicStorefrontPage({ params, searchParams }: Pro
       </Link>
     </div>
   ) : null;
+
+  const billingState = computeBillingBannerState({
+    plan: (profile.merchant as any).plan,
+    trialEndsAt: (profile.merchant as any).trialEndsAt,
+    paidUntil: (profile.merchant as any).paidUntil,
+  });
+
+  if (billingState.storefrontBlocked) {
+    return (
+      <main className="min-h-screen bg-[#FDFDFD] flex items-center justify-center px-5">
+        <div className="max-w-md w-full rounded-3xl border border-neutral-200 bg-white p-8 text-center space-y-3 shadow-xs">
+          <p className="text-[11px] font-extrabold uppercase tracking-widest text-amber-700">
+            Storefront Paused
+          </p>
+          <h1 className="text-2xl font-black text-neutral-950">
+            {profile.businessName}
+          </h1>
+          <p className="text-sm text-neutral-600 leading-relaxed">
+            This store is temporarily paused and not accepting new orders right now. Please contact the seller directly.
+          </p>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <>

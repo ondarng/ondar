@@ -21,6 +21,22 @@ export async function PATCH(
     const body = await req.json().catch(() => ({}));
     const updateData: { plan?: string; paidUntil?: Date | null } = {};
 
+    if (body.action === "MARK_PAID_30_DAYS") {
+      const now = new Date();
+      let baseDate = now;
+      if (prisma.merchant?.findUnique) {
+        const existing = await prisma.merchant.findUnique({
+          where: { id },
+          select: { paidUntil: true },
+        });
+        if (existing?.paidUntil && existing.paidUntil.getTime() > now.getTime()) {
+          baseDate = existing.paidUntil;
+        }
+      }
+      updateData.plan = "PAID";
+      updateData.paidUntil = new Date(baseDate.getTime() + 30 * 24 * 60 * 60 * 1000);
+    }
+
     if (body.plan !== undefined) {
       if (typeof body.plan !== "string" || !body.plan.trim()) {
         return NextResponse.json({ success: false, error: "Invalid plan" }, { status: 400 });

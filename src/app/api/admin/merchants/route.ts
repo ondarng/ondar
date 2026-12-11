@@ -25,6 +25,7 @@ export async function GET(req: NextRequest) {
           select: {
             products: true,
             orders: true,
+            debts: true,
             storeVisits: true,
           },
         },
@@ -97,6 +98,11 @@ export async function GET(req: NextRequest) {
 
       const slug = m.businessProfile?.slug || "";
       const urls = slug ? getStoreUrls(slug) : null;
+      const timestamps: number[] = [m.createdAt.getTime()];
+      if ((m as any).updatedAt instanceof Date) timestamps.push((m as any).updatedAt.getTime());
+      if (m.orders?.[0]?.createdAt instanceof Date) timestamps.push(m.orders[0].createdAt.getTime());
+      const lastActiveAt = new Date(Math.max(...timestamps)).toISOString();
+
       const rawPhone = m.businessProfile?.whatsappNumber || m.businessProfile?.phoneNumber || "";
       const waNumber = formatToWhatsappNumber(rawPhone);
       const waLink = waNumber
@@ -114,6 +120,7 @@ export async function GET(req: NextRequest) {
         plan: m.plan || "TRIAL",
         trialEndsAt: m.trialEndsAt ? m.trialEndsAt.toISOString() : null,
         paidUntil: m.paidUntil ? m.paidUntil.toISOString() : null,
+        lastActiveAt,
         utmSource: m.utmSource ?? null,
         utmMedium: m.utmMedium ?? null,
         utmCampaign: m.utmCampaign ?? null,
@@ -149,6 +156,7 @@ export async function GET(req: NextRequest) {
         stats: {
           productCount: m._count.products,
           orderCount: m._count.orders,
+          debtCount: (m._count as any).debts ?? 0,
           storeVisits: m._count.storeVisits ?? 0,
           revenueKobo: merchantRevenueKobo.toString(),
           revenueNaira: Math.round(Number(merchantRevenueKobo) / 100),

@@ -1,6 +1,6 @@
 /**
  * Ondar Feature Configuration (PRD v2 authoritative)
- * 
+ *
  * In Stage A (Momentum Launch) and Stage B, Paystack is switched OFF by default (D-02, D-03).
  * When OFF, all orders flow through manual bank transfer directly to the vendor's verified account.
  * Paystack cannot be enabled until the gate in Section 12 is fully satisfied.
@@ -20,4 +20,10 @@ export const CONFIG = {
   // Platform cut (Subscription-only model: 0% cut)
   ONDAR_CUT_PERCENT: 0,
   ONDAR_CUT_CAP_NAIRA: 0,
+
+  // Subscription & Founding-member pricing (single source of truth)
+  FOUNDING_PRICE_NAIRA: 1500,
+  FOUNDING_LOCK_MONTHS: 6,
+  TRIAL_DAYS: 14,
+  GRACE_DAYS: 3,
 } as const;

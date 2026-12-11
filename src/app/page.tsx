@@ -81,7 +81,7 @@ export default function LandingPage() {
     },
     {
       q: "What happens after 14 days?",
-      a: "Pay ₦1,500 by bank transfer to keep your store live. Your data is always yours to export.",
+      a: `Pay ₦${CONFIG.FOUNDING_PRICE_NAIRA.toLocaleString("en-NG")} by bank transfer to keep your store live. Your data is always yours to export.`,
     },
     {
       q: "Can I cancel?",
@@ -259,7 +259,7 @@ export default function LandingPage() {
               </div>
 
               <p className="text-xs text-neutral-500 font-medium">
-                Founding-member price: ₦1,500 a month. 14 days free, no card needed. No commission on your sales.
+                Founding-member price: ₦{CONFIG.FOUNDING_PRICE_NAIRA.toLocaleString("en-NG")} a month. {CONFIG.TRIAL_DAYS} days free, no card needed. No commission on your sales.
               </p>
 
               <div className="pt-4 border-t border-neutral-200/80 space-y-2 max-w-md">
@@ -808,12 +808,12 @@ export default function LandingPage() {
                   Pricing
                 </p>
                 <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-neutral-950">
-                  Founding-member price: ₦1,500 a month.
+                  Founding-member price: ₦{CONFIG.FOUNDING_PRICE_NAIRA.toLocaleString("en-NG")} a month.
                 </h2>
                 <ul className="space-y-1.5 text-sm text-neutral-700 font-medium">
-                  <li>14 days free, no card needed.</li>
+                  <li>{CONFIG.TRIAL_DAYS} days free, no card needed.</li>
                   <li>No commission on your sales. Your customers pay you directly.</li>
-                  <li>Founding members keep ₦1,500 for 6 months.</li>
+                  <li>Founding members keep ₦{CONFIG.FOUNDING_PRICE_NAIRA.toLocaleString("en-NG")} for {CONFIG.FOUNDING_LOCK_MONTHS} months.</li>
                 </ul>
               </div>
               <div className="flex flex-col gap-3 min-w-[220px]">
@@ -902,13 +902,13 @@ export default function LandingPage() {
           <div className="max-w-[1200px] mx-auto px-5 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-7 space-y-4">
               <p className="text-[11px] font-extrabold uppercase tracking-widest text-emerald-100">
-                14 days free, no card needed
+                {CONFIG.TRIAL_DAYS} days free, no card needed
               </p>
               <h2 className="text-3xl sm:text-4xl font-black tracking-tight text-white leading-tight">
                 Run your whole business from your phone.
               </h2>
               <p className="text-xs sm:text-sm text-emerald-50/90 max-w-lg">
-                Founding-member price: ₦1,500 a month (kept for 6 months). No commission on your sales. Your customers pay you directly.
+                Founding-member price: ₦{CONFIG.FOUNDING_PRICE_NAIRA.toLocaleString("en-NG")} a month (kept for {CONFIG.FOUNDING_LOCK_MONTHS} months). No commission on your sales. Your customers pay you directly.
               </p>
               <div className="pt-1 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 sm:gap-4">
                 <Link

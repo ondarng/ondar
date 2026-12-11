@@ -5,6 +5,7 @@ import { computeOndarCutKobo } from "@/lib/paystack";
 import { computePaystackProcessingFeeKobo } from "@/lib/fees";
 import { triggerLazyHoldRelease } from "@/lib/holdExpiry";
 import { CONFIG } from "@/lib/config";
+import { computeBillingBannerState } from "@/lib/billingBanner";
 import { evaluatePromoForSubtotal } from "@/lib/promo";
 import { sendCustomerOrderTrackingEmail, sendMerchantOrderAlertEmail } from "@/lib/orderEmails";
 import { getRequestOrigin } from "@/lib/urls";
@@ -41,6 +42,17 @@ export async function POST(req: NextRequest) {
     }
     if (!profile.merchant.payoutAccount?.isVerified) {
       return NextResponse.json({ error: "This store cannot accept orders yet. Payout account is not verified." }, { status: 400 });
+    }
+    const billingState = computeBillingBannerState({
+      plan: (profile.merchant as any).plan,
+      trialEndsAt: (profile.merchant as any).trialEndsAt,
+      paidUntil: (profile.merchant as any).paidUntil,
+    });
+    if (billingState.storefrontBlocked) {
+      return NextResponse.json(
+        { error: "This store is temporarily not accepting new orders. Please contact the seller directly." },
+        { status: 403 }
+      );
     }
 
     const rawIdempotencyKey =

@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     template: "%s | Ondar",
   },
   description:
-    "Ondar is the tool for sellers who do everything alone: a store link, every order, every customer, and who still owes you, all in one place. 14 days free, no card needed, then ₦1,500/month founding-member price with no commission on sales.",
+    `Ondar is the tool for sellers who do everything alone: a store link, every order, every customer, and who still owes you, all in one place. ${CONFIG.TRIAL_DAYS} days free, no card needed, then ₦${CONFIG.FOUNDING_PRICE_NAIRA.toLocaleString("en-NG")}/month founding-member price with no commission on sales.`,
   keywords: [
     "Ondar",
     "online store builder Nigeria",
@@ -62,7 +62,7 @@ export const metadata: Metadata = {
     creator: "@ondarng",
     title: "Ondar — Sell Faster, Stress Less",
     description:
-      "Run your whole business from your phone. Store link, orders, customers, and debt tracking in one place. 14 days free, then ₦1,500/month with no commission on sales.",
+      `Run your whole business from your phone. Store link, orders, customers, and debt tracking in one place. ${CONFIG.TRIAL_DAYS} days free, then ₦${CONFIG.FOUNDING_PRICE_NAIRA.toLocaleString("en-NG")}/month with no commission on sales.`,
     images: ["/ondar-icon.png"],
   },
   robots: {
@@ -118,10 +118,10 @@ const jsonLd = {
       url: "https://ondar.ng",
       offers: {
         "@type": "Offer",
-        price: "1500",
+        price: String(CONFIG.FOUNDING_PRICE_NAIRA),
         priceCurrency: "NGN",
         description:
-          "Founding-member price: ₦1,500 a month (kept for 6 months). 14 days free, no card needed. No commission on your sales.",
+          `Founding-member price: ₦${CONFIG.FOUNDING_PRICE_NAIRA.toLocaleString("en-NG")} a month (kept for ${CONFIG.FOUNDING_LOCK_MONTHS} months). ${CONFIG.TRIAL_DAYS} days free, no card needed. No commission on your sales.`,
       },
     },
   ],

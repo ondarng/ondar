@@ -103,6 +103,12 @@ interface DashboardClientProps {
   displayStoreUrl: string;
   formattedDate: string;
   billingBanner?: BillingBannerInfo;
+  companyBank?: {
+    accountName: string;
+    bankName: string;
+    accountNumber: string;
+  };
+  billingWhatsappUrl?: string;
   metrics: DashboardMetrics;
   periodHistory?: Record<"today" | "yesterday" | "7d" | "month" | "30d" | "all", PeriodStats>;
   charts: {
@@ -127,6 +133,8 @@ export function DashboardClient({
   displayStoreUrl,
   formattedDate,
   billingBanner,
+  companyBank,
+  billingWhatsappUrl,
   metrics,
   periodHistory,
   charts,
@@ -493,21 +501,57 @@ export function DashboardClient({
         {billingBanner && (
           <section
             data-testid="billing-banner"
-            className={`mb-4 rounded-2xl px-4 py-2.5 border flex items-center justify-between gap-3 text-xs ${
-              billingBanner.expired
+            className={`mb-4 rounded-2xl px-4 py-3 border text-xs ${
+              billingBanner.storefrontBlocked
+                ? "bg-red-50 border-red-200 text-red-900"
+                : billingBanner.expired
                 ? "bg-amber-50 border-amber-200 text-amber-900"
                 : billingBanner.plan === "PAID"
                 ? "bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46]"
                 : "bg-neutral-100/90 border-neutral-200 text-neutral-800"
             }`}
           >
-            <div className="flex items-center gap-2 font-bold">
-              <Clock className="w-3.5 h-3.5 shrink-0" />
-              <span>{billingBanner.label}</span>
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2 font-bold">
+                <Clock className="w-3.5 h-3.5 shrink-0" />
+                <span>{billingBanner.label}</span>
+              </div>
+              <span className="text-[11px] font-semibold opacity-75 shrink-0">
+                {billingBanner.status === "GRACE"
+                  ? "GRACE"
+                  : billingBanner.status === "EXPIRED"
+                  ? "EXPIRED"
+                  : billingBanner.plan}
+              </span>
             </div>
-            <span className="text-[11px] font-semibold opacity-75 shrink-0">
-              {billingBanner.plan}
-            </span>
+
+            {billingBanner.expired && (
+              <div className="mt-2.5 pt-2.5 border-t border-black/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div className="space-y-0.5">
+                  <p className="font-bold">
+                    {billingBanner.actionText || "Pay ₦1,500 to keep your store live"}
+                  </p>
+                  {companyBank && (companyBank.bankName || companyBank.accountNumber || companyBank.accountName) ? (
+                    <p className="text-[11px] opacity-90">
+                      Transfer to: <span className="font-bold">{companyBank.bankName}</span>
+                      {companyBank.accountNumber ? <> ? <span className="font-mono font-bold">{companyBank.accountNumber}</span></> : null}
+                      {companyBank.accountName ? <> ({companyBank.accountName})</> : null}
+                    </p>
+                  ) : null}
+                </div>
+                {billingWhatsappUrl && (
+                  <a
+                    href={billingWhatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#00A859] hover:bg-[#00924c] text-white font-bold text-[11px] shrink-0 transition-colors"
+                  >
+                    <WhatsAppIcon className="w-3.5 h-3.5" />
+                    <span>I&apos;ve paid</span>
+                  </a>
+                )}
+              </div>
+            )}
           </section>
         )}
 

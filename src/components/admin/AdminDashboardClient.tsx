@@ -50,6 +50,7 @@ interface MerchantItem {
   plan: string;
   trialEndsAt: string | null;
   paidUntil: string | null;
+  lastActiveAt?: string;
   utmSource: string | null;
   utmMedium: string | null;
   utmCampaign: string | null;
@@ -81,6 +82,7 @@ interface MerchantItem {
   stats: {
     productCount: number;
     orderCount: number;
+    debtCount?: number;
     storeVisits: number;
     revenueNaira: number;
   };
@@ -154,6 +156,45 @@ export function AdminDashboardClient({ initialAuthenticated }: { initialAuthenti
         );
       } else {
         setFetchError(data.error || "Failed to update billing");
+      }
+    } catch {
+      setFetchError("Network error updating merchant billing");
+    } finally {
+      setSavingBillingId(null);
+    }
+  };
+
+  const handleMarkPaid30Days = async (m: MerchantItem) => {
+    setSavingBillingId(m.id);
+    try {
+      const res = await fetch(`/api/admin/merchants/${m.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "MARK_PAID_30_DAYS" }),
+      });
+      const data = await res.json();
+      if (res.ok && data.merchant) {
+        setMerchants((prev) =>
+          prev.map((item) =>
+            item.id === m.id
+              ? {
+                  ...item,
+                  plan: data.merchant.plan,
+                  trialEndsAt: data.merchant.trialEndsAt,
+                  paidUntil: data.merchant.paidUntil,
+                }
+              : item
+          )
+        );
+        setBillingDrafts((prev) => ({
+          ...prev,
+          [m.id]: {
+            plan: data.merchant.plan,
+            paidUntil: data.merchant.paidUntil ? data.merchant.paidUntil.slice(0, 10) : "",
+          },
+        }));
+      } else {
+        setFetchError(data.error || "Failed to mark paid +30 days");
       }
     } catch {
       setFetchError("Network error updating merchant billing");
@@ -653,6 +694,16 @@ export function AdminDashboardClient({ initialAuthenticated }: { initialAuthenti
 
                       <button
                         type="button"
+                        disabled={savingBillingId === m.id}
+                        onClick={() => handleMarkPaid30Days(m)}
+                        className="h-9 px-3 rounded-xl bg-[#00A859]/20 hover:bg-[#00A859]/30 border border-[#00A859]/40 text-emerald-300 text-xs font-bold inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>{savingBillingId === m.id ? "Updating..." : "Mark paid +30 days"}</span>
+                      </button>
+
+                      <button
+                        type="button"
                         onClick={() => setMerchantToDelete(m)}
                         title="Delete merchant account"
                         className="h-9 w-9 rounded-xl bg-neutral-800/80 hover:bg-rose-500/20 text-neutral-400 hover:text-rose-400 border border-neutral-700/60 transition-colors flex items-center justify-center cursor-pointer"
@@ -704,6 +755,28 @@ export function AdminDashboardClient({ initialAuthenticated }: { initialAuthenti
                         <span>
                           <strong className="text-white">{m.stats.orderCount}</strong> orders
                         </span>
+                        <span>?</span>
+                        <span>
+                          <strong className="text-white">{m.stats.debtCount ?? 0}</strong> debts
+                        </span>
+                        <span>?</span>
+                        <span>
+                          Paid until:{" "}
+                          <strong className="text-white">
+                            {m.paidUntil ? m.paidUntil.slice(0, 10) : "?"}
+                          </strong>
+                        </span>
+                        {m.lastActiveAt && (
+                          <>
+                            <span>?</span>
+                            <span>
+                              Active:{" "}
+                              <strong className="text-white">
+                                {m.lastActiveAt.slice(0, 10)}
+                              </strong>
+                            </span>
+                          </>
+                        )}
                         {m.stats.revenueNaira > 0 && (
                           <>
                             <span>·</span>

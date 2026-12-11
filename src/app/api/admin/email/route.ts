@@ -15,9 +15,21 @@ export type AdminEmailAudience =
   | "expired"
   | "selected";
 
+function sanitizeEmailHeaderValue(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const cleaned = raw.replace(/[\r\n]+/g, " ").trim();
+  if (!cleaned || !cleaned.includes("@") || cleaned.length > 200) return null;
+  // Allow either "email@domain.com" or "Display Name <email@domain.com>"
+  const angleMatch = cleaned.match(/^([^<>]+)<([^<>\s@]+@[^<>\s@]+\.[^<>\s@]+)>$/);
+  if (angleMatch) return cleaned;
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleaned)) return cleaned;
+  return null;
+}
+
 async function sendViaResend(params: {
   apiKey: string;
   fromEmail: string;
+  replyTo: string;
   to: string;
   subject: string;
   html: string;
@@ -34,7 +46,7 @@ async function sendViaResend(params: {
       body: JSON.stringify({
         from: params.fromEmail,
         to: [params.to],
-        reply_to: ONDAR_SUPPORT_EMAIL,
+        reply_to: params.replyTo,
         subject: params.subject,
         html: params.html,
         text: params.text,
@@ -83,7 +95,17 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const fromEmail = process.env.RESEND_FROM_EMAIL || "Ondar Support <noreply@ondar.ng>";
+    const defaultFrom = process.env.RESEND_FROM_EMAIL || "Ondar Support <support@ondar.ng>";
+    const requestedFrom = body.fromEmail !== undefined ? sanitizeEmailHeaderValue(body.fromEmail) : null;
+    if (body.fromEmail !== undefined && String(body.fromEmail).trim() !== "" && !requestedFrom) {
+      return NextResponse.json(
+        { success: false, error: "Invalid sender email format. Use email@domain.com or Name <email@domain.com>." },
+        { status: 400 }
+      );
+    }
+    const fromEmail = requestedFrom || defaultFrom;
+    const requestedReplyTo = body.replyTo !== undefined ? sanitizeEmailHeaderValue(body.replyTo) : null;
+    const replyTo = requestedReplyTo || ONDAR_SUPPORT_EMAIL;
 
     if (mode === "test") {
       const testEmail = typeof body.testEmail === "string" ? body.testEmail.trim() : "";
@@ -107,6 +129,7 @@ export async function POST(req: NextRequest) {
       const sendResult = await sendViaResend({
         apiKey,
         fromEmail,
+        replyTo,
         to: testEmail,
         subject: `[TEST] ${built.subject}`,
         html: built.html,
@@ -209,6 +232,7 @@ export async function POST(req: NextRequest) {
           const res = await sendViaResend({
             apiKey,
             fromEmail,
+            replyTo,
             to: m.email,
             subject: built.subject,
             html: built.html,

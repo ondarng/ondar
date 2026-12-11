@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import {
   ShieldCheck,
@@ -29,7 +29,6 @@ import {
 } from "lucide-react";
 import { OndarLogo } from "@/components/OndarLogo";
 import { AdminTrafficSection } from "@/components/admin/AdminTrafficSection";
-import { AdminEmailSection } from "@/components/admin/AdminEmailSection";
 
 interface MerchantSummary {
   totalMerchants: number;
@@ -126,15 +125,6 @@ export function AdminDashboardClient({ initialAuthenticated }: { initialAuthenti
     Record<string, { plan: string; paidUntil: string }>
   >({});
   const [savingBillingId, setSavingBillingId] = useState<string | null>(null);
-  const [emailOpenRequest, setEmailOpenRequest] = useState<{ nonce: number; merchantId?: string | null } | null>(null);
-  const emailSectionRef = useRef<HTMLElement | null>(null);
-
-  const openEmailComposer = (merchantId?: string | null) => {
-    setEmailOpenRequest({ nonce: Date.now(), merchantId: merchantId ?? null });
-    setTimeout(() => {
-      emailSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 50);
-  };
 
   const handleSaveBilling = async (m: MerchantItem) => {
     const draft = billingDrafts[m.id] || {
@@ -437,15 +427,14 @@ export function AdminDashboardClient({ initialAuthenticated }: { initialAuthenti
           </div>
 
           <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => openEmailComposer(null)}
-              title="Email merchants"
-              className="px-3 py-2 rounded-xl text-xs font-bold text-emerald-300 bg-[#00A859]/15 hover:bg-[#00A859]/25 border border-[#00A859]/30 transition-colors flex items-center gap-1.5 cursor-pointer"
+            <Link
+              href="/admin/email"
+              title="Open Email Studio"
+              className="px-3 py-2 rounded-xl text-xs font-bold text-emerald-300 bg-[#00A859]/15 hover:bg-[#00A859]/25 border border-[#00A859]/30 transition-colors flex items-center gap-1.5"
             >
               <Mail className="w-3.5 h-3.5" />
               <span>Email</span>
-            </button>
+            </Link>
 
             <button
               onClick={fetchMerchants}
@@ -551,7 +540,6 @@ export function AdminDashboardClient({ initialAuthenticated }: { initialAuthenti
         {/* Platform Visitor Acquisition & Traffic Sources */}
         <AdminTrafficSection />
 
-        <AdminEmailSection merchants={merchants} openRequest={emailOpenRequest} sectionRef={emailSectionRef} />
 
         {/* Search & Filter Toolbar */}
         <div className="space-y-4">
@@ -719,15 +707,14 @@ export function AdminDashboardClient({ initialAuthenticated }: { initialAuthenti
                         </span>
                       )}
 
-                      <button
-                        type="button"
-                        onClick={() => openEmailComposer(m.id)}
+                      <Link
+                        href={`/admin/email?merchantId=${m.id}`}
                         title={`Email ${m.email}`}
-                        className="h-9 px-3 rounded-xl bg-neutral-800/90 hover:bg-neutral-700 border border-neutral-700 text-neutral-200 text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                        className="h-9 px-3 rounded-xl bg-neutral-800/90 hover:bg-neutral-700 border border-neutral-700 text-neutral-200 text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
                       >
                         <Mail className="w-3.5 h-3.5 text-emerald-400" />
                         <span>Email</span>
-                      </button>
+                      </Link>
 
                       {m.business?.whatsappLink && (
                         <a

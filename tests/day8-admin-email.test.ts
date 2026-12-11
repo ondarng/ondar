@@ -130,4 +130,43 @@ describe("Admin Merchant Support & Broadcast Email", () => {
     expect(payload.to).toEqual(["completed@example.com"]);
     expect(payload.subject).toBe("Hi Zara Bags");
   });
+
+  it("allows choosing custom fromEmail and replyTo and rejects invalid fromEmail", async () => {
+    const fetchSpy = vi.fn(async () => new Response(JSON.stringify({ id: "em_3" }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchSpy);
+
+    const res = await postAdminEmail(
+      new NextRequest("http://localhost/api/admin/email", {
+        method: "POST",
+        body: JSON.stringify({
+          mode: "test",
+          testEmail: "founder@ondar.ng",
+          fromEmail: "Ondar <noreply@ondar.ng>",
+          replyTo: "hello@ondar.ng",
+          subject: "Hello",
+          body: "Custom sender test",
+        }),
+      })
+    );
+
+    expect(res.status).toBe(200);
+    const [, init] = fetchSpy.mock.calls[0] as unknown as [string, RequestInit];
+    const payload = JSON.parse(String(init.body));
+    expect(payload.from).toBe("Ondar <noreply@ondar.ng>");
+    expect(payload.reply_to).toBe("hello@ondar.ng");
+
+    const badRes = await postAdminEmail(
+      new NextRequest("http://localhost/api/admin/email", {
+        method: "POST",
+        body: JSON.stringify({
+          mode: "test",
+          testEmail: "founder@ondar.ng",
+          fromEmail: "not-an-email",
+          subject: "Hello",
+          body: "Bad sender",
+        }),
+      })
+    );
+    expect(badRes.status).toBe(400);
+  });
 });

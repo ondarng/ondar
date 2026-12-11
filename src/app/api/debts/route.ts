@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentMerchant } from "@/lib/auth";
+import { extractIdempotencyKey } from "@/lib/idempotency";
 import { prisma } from "@/lib/prisma";
 import { computeDebtStatus, loadMerchantDebts, serializeDebtRecord } from "@/lib/debts";
 
@@ -26,6 +27,7 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
+    const idempotencyKey = extractIdempotencyKey(req, body);
     const customerName =
       typeof body.customerName === "string" ? body.customerName.trim() : "";
     const customerPhone =
@@ -74,33 +76,63 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Invalid due date." }, { status: 400 });
     }
 
-    const created = await prisma.debtRecord.create({
-      data: {
-        merchantId: merchant.id,
-        customerName,
-        customerPhone,
-        description,
-        totalAmountKobo,
-        paidAmountKobo,
-        dueDate,
-        status,
-        note,
-        payments:
-          paidAmountKobo > BigInt(0)
-            ? {
-                create: {
-                  amountKobo: paidAmountKobo,
-                  note: "Initial deposit",
-                },
-              }
-            : undefined,
-      },
-      include: {
-        payments: { orderBy: { paidAt: "desc" } },
-      },
-    });
+    if (idempotencyKey && prisma.debtRecord?.findFirst) {
+      const existing = await prisma.debtRecord.findFirst({
+        where: { merchantId: merchant.id, idempotencyKey },
+        include: { payments: { orderBy: { paidAt: "desc" } } },
+      });
+      if (existing) {
+        return NextResponse.json(
+          { debt: serializeDebtRecord(existing), deduplicated: true },
+          { status: 200 }
+        );
+      }
+    }
 
-    return NextResponse.json({ debt: serializeDebtRecord(created) }, { status: 201 });
+    try {
+      const created = await prisma.debtRecord.create({
+        data: {
+          merchantId: merchant.id,
+          customerName,
+          customerPhone,
+          description,
+          totalAmountKobo,
+          paidAmountKobo,
+          dueDate,
+          status,
+          note,
+          idempotencyKey: idempotencyKey || null,
+          payments:
+            paidAmountKobo > BigInt(0)
+              ? {
+                  create: {
+                    amountKobo: paidAmountKobo,
+                    note: "Initial deposit",
+                  },
+                }
+              : undefined,
+        },
+        include: {
+          payments: { orderBy: { paidAt: "desc" } },
+        },
+      });
+
+      return NextResponse.json({ debt: serializeDebtRecord(created), deduplicated: false }, { status: 201 });
+    } catch (createErr: any) {
+      if (idempotencyKey && createErr?.code === "P2002" && prisma.debtRecord?.findFirst) {
+        const winner = await prisma.debtRecord.findFirst({
+          where: { merchantId: merchant.id, idempotencyKey },
+          include: { payments: { orderBy: { paidAt: "desc" } } },
+        });
+        if (winner) {
+          return NextResponse.json(
+            { debt: serializeDebtRecord(winner), deduplicated: true },
+            { status: 200 }
+          );
+        }
+      }
+      throw createErr;
+    }
   } catch (err) {
     console.error("Create debt error:", err);
     return NextResponse.json({ error: "Failed to record debt." }, { status: 500 });

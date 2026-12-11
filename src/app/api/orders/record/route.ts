@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { handleApiError } from "@/lib/apiError";
 import { getCurrentMerchant } from "@/lib/auth";
 import { CONFIG } from "@/lib/config";
+import { extractIdempotencyKey } from "@/lib/idempotency";
 import { prisma } from "@/lib/prisma";
 
 class RecordOrderValidationError extends Error {}
@@ -30,6 +31,7 @@ export async function POST(req: NextRequest) {
     }
 
     const isUnpaid = paymentStatus === "AWAITING_PAYMENT";
+    const idempotencyKey = extractIdempotencyKey(req, body);
 
     if (!items || items.length === 0) {
       return NextResponse.json({ error: "At least one sale item is required" }, { status: 400 });
@@ -54,8 +56,22 @@ export async function POST(req: NextRequest) {
       ? new Date(now.getTime() + CONFIG.HOLD_HOURS * 60 * 60_000)
       : null;
 
-    const newOrder = await prisma.$transaction(async (tx) => {
-      let subtotalKobo = BigInt(0);
+    let txResult: { order: any; deduplicated: boolean };
+    try {
+      txResult = await prisma.$transaction(async (tx) => {
+        if (idempotencyKey && tx.order?.findFirst) {
+          const existing = await tx.order.findFirst({
+            where: {
+              merchantId: merchant.id,
+              idempotencyKey,
+            },
+          });
+          if (existing) {
+            return { order: existing, deduplicated: true };
+          }
+        }
+
+        let subtotalKobo = BigInt(0);
       const orderLinesData: {
         productId: string;
         name: string;
@@ -171,6 +187,7 @@ export async function POST(req: NextRequest) {
         data: {
           merchantId: merchant.id,
           orderNumber,
+          idempotencyKey: idempotencyKey || null,
           orderStatus: finalOrderStatus,
           paymentStatus: isUnpaid ? "AWAITING_PAYMENT" : "PAID",
           customerName: resolvedCustomerName,
@@ -234,13 +251,30 @@ export async function POST(req: NextRequest) {
         },
       });
 
-      return order;
+      return { order, deduplicated: false };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    } catch (txErr: any) {
+      if (idempotencyKey && txErr?.code === "P2002" && prisma.order?.findFirst) {
+        const existingWinner = await prisma.order.findFirst({
+          where: { merchantId: merchant.id, idempotencyKey },
+        });
+        if (existingWinner) {
+          return NextResponse.json({
+            success: true,
+            deduplicated: true,
+            orderNumber: existingWinner.orderNumber,
+            orderId: existingWinner.id,
+          });
+        }
+      }
+      throw txErr;
+    }
 
     return NextResponse.json({
       success: true,
-      orderNumber: newOrder.orderNumber,
-      orderId: newOrder.id,
+      deduplicated: txResult.deduplicated,
+      orderNumber: txResult.order.orderNumber,
+      orderId: txResult.order.id,
     });
   } catch (error: unknown) {
     if (error instanceof RecordOrderValidationError) {

@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { generateIdempotencyKey } from "@/lib/idempotency";
 import {
   ArrowLeft,
   Plus,
@@ -46,6 +47,7 @@ export function RecordSaleClient({ products }: RecordSaleClientProps) {
 
   const [isCatalogModalOpen, setIsCatalogModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const idempotencyKeyRef = React.useRef<string>(generateIdempotencyKey());
 
   // If no items yet and products exist, prefill first item
   React.useEffect(() => {
@@ -123,6 +125,7 @@ export function RecordSaleClient({ products }: RecordSaleClientProps) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          idempotencyKey: idempotencyKeyRef.current,
           items: saleItems,
           customerName,
           customerPhone,
@@ -134,6 +137,7 @@ export function RecordSaleClient({ products }: RecordSaleClientProps) {
       });
 
       if (res.ok) {
+        idempotencyKeyRef.current = generateIdempotencyKey();
         router.push("/orders");
       } else {
         const data = await res.json();

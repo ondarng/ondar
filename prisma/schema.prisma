@@ -275,9 +275,11 @@ model CustomCheckoutLink {
   totalKobo       BigInt
   items           Json        // Snapshot of selected items, quantities, agreed unit prices
   orderId         String?     // Linked order once placed
+  idempotencyKey  String?
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
 
+  @@unique([merchantId, idempotencyKey])
   @@index([merchantId])
   @@index([token])
 }
@@ -523,10 +525,12 @@ model DebtRecord {
   dueDate         DateTime?
   status          DebtStatus    @default(UNPAID)
   note            String?
+  idempotencyKey  String?
   payments        DebtPayment[]
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
 
+  @@unique([merchantId, idempotencyKey])
   @@index([merchantId, status])
   @@index([merchantId, createdAt])
 }
@@ -536,8 +540,10 @@ model DebtPayment {
   debtId     String
   debt       DebtRecord @relation(fields: [debtId], references: [id], onDelete: Cascade)
   amountKobo BigInt
-  note       String?
-  paidAt     DateTime   @default(now())
+  note           String?
+  idempotencyKey String?
+  paidAt         DateTime   @default(now())
 
+  @@unique([debtId, idempotencyKey])
   @@index([debtId])
 }

@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
+import { generateIdempotencyKey } from "@/lib/idempotency";
 import { getCustomCheckoutUrl } from "@/lib/urls";
 import {
   X,
@@ -48,6 +49,13 @@ export function CustomCheckoutModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [createdUrl, setCreatedUrl] = useState<string | null>(null);
   const [isCopied, setIsCopied] = useState(false);
+  const idempotencyKeyRef = useRef<string>(generateIdempotencyKey());
+
+  useEffect(() => {
+    if (isOpen) {
+      idempotencyKeyRef.current = generateIdempotencyKey();
+    }
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -127,6 +135,7 @@ export function CustomCheckoutModal({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          idempotencyKey: idempotencyKeyRef.current,
           items: payloadItems,
           note,
         }),
@@ -134,6 +143,7 @@ export function CustomCheckoutModal({
 
       const data = await res.json();
       if (res.ok) {
+        idempotencyKeyRef.current = generateIdempotencyKey();
         const fullLink = data.fullCheckoutUrl || (data.checkoutUrl && data.checkoutUrl.startsWith("http") ? data.checkoutUrl : getCustomCheckoutUrl(storeSlug, data.token).fullUrl);
         setCreatedUrl(fullLink);
       } else {

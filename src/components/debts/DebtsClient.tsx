@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { generateIdempotencyKey } from "@/lib/idempotency";
 import {
   ArrowLeft,
   Calendar,
@@ -63,6 +64,10 @@ export function DebtsClient({
   const [repayNote, setRepayNote] = useState("");
   const [savingRepay, setSavingRepay] = useState(false);
   const [repayError, setRepayError] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const addIdempotencyKeyRef = useRef<string>(generateIdempotencyKey());
+  const repayIdempotencyKeyRef = useRef<string>(generateIdempotencyKey());
 
   const summary = useMemo(() => {
     let totalOwedKobo = 0;
@@ -102,6 +107,7 @@ export function DebtsClient({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          idempotencyKey: addIdempotencyKeyRef.current,
           customerName,
           customerPhone,
           description,
@@ -115,7 +121,11 @@ export function DebtsClient({
       if (!res.ok) {
         setAddError(data.error || "Could not save debt.");
       } else if (data.debt) {
-        setDebts((prev) => [data.debt, ...prev]);
+        addIdempotencyKeyRef.current = generateIdempotencyKey();
+        setDebts((prev) => {
+          const exists = prev.some((d) => d.id === data.debt.id);
+          return exists ? prev : [data.debt, ...prev];
+        });
         setCustomerName("");
         setCustomerPhone("");
         setDescription("");
@@ -142,8 +152,13 @@ export function DebtsClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(
           markPaid
-            ? { markPaid: true, paymentNote: repayNote }
+            ? {
+                idempotencyKey: repayIdempotencyKeyRef.current,
+                markPaid: true,
+                paymentNote: repayNote,
+              }
             : {
+                idempotencyKey: repayIdempotencyKeyRef.current,
                 paymentAmountKobo: Math.round(Number(repayNaira || 0) * 100),
                 paymentNote: repayNote,
               }
@@ -153,6 +168,7 @@ export function DebtsClient({
       if (!res.ok) {
         setRepayError(data.error || "Failed to record payment.");
       } else if (data.debt) {
+        repayIdempotencyKeyRef.current = generateIdempotencyKey();
         setDebts((prev) => prev.map((d) => (d.id === data.debt.id ? data.debt : d)));
         setRepayTarget(null);
         setRepayNaira("");
@@ -166,8 +182,20 @@ export function DebtsClient({
   };
 
   const handleDeleteDebt = async (id: string) => {
+    setDeleteError(null);
+    const previousDebts = debts;
     setDebts((prev) => prev.filter((d) => d.id !== id));
-    await fetch(`/api/debts/${id}`, { method: "DELETE" });
+    try {
+      const res = await fetch(`/api/debts/${id}`, { method: "DELETE" });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setDebts(previousDebts);
+        setDeleteError(data.error || "Could not delete debt record. Please try again.");
+      }
+    } catch {
+      setDebts(previousDebts);
+      setDeleteError("Network error deleting debt record. Changes were reverted.");
+    }
   };
 
   const buildReminderUrl = (d: DebtItem) => {
@@ -208,6 +236,7 @@ export function DebtsClient({
           <button
             type="button"
             onClick={() => {
+              addIdempotencyKeyRef.current = generateIdempotencyKey();
               setAddError(null);
               setShowAddModal(true);
             }}
@@ -217,6 +246,15 @@ export function DebtsClient({
             <span>Record</span>
           </button>
         </header>
+
+        {deleteError && (
+          <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 font-semibold flex items-center justify-between gap-2">
+            <span>{deleteError}</span>
+            <button type="button" onClick={() => setDeleteError(null)} className="text-red-500 hover:text-red-700">
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
 
         {/* Summary KPI Strip */}
         <div className="grid grid-cols-3 gap-2.5">

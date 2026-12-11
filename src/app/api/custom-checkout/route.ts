@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { handleApiError } from "@/lib/apiError";
 import { getCurrentMerchant } from "@/lib/auth";
+import { extractIdempotencyKey } from "@/lib/idempotency";
 import { prisma } from "@/lib/prisma";
 import { getCustomCheckoutUrl } from "@/lib/urls";
 
@@ -14,6 +15,7 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json();
     const { items = [], note = "" } = body; // items: Array of { productId, variantId?, name, agreedPriceKobo, quantity }
+    const idempotencyKey = extractIdempotencyKey(req, body);
 
     if (!items || items.length === 0) {
       return NextResponse.json({ error: "At least one item is required" }, { status: 400 });
@@ -35,8 +37,18 @@ export async function POST(req: NextRequest) {
     }
 
     // Transaction: reserve stock (including variant stock) for 24 hours & create link
-    const link = await prisma.$transaction(async (tx) => {
-      // 1. Reserve stock for each item for 24 hours
+    let txResult: { link: any; deduplicated: boolean };
+    try {
+      txResult = await prisma.$transaction(async (tx) => {
+        if (idempotencyKey && tx.customCheckoutLink?.findFirst) {
+          const existing = await tx.customCheckoutLink.findFirst({
+            where: { merchantId: merchant.id, idempotencyKey },
+          });
+          if (existing) {
+            return { link: existing, deduplicated: true };
+          }
+        }
+        // 1. Reserve stock for each item for 24 hours
       for (const item of items) {
         const quantity = Number(item.quantity);
         if (!Number.isSafeInteger(quantity) || quantity <= 0 || typeof item.productId !== "string") {
@@ -104,16 +116,34 @@ export async function POST(req: NextRequest) {
       }
 
       // 2. Create CustomCheckoutLink
-      return await tx.customCheckoutLink.create({
+      const created = await tx.customCheckoutLink.create({
         data: {
           merchantId: merchant.id,
           note: note.trim() || null,
           totalKobo,
           items,
           expiresAt,
+          idempotencyKey: idempotencyKey || null,
         },
       });
+      return { link: created, deduplicated: false };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    } catch (txErr: any) {
+      if (idempotencyKey && txErr?.code === "P2002" && prisma.customCheckoutLink?.findFirst) {
+        const winner = await prisma.customCheckoutLink.findFirst({
+          where: { merchantId: merchant.id, idempotencyKey },
+        });
+        if (winner) {
+          txResult = { link: winner, deduplicated: true };
+        } else {
+          throw txErr;
+        }
+      } else {
+        throw txErr;
+      }
+    }
+
+    const { link, deduplicated } = txResult;
 
     const profile = await prisma.businessProfile.findUnique({
       where: { merchantId: merchant.id },
@@ -127,6 +157,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
+      deduplicated,
       token: link.token,
       checkoutUrl: linkUrls.fullUrl,
       fullCheckoutUrl: linkUrls.fullUrl,

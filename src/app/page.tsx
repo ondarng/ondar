@@ -262,7 +262,7 @@ export default function LandingPage() {
               </div>
 
               <p className="text-xs text-neutral-500 font-medium">
-                Free to set up. Takes under 1 minute.
+                14-day free trial, no card required. ₦2,500/month after trial (early-bird: ₦1,750/month for the first 50 merchants, locked for 6 months). No commission on sales.
               </p>
 
               <div className="pt-4 border-t border-neutral-200/80 space-y-2 max-w-md">
@@ -736,12 +736,12 @@ export default function LandingPage() {
               {
                 icon: FileSpreadsheet,
                 title: "Sync your entire catalogue",
-                desc: "Upload hundreds of products via Bulk CSV with live validation preview, full variants, and privacy-toggled inventory value.",
+                desc: "Upload products via Bulk CSV or batch photo upload with live validation preview and privacy-toggled inventory value.",
               },
               {
                 icon: Receipt,
                 title: "Branded receipts & live alerts",
-                desc: "Customers get live order tracking links and receipts with your logo; you get instant audio chimes when orders land.",
+                desc: "Customers get live order tracking links and branded receipts with your logo, plus email alerts when orders land.",
               },
             ].map((item) => {
               const Icon = item.icon;
@@ -825,7 +825,7 @@ export default function LandingPage() {
           <div className="max-w-[1200px] mx-auto px-5 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-7 space-y-4">
               <p className="text-[11px] font-extrabold uppercase tracking-widest text-emerald-100">
-                Ready in 60 seconds
+                Start your 14-day free trial
               </p>
               <h2 className="text-3xl sm:text-4xl font-black tracking-tight text-white leading-tight">
                 Your next &ldquo;Order received&rdquo; starts with one link.
@@ -838,11 +838,11 @@ export default function LandingPage() {
                   href={registerHref}
                   className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-[#FFBF00] hover:bg-[#F2B500] text-neutral-950 font-black text-sm inline-flex items-center justify-center gap-2 shadow-md transition-all active:scale-[0.98]"
                 >
-                  <span>Create your free store</span>
+                  <span>Start 14-day free trial</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
                 <span className="text-xs text-emerald-100 font-medium text-center sm:text-left">
-                  Free to start. No card required.
+                  No card required. ₦2,500/month after trial (₦1,750/month early-bird for the first 50 merchants, locked 6 months). No commission on sales.
                 </span>
               </div>
             </div>

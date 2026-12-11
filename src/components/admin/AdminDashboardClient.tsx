@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import {
   ShieldCheck,
@@ -25,6 +25,7 @@ import {
   AlertCircle,
   Sparkles,
   Trash2,
+  Mail,
 } from "lucide-react";
 import { OndarLogo } from "@/components/OndarLogo";
 import { AdminTrafficSection } from "@/components/admin/AdminTrafficSection";
@@ -125,6 +126,15 @@ export function AdminDashboardClient({ initialAuthenticated }: { initialAuthenti
     Record<string, { plan: string; paidUntil: string }>
   >({});
   const [savingBillingId, setSavingBillingId] = useState<string | null>(null);
+  const [emailOpenRequest, setEmailOpenRequest] = useState<{ nonce: number; merchantId?: string | null } | null>(null);
+  const emailSectionRef = useRef<HTMLElement | null>(null);
+
+  const openEmailComposer = (merchantId?: string | null) => {
+    setEmailOpenRequest({ nonce: Date.now(), merchantId: merchantId ?? null });
+    setTimeout(() => {
+      emailSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 50);
+  };
 
   const handleSaveBilling = async (m: MerchantItem) => {
     const draft = billingDrafts[m.id] || {
@@ -233,11 +243,7 @@ export function AdminDashboardClient({ initialAuthenticated }: { initialAuthenti
     setIsLoading(true);
     setFetchError(null);
     try {
-      const params = new URLSearchParams();
-      if (search) params.set("search", search);
-      if (activeFilter !== "all") params.set("filter", activeFilter);
-
-      const res = await fetch(`/api/admin/merchants?${params.toString()}`, {
+      const res = await fetch("/api/admin/merchants", {
         cache: "no-store",
       });
       if (res.status === 401) {
@@ -263,16 +269,35 @@ export function AdminDashboardClient({ initialAuthenticated }: { initialAuthenti
     if (isAuthenticated) {
       fetchMerchants();
     }
-  }, [isAuthenticated, activeFilter]);
+  }, [isAuthenticated]);
 
-  // Debounced search
-  useEffect(() => {
-    if (!isAuthenticated) return;
-    const timer = setTimeout(() => {
-      fetchMerchants();
-    }, 350);
-    return () => clearTimeout(timer);
-  }, [search]);
+  const filteredMerchants = useMemo(() => {
+    let list = merchants;
+    const q = search.trim().toLowerCase();
+    if (q) {
+      list = list.filter((m) => {
+        return (
+          m.email.toLowerCase().includes(q) ||
+          Boolean(m.business?.name?.toLowerCase().includes(q)) ||
+          Boolean(m.business?.slug?.toLowerCase().includes(q)) ||
+          Boolean(m.business?.whatsappNumber?.includes(q)) ||
+          Boolean(m.business?.phoneNumber?.includes(q)) ||
+          Boolean(m.payout?.accountNumber?.includes(q)) ||
+          Boolean(m.payout?.accountName?.toLowerCase().includes(q))
+        );
+      });
+    }
+    if (activeFilter === "completed") {
+      list = list.filter((m) => m.onboardingState === "COMPLETED");
+    } else if (activeFilter === "in_progress") {
+      list = list.filter((m) => m.onboardingState !== "COMPLETED");
+    } else if (activeFilter === "has_products") {
+      list = list.filter((m) => m.stats.productCount > 0);
+    } else if (activeFilter === "has_orders") {
+      list = list.filter((m) => m.stats.orderCount > 0);
+    }
+    return list;
+  }, [merchants, search, activeFilter]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -413,6 +438,16 @@ export function AdminDashboardClient({ initialAuthenticated }: { initialAuthenti
 
           <div className="flex items-center gap-3">
             <button
+              type="button"
+              onClick={() => openEmailComposer(null)}
+              title="Email merchants"
+              className="px-3 py-2 rounded-xl text-xs font-bold text-emerald-300 bg-[#00A859]/15 hover:bg-[#00A859]/25 border border-[#00A859]/30 transition-colors flex items-center gap-1.5 cursor-pointer"
+            >
+              <Mail className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Email</span>
+            </button>
+
+            <button
               onClick={fetchMerchants}
               disabled={isLoading}
               title="Refresh merchant list"
@@ -516,7 +551,7 @@ export function AdminDashboardClient({ initialAuthenticated }: { initialAuthenti
         {/* Platform Visitor Acquisition & Traffic Sources */}
         <AdminTrafficSection />
 
-        <AdminEmailSection merchants={merchants} />
+        <AdminEmailSection merchants={merchants} openRequest={emailOpenRequest} sectionRef={emailSectionRef} />
 
         {/* Search & Filter Toolbar */}
         <div className="space-y-4">
@@ -568,7 +603,7 @@ export function AdminDashboardClient({ initialAuthenticated }: { initialAuthenti
             <RotateCw className="w-6 h-6 animate-spin mx-auto text-[#00A859]" />
             <p className="text-xs">Loading merchant directory...</p>
           </div>
-        ) : merchants.length === 0 ? (
+        ) : filteredMerchants.length === 0 ? (
           <div className="bg-neutral-900/50 border border-neutral-800 rounded-2xl p-12 text-center space-y-2">
             <p className="text-sm font-bold text-white">No merchants found</p>
             <p className="text-xs text-neutral-500">
@@ -577,7 +612,7 @@ export function AdminDashboardClient({ initialAuthenticated }: { initialAuthenti
           </div>
         ) : (
           <div className="space-y-3.5">
-            {merchants.map((m) => {
+            {filteredMerchants.map((m) => {
               const isExpanded = expandedMerchantId === m.id;
               const hasLiveStore = Boolean(m.business?.slug);
               const isCompleted = m.onboardingState === "COMPLETED";
@@ -597,6 +632,7 @@ export function AdminDashboardClient({ initialAuthenticated }: { initialAuthenti
                           <img
                             src={m.business.logoUrl}
                             alt=""
+                            loading="lazy"
                             className="w-full h-full object-cover"
                           />
                         ) : (
@@ -682,6 +718,16 @@ export function AdminDashboardClient({ initialAuthenticated }: { initialAuthenti
                           No storefront link yet
                         </span>
                       )}
+
+                      <button
+                        type="button"
+                        onClick={() => openEmailComposer(m.id)}
+                        title={`Email ${m.email}`}
+                        className="h-9 px-3 rounded-xl bg-neutral-800/90 hover:bg-neutral-700 border border-neutral-700 text-neutral-200 text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                      >
+                        <Mail className="w-3.5 h-3.5 text-emerald-400" />
+                        <span>Email</span>
+                      </button>
 
                       {m.business?.whatsappLink && (
                         <a

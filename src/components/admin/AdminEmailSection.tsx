@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Mail,
   Send,
@@ -31,10 +31,25 @@ export interface AdminEmailMerchantOption {
 
 export function AdminEmailSection({
   merchants,
+  openRequest,
+  sectionRef,
 }: {
   merchants: AdminEmailMerchantOption[];
+  openRequest?: { nonce: number; merchantId?: string | null } | null;
+  sectionRef?: React.RefObject<HTMLElement | null>;
 }) {
   const [isOpen, setIsOpen] = useState(false);
+
+  useEffect(() => {
+    if (!openRequest) return;
+    setIsOpen(true);
+    setConfirmBroadcast(false);
+    setResultMsg(null);
+    if (openRequest.merchantId) {
+      setAudience("selected");
+      setSelectedIds([openRequest.merchantId]);
+    }
+  }, [openRequest]);
   const [presetId, setPresetId] = useState(ADMIN_EMAIL_PRESETS[0].id);
   const [audience, setAudience] = useState<AdminEmailAudience>("all");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -204,7 +219,7 @@ export function AdminEmailSection({
   };
 
   return (
-    <section className="bg-neutral-900 border border-neutral-800 rounded-3xl overflow-hidden">
+    <section ref={sectionRef as React.RefObject<HTMLElement>} className="bg-neutral-900 border border-neutral-800 rounded-3xl overflow-hidden">
       <button
         type="button"
         onClick={() => setIsOpen((v) => !v)}

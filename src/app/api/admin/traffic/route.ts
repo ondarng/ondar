@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
     const visits = await prisma.platformVisit.findMany({
       where,
       orderBy: { createdAt: "desc" },
-      take: 5000,
+      take: 1500,
       select: {
         id: true,
         visitorId: true,

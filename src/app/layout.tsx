@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CONFIG } from "@/lib/config";
 import localFont from "next/font/local";
 import { Suspense } from "react";
 import "./globals.css";

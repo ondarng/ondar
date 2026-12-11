@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import { handleApiError } from "@/lib/apiError";
 import { getCurrentMerchant } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -33,7 +34,7 @@ export async function POST(req: NextRequest) {
       totalKobo += price * BigInt(quantity);
     }
 
-    // Transaction: reserve stock for 24 hours & create link
+    // Transaction: reserve stock (including variant stock) for 24 hours & create link
     const link = await prisma.$transaction(async (tx) => {
       // 1. Reserve stock for each item for 24 hours
       for (const item of items) {
@@ -41,25 +42,49 @@ export async function POST(req: NextRequest) {
         if (!Number.isSafeInteger(quantity) || quantity <= 0 || typeof item.productId !== "string") {
           throw new Error("Each custom checkout item needs a product and a whole quantity above zero.");
         }
-        const product = await tx.product.findFirst({ where: { id: item.productId, merchantId: merchant.id } });
+        const product = await tx.product.findFirst({
+          where: { id: item.productId, merchantId: merchant.id },
+          include: { variants: true },
+        });
         if (!product) {
           throw new Error("A selected product does not belong to this store.");
         }
-        if (product) {
-          const beforeOnHand = product.stockOnHand;
-          const beforeReserved = product.stockReserved;
-          const beforeAvailable = Math.max(0, beforeOnHand - beforeReserved);
+        const variant = item.variantId
+          ? product.variants.find((v) => v.id === item.variantId)
+          : undefined;
+        if (item.variantId && !variant) {
+          throw new Error("Selected product variant is unavailable.");
+        }
 
-          if (product.trackStock && beforeAvailable < quantity) {
-            throw new Error(`Insufficient stock for ${item.name}. Available: ${beforeAvailable}`);
+        if (variant && product.trackStock) {
+          const varAvailable = Math.max(0, variant.stockOnHand - variant.stockReserved);
+          if (varAvailable < quantity) {
+            throw new Error(`Insufficient stock for ${product.name} (${variant.title}). Available: ${varAvailable}`);
           }
+          await tx.productVariant.update({
+            where: { id: variant.id },
+            data: { stockReserved: { increment: quantity } },
+          });
+        }
 
-          const afterReserved = beforeReserved + quantity;
-          const afterAvailable = Math.max(0, beforeOnHand - afterReserved);
+        const beforeOnHand = product.stockOnHand;
+        const beforeReserved = product.stockReserved;
+        const beforeAvailable = Math.max(0, beforeOnHand - beforeReserved);
 
-          if (product.trackStock) await tx.product.update({ where: { id: item.productId }, data: { stockReserved: afterReserved } });
+        if (product.trackStock && beforeAvailable < quantity) {
+          throw new Error(`Insufficient stock for ${item.name}. Available: ${beforeAvailable}`);
+        }
 
-          if (product.trackStock) await tx.stockAudit.create({
+        const afterReserved = beforeReserved + quantity;
+        const afterAvailable = Math.max(0, beforeOnHand - afterReserved);
+
+        if (product.trackStock) {
+          await tx.product.update({
+            where: { id: item.productId },
+            data: { stockReserved: afterReserved },
+          });
+
+          await tx.stockAudit.create({
             data: {
               productId: item.productId,
               changeQty: quantity,
@@ -88,7 +113,7 @@ export async function POST(req: NextRequest) {
           expiresAt,
         },
       });
-    });
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 
     const profile = await prisma.businessProfile.findUnique({
       where: { merchantId: merchant.id },

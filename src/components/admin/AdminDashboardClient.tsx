@@ -444,7 +444,7 @@ export function AdminDashboardClient({ initialAuthenticated }: { initialAuthenti
               className="px-3 py-2 rounded-xl text-xs font-bold text-emerald-300 bg-[#00A859]/15 hover:bg-[#00A859]/25 border border-[#00A859]/30 transition-colors flex items-center gap-1.5 cursor-pointer"
             >
               <Mail className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Email</span>
+              <span>Email</span>
             </button>
 
             <button

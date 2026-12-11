@@ -261,7 +261,7 @@ export default async function DashboardPage() {
         pendingPayments: pendingNaira,
         pendingOrdersCount: pendingOrders.length,
         todaySales: todayPaidNaira,
-        todayTransactionsCount: todayPaid.length,
+        todayTransactionsCount: periodHistory.today.transactionsCount,
         newOrdersTodayCount: newOrdersToday.length,
         lowStockCount: lowStockProducts.length,
       }}

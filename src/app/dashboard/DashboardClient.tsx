@@ -704,7 +704,6 @@ export function DashboardClient({
                 <p className="text-lg font-black text-neutral-900 tracking-tight mt-0.5">
                   ₦{activePeriodStats.estProfit.toLocaleString("en-NG")}
                 </p>
-                <p className="text-[10px] text-neutral-400">(99% payout split)</p>
               </div>
               <div className="mt-1.5 flex items-center gap-1 text-[11px]">
                 <span className="font-bold text-[#00A859]">

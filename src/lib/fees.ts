@@ -3,8 +3,8 @@
  */
 
 /**
- * Computes Ondar's 1% platform fee on goods subtotal, capped at ₦1,000 (100,000 kobo)
- * Delivery and payment fees are strictly excluded.
+ * Computes Ondar's sales cut in kobo.
+ * Subscription-only model: Ondar takes 0% cut from merchant sales.
  */
 export function computeOndarCutKobo(goodsSubtotalKobo: number | bigint): bigint {
   // Subscription-only model: Ondar takes 0% cut from merchant sales.

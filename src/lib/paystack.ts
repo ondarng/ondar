@@ -124,8 +124,7 @@ export async function createPaystackSubaccount(
       business_name: params.businessName,
       bank_code: params.settlementBank,
       account_number: params.accountNumber,
-      // Ondar's platform fee is a flat, server-computed transaction charge.
-      // Keep the subaccount default at zero so no stale percentage is applied.
+      // Subscription-only model: Ondar takes 0% cut from sales; keep subaccount percentage_charge at 0.
       percentage_charge: params.percentageCharge ?? 0,
       description: params.description ?? `Ondar payout subaccount for ${params.businessName}`,
     }),

@@ -76,24 +76,20 @@ export default function LandingPage() {
 
   const faqs = [
     {
-      q: "Is my money safe? Does Ondar hold my funds?",
-      a: "Yes, 100% safe. Customers pay directly into your own bank account (OPay, GTBank, Kuda, Zenith, etc.). Ondar never holds your sales money or delays your payout.",
+      q: "Where does my customers' money go?",
+      a: "Straight to your bank account.",
     },
     {
-      q: `How does the ${CONFIG.HOLD_HOURS}-hour stock hold work?`,
-      a: `The moment a customer places an order, Ondar atomically reserves that item for ${CONFIG.HOLD_HOURS} hours so nobody else can buy the last piece. Once they tap 'I have sent payment', it stays locked for ${CONFIG.HOLD_HOURS} hours while you confirm your bank alert. Unpaid expired holds release automatically.`,
+      q: "What happens after 14 days?",
+      a: "Pay ₦1,500 by bank transfer to keep your store live. Your data is always yours to export.",
     },
     {
-      q: "What if my customers still want to negotiate in DMs?",
-      a: "You can close deals in WhatsApp or Instagram DMs and generate a private 24-hour Custom Checkout Link with the exact agreed price and seller note — keeping your stock reserved and records accurate.",
+      q: "Can I cancel?",
+      a: "Yes, any time.",
     },
     {
-      q: "Do I need a website, domain, or coding skills?",
-      a: "No. You get a dedicated storefront link (yourbrand.ondar.ng) immediately upon sign-up, with 5 industry templates you can switch anytime.",
-    },
-    {
-      q: "Can I track where my visitors and sales come from?",
-      a: "Yes. Ondar's built-in analytics dashboard tracks store visits, conversion rate, net profit after product cost, and traffic attribution across Instagram, WhatsApp, TikTok, X, and Google.",
+      q: "Who is Ondar for?",
+      a: "Sellers running their business alone.",
     },
   ];
 
@@ -236,13 +232,11 @@ export default function LandingPage() {
               </div>
 
               <h1 className="text-4xl sm:text-5xl lg:text-[54px] font-black tracking-tight text-neutral-950 leading-[1.05]">
-                From &ldquo;Send DM&rdquo;
-                <br />
-                <span className="text-[#008751]">to &ldquo;Order Received.&rdquo;</span>
+                Run your whole business from your phone.
               </h1>
 
               <p className="text-sm sm:text-base text-neutral-600 leading-relaxed max-w-lg">
-                Turn your Instagram, WhatsApp, and TikTok chats into a proper online shop. Share one link, lock stock automatically, and get paid directly — without the back-and-forth.
+                Ondar is the tool for sellers who do everything alone: a store link, every order, every customer, and who still owes you, all in one place.
               </p>
 
               <div className="pt-1 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
@@ -250,19 +244,22 @@ export default function LandingPage() {
                   href={registerHref}
                   className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-[#008751] hover:bg-[#006B3A] text-white font-bold text-sm inline-flex items-center justify-center gap-2 transition-all shadow-sm active:scale-[0.98]"
                 >
-                  <span>Create your store</span>
+                  <span>Start free</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
                 <a
-                  href="#templates"
+                  href={WHATSAPP_SUPPORT_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="w-full sm:w-auto px-5 py-3.5 rounded-xl bg-white hover:bg-neutral-50 border border-neutral-200 text-neutral-800 font-bold text-sm inline-flex items-center justify-center gap-2 transition-all"
                 >
-                  <span>See storefront styles</span>
+                  <WhatsAppIcon className="w-4 h-4 text-[#25D366]" />
+                  <span>Chat with us on WhatsApp</span>
                 </a>
               </div>
 
               <p className="text-xs text-neutral-500 font-medium">
-                14-day free trial, no card required. ₦2,500/month after trial (early-bird: ₦1,750/month for the first 50 merchants, locked for 6 months). No commission on sales.
+                Founding-member price: ₦1,500 a month. 14 days free, no card needed. No commission on your sales.
               </p>
 
               <div className="pt-4 border-t border-neutral-200/80 space-y-2 max-w-md">
@@ -379,77 +376,116 @@ export default function LandingPage() {
         </section>
 
         {/* =================================================================== */}
-        {/* 4. HOW IT WORKS (3-Step Cards) */}
+        {/* 4. 3 JOBS & HOW IT WORKS */}
         {/* =================================================================== */}
-        <section id="how-it-works" className="max-w-[1200px] mx-auto px-5 sm:px-8 py-16 lg:py-20 space-y-10">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <div className="space-y-2">
+        <section id="how-it-works" className="max-w-[1200px] mx-auto px-5 sm:px-8 py-16 lg:py-20 space-y-12">
+          <div className="space-y-6">
+            <div className="space-y-2 max-w-xl">
               <p className="text-[11px] font-extrabold uppercase tracking-widest text-[#008751]">
-                How Ondar works
+                Built for solo sellers
               </p>
               <h2 className="text-3xl sm:text-4xl font-black tracking-tight text-neutral-950">
-                Your next order starts here.
+                Three jobs. One app.
               </h2>
             </div>
-            <p className="text-xs sm:text-sm text-neutral-500 max-w-sm leading-relaxed">
-              Set up your shop once, drop the link everywhere, and let Ondar handle inventory, holds, and receipts.
-            </p>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="rounded-3xl bg-white border border-neutral-200/90 p-6 space-y-2.5 shadow-2xs">
+                <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#E8F8EF] text-[#008751] text-[10px] font-bold uppercase tracking-wider">
+                  1. Sell
+                </span>
+                <h3 className="text-lg font-black text-neutral-950">Sell without double-selling.</h3>
+                <p className="text-xs text-neutral-600 leading-relaxed">
+                  Share one link. Customers order, you never double-sell the last item.
+                </p>
+              </div>
+
+              <div className="rounded-3xl bg-white border border-neutral-200/90 p-6 space-y-2.5 shadow-2xs">
+                <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#E8F8EF] text-[#008751] text-[10px] font-bold uppercase tracking-wider">
+                  2. Track
+                </span>
+                <h3 className="text-lg font-black text-neutral-950">Every order in one list.</h3>
+                <p className="text-xs text-neutral-600 leading-relaxed">
+                  Every order, including the ones from DMs, in one list with payment status.
+                </p>
+              </div>
+
+              <div className="rounded-3xl bg-white border border-neutral-200/90 p-6 space-y-2.5 shadow-2xs">
+                <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#E8F8EF] text-[#008751] text-[10px] font-bold uppercase tracking-wider">
+                  3. Collect
+                </span>
+                <h3 className="text-lg font-black text-neutral-950">Collect what you are owed.</h3>
+                <p className="text-xs text-neutral-600 leading-relaxed">
+                  Record who owes you, take part payments, and send a WhatsApp reminder in one tap.
+                </p>
+              </div>
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {/* Step 1 */}
-            <div className="rounded-3xl bg-white border border-neutral-200/90 p-6 flex flex-col justify-between space-y-6 shadow-2xs">
-              <div className="space-y-2.5">
-                <span className="inline-block px-2.5 py-0.5 rounded-full bg-neutral-100 text-neutral-600 text-[10px] font-bold uppercase tracking-wider">
-                  Step 01
-                </span>
-                <h3 className="text-lg font-black text-neutral-950">Make it yours.</h3>
-                <p className="text-xs text-neutral-600 leading-relaxed">
-                  Add your products, prices, and logo — or import hundreds at once with Bulk CSV. Pick a template that fits your brand.
+          <div className="space-y-6 pt-4 border-t border-neutral-200/80">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+              <div className="space-y-2">
+                <p className="text-[11px] font-extrabold uppercase tracking-widest text-[#008751]">
+                  How it works
                 </p>
-              </div>
-              <div className="rounded-xl border border-neutral-200 bg-neutral-50 px-3.5 py-2.5 flex items-center justify-between text-xs font-bold text-neutral-800">
-                <span>yourbrand.ondar.ng</span>
-                <Check className="w-4 h-4 text-[#00A859]" />
+                <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-neutral-950">
+                  Three steps to go live.
+                </h2>
               </div>
             </div>
 
-            {/* Step 2 */}
-            <div className="rounded-3xl bg-white border border-neutral-200/90 p-6 flex flex-col justify-between space-y-6 shadow-2xs">
-              <div className="space-y-2.5">
-                <span className="inline-block px-2.5 py-0.5 rounded-full bg-neutral-100 text-neutral-600 text-[10px] font-bold uppercase tracking-wider">
-                  Step 02
-                </span>
-                <h3 className="text-lg font-black text-neutral-950">Share your shop link.</h3>
-                <p className="text-xs text-neutral-600 leading-relaxed">
-                  Drop your link in your IG bio, WhatsApp status, or TikTok. No more sending 15 photos and prices one by one.
-                </p>
-              </div>
-              <div className="rounded-xl border border-[#A7F3D0] bg-[#E8F8EF] px-3.5 py-2.5 flex items-center justify-between text-xs">
-                <div>
-                  <p className="font-bold text-[#065F46]">New order from Instagram</p>
-                  <p className="text-[11px] text-[#047857]">2 items · Direct transfer</p>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="rounded-3xl bg-white border border-neutral-200/90 p-6 flex flex-col justify-between space-y-6 shadow-2xs">
+                <div className="space-y-2.5">
+                  <span className="inline-block px-2.5 py-0.5 rounded-full bg-neutral-100 text-neutral-600 text-[10px] font-bold uppercase tracking-wider">
+                    Step 01
+                  </span>
+                  <h3 className="text-lg font-black text-neutral-950">Create your store (about 3 minutes)</h3>
+                  <p className="text-xs text-neutral-600 leading-relaxed">
+                    Sign up, add your shop name, WhatsApp number, and bank details for direct transfers.
+                  </p>
                 </div>
-                <span className="font-black text-[#065F46]">₦48,000</span>
+                <div className="rounded-xl border border-neutral-200 bg-neutral-50 px-3.5 py-2.5 flex items-center justify-between text-xs font-bold text-neutral-800">
+                  <span>yourbrand.ondar.ng</span>
+                  <Check className="w-4 h-4 text-[#00A859]" />
+                </div>
               </div>
-            </div>
 
-            {/* Step 3 */}
-            <div className="rounded-3xl bg-white border border-neutral-200/90 p-6 flex flex-col justify-between space-y-6 shadow-2xs">
-              <div className="space-y-2.5">
-                <span className="inline-block px-2.5 py-0.5 rounded-full bg-neutral-100 text-neutral-600 text-[10px] font-bold uppercase tracking-wider">
-                  Step 03
-                </span>
-                <h3 className="text-lg font-black text-neutral-950">Take orders. Stay in control.</h3>
-                <p className="text-xs text-neutral-600 leading-relaxed">
-                  Buyers check out in 60 seconds, lock stock for {CONFIG.HOLD_HOURS} hours, and transfer straight to your bank while you track every sale.
-                </p>
+              <div className="rounded-3xl bg-white border border-neutral-200/90 p-6 flex flex-col justify-between space-y-6 shadow-2xs">
+                <div className="space-y-2.5">
+                  <span className="inline-block px-2.5 py-0.5 rounded-full bg-neutral-100 text-neutral-600 text-[10px] font-bold uppercase tracking-wider">
+                    Step 02
+                  </span>
+                  <h3 className="text-lg font-black text-neutral-950">Add your products</h3>
+                  <p className="text-xs text-neutral-600 leading-relaxed">
+                    Add your items, prices, photos, and stock counts from your phone or upload via CSV.
+                  </p>
+                </div>
+                <div className="rounded-xl border border-[#A7F3D0] bg-[#E8F8EF] px-3.5 py-2.5 flex items-center justify-between text-xs">
+                  <div>
+                    <p className="font-bold text-[#065F46]">Stock tracked automatically</p>
+                    <p className="text-[11px] text-[#047857]">{CONFIG.HOLD_HOURS}-hour unpaid hold</p>
+                  </div>
+                  <span className="font-black text-[#065F46]">Live</span>
+                </div>
               </div>
-              <div className="rounded-xl border border-neutral-200 bg-neutral-50 px-3.5 py-2.5 flex items-center justify-between text-xs">
-                <span className="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 font-bold text-[10px]">
-                  {CONFIG.HOLD_HOURS}h stock hold active
-                </span>
-                <span className="font-bold text-neutral-700">Alert confirmed ✓</span>
+
+              <div className="rounded-3xl bg-white border border-neutral-200/90 p-6 flex flex-col justify-between space-y-6 shadow-2xs">
+                <div className="space-y-2.5">
+                  <span className="inline-block px-2.5 py-0.5 rounded-full bg-neutral-100 text-neutral-600 text-[10px] font-bold uppercase tracking-wider">
+                    Step 03
+                  </span>
+                  <h3 className="text-lg font-black text-neutral-950">Share your link and start recording orders</h3>
+                  <p className="text-xs text-neutral-600 leading-relaxed">
+                    Drop your link in your bio or DMs, and record cash, transfer, or credit sales in the same ledger.
+                  </p>
+                </div>
+                <div className="rounded-xl border border-neutral-200 bg-neutral-50 px-3.5 py-2.5 flex items-center justify-between text-xs">
+                  <span className="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 font-bold text-[10px]">
+                    Store + DM orders
+                  </span>
+                  <span className="font-bold text-neutral-700">All in one list</span>
+                </div>
               </div>
             </div>
           </div>
@@ -762,6 +798,47 @@ export default function LandingPage() {
         </section>
 
         {/* =================================================================== */}
+        {/* PRICING SECTION */}
+        {/* =================================================================== */}
+        <section id="pricing" className="border-t border-neutral-200/80 py-16 lg:py-20 bg-white">
+          <div className="max-w-[900px] mx-auto px-5 sm:px-8">
+            <div className="rounded-3xl border border-neutral-200 bg-[#F8F9FA] p-7 sm:p-10 flex flex-col md:flex-row md:items-center justify-between gap-8">
+              <div className="space-y-3 max-w-lg">
+                <p className="text-[11px] font-extrabold uppercase tracking-widest text-[#008751]">
+                  Pricing
+                </p>
+                <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-neutral-950">
+                  Founding-member price: ₦1,500 a month.
+                </h2>
+                <ul className="space-y-1.5 text-sm text-neutral-700 font-medium">
+                  <li>14 days free, no card needed.</li>
+                  <li>No commission on your sales. Your customers pay you directly.</li>
+                  <li>Founding members keep ₦1,500 for 6 months.</li>
+                </ul>
+              </div>
+              <div className="flex flex-col gap-3 min-w-[220px]">
+                <Link
+                  href={registerHref}
+                  className="w-full px-6 py-3.5 rounded-xl bg-[#008751] hover:bg-[#006B3A] text-white font-bold text-sm inline-flex items-center justify-center gap-2 transition-all shadow-sm"
+                >
+                  <span>Start free</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+                <a
+                  href={WHATSAPP_SUPPORT_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full px-5 py-3 rounded-xl bg-white hover:bg-neutral-50 border border-neutral-200 text-neutral-800 font-bold text-xs inline-flex items-center justify-center gap-2 transition-all"
+                >
+                  <WhatsAppIcon className="w-4 h-4 text-[#25D366]" />
+                  <span>Chat with us on WhatsApp</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* =================================================================== */}
         {/* 9. FAQ SECTION */}
         {/* =================================================================== */}
         <section id="faq" className="border-t border-neutral-200/80 py-16 lg:py-20 bg-[#FAFAFA]">
@@ -825,25 +902,31 @@ export default function LandingPage() {
           <div className="max-w-[1200px] mx-auto px-5 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-7 space-y-4">
               <p className="text-[11px] font-extrabold uppercase tracking-widest text-emerald-100">
-                Start your 14-day free trial
+                14 days free, no card needed
               </p>
               <h2 className="text-3xl sm:text-4xl font-black tracking-tight text-white leading-tight">
-                Your next &ldquo;Order received&rdquo; starts with one link.
+                Run your whole business from your phone.
               </h2>
               <p className="text-xs sm:text-sm text-emerald-50/90 max-w-lg">
-                Turn messy Instagram and WhatsApp chats into calm, trackable sales with {CONFIG.HOLD_HOURS}-hour stock holds and direct bank payouts.
+                Founding-member price: ₦1,500 a month (kept for 6 months). No commission on your sales. Your customers pay you directly.
               </p>
               <div className="pt-1 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 sm:gap-4">
                 <Link
                   href={registerHref}
                   className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-[#FFBF00] hover:bg-[#F2B500] text-neutral-950 font-black text-sm inline-flex items-center justify-center gap-2 shadow-md transition-all active:scale-[0.98]"
                 >
-                  <span>Start 14-day free trial</span>
+                  <span>Start free</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
-                <span className="text-xs text-emerald-100 font-medium text-center sm:text-left">
-                  No card required. ₦2,500/month after trial (₦1,750/month early-bird for the first 50 merchants, locked 6 months). No commission on sales.
-                </span>
+                <a
+                  href={WHATSAPP_SUPPORT_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full sm:w-auto px-5 py-3.5 rounded-xl bg-white/15 hover:bg-white/20 text-white font-bold text-sm inline-flex items-center justify-center gap-2 transition-all"
+                >
+                  <WhatsAppIcon className="w-4 h-4" />
+                  <span>Chat with us on WhatsApp</span>
+                </a>
               </div>
             </div>
 

@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     template: "%s | Ondar",
   },
   description:
-    "Launch your online storefront for Nigerian Instagram, WhatsApp, and TikTok sellers with direct bank transfers, stock holds, promo timers, CRM, and debt tracking. 14-day free trial (no card required), then ₦2,500/month with no commission on sales.",
+    "Ondar is the tool for sellers who do everything alone: a store link, every order, every customer, and who still owes you, all in one place. 14 days free, no card needed, then ₦1,500/month founding-member price with no commission on sales.",
   keywords: [
     "Ondar",
     "online store builder Nigeria",
@@ -62,7 +62,7 @@ export const metadata: Metadata = {
     creator: "@ondarng",
     title: "Ondar — Sell Faster, Stress Less",
     description:
-      "Launch your Nigerian online store with direct bank transfers, inventory holds, and WhatsApp order tracking. 14-day free trial, then ₦2,500/month with no commission on sales.",
+      "Run your whole business from your phone. Store link, orders, customers, and debt tracking in one place. 14 days free, then ₦1,500/month with no commission on sales.",
     images: ["/ondar-icon.png"],
   },
   robots: {
@@ -118,10 +118,10 @@ const jsonLd = {
       url: "https://ondar.ng",
       offers: {
         "@type": "Offer",
-        price: "2500",
+        price: "1500",
         priceCurrency: "NGN",
         description:
-          "14-day free trial, no card required. ₦2,500/month standard plan after trial (early-bird: ₦1,750/month for the first 50 merchants, locked for 6 months from trial end). No commission on sales.",
+          "Founding-member price: ₦1,500 a month (kept for 6 months). 14 days free, no card needed. No commission on your sales.",
       },
     },
   ],

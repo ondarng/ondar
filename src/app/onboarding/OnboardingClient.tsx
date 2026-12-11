@@ -1311,7 +1311,7 @@ export function OnboardingClient({ initialData }: { initialData?: OnboardingInit
                     Ondar will create your Paystack payout subaccount for this bank account.
                   </p>
                   <p className="text-xs text-neutral-500 leading-relaxed font-normal">
-                    No commission on sales (subscription-only: ₦2,500/month after your 14-day free trial; early-bird ₦1,750/month for the first 50 merchants, locked for 6 months). Paystack’s standard processing fees apply only if you enable card/Paystack payments.
+                    No commission on your sales (founding-member price: ₦1,500/month after 14 days free, kept for 6 months). Paystack’s standard processing fees apply only if you enable card/Paystack payments.
                   </p>
                 </div>
 

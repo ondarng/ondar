@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { handleApiError } from "@/lib/apiError";
 import { getCurrentMerchant } from "@/lib/auth";
+import { CONFIG } from "@/lib/config";
 import { prisma } from "@/lib/prisma";
 
 class RecordOrderValidationError extends Error {}
@@ -17,10 +18,17 @@ export async function POST(req: NextRequest) {
       items = [], // Array of { productId, quantity }; server supplies name and price
       customerName,
       customerPhone,
-      paymentMethod = "Cash", // "Bank transfer" | "Cash" | "POS" | "Other"
+      paymentMethod = "Bank transfer", // "Bank transfer" | "Cash" | "POS" | "Other"
+      paymentStatus = "PAID", // "PAID" | "AWAITING_PAYMENT"
       deliveryType = "pickup",
       alreadyHandedOver = true,
     } = body;
+
+    if (paymentStatus !== "PAID" && paymentStatus !== "AWAITING_PAYMENT") {
+      return NextResponse.json({ error: "Invalid payment status." }, { status: 400 });
+    }
+
+    const isUnpaid = paymentStatus === "AWAITING_PAYMENT";
 
     if (!items || items.length === 0) {
       return NextResponse.json({ error: "At least one sale item is required" }, { status: 400 });
@@ -36,7 +44,14 @@ export async function POST(req: NextRequest) {
     }
 
     const now = new Date();
-    const finalOrderStatus = alreadyHandedOver ? "COMPLETED" : "TO_FULFIL";
+    const finalOrderStatus = isUnpaid
+      ? "AWAITING_PAYMENT"
+      : alreadyHandedOver
+      ? "COMPLETED"
+      : "TO_FULFIL";
+    const holdExpiresAt = isUnpaid
+      ? new Date(now.getTime() + CONFIG.HOLD_HOURS * 60 * 60_000)
+      : null;
 
     const newOrder = await prisma.$transaction(async (tx) => {
       let subtotalKobo = BigInt(0);
@@ -48,7 +63,7 @@ export async function POST(req: NextRequest) {
         lineTotal: bigint;
       }[] = [];
 
-      // 1. Immediately commit stock for recorded sale - verify product belongs to merchant
+      // 1. Verify product belongs to merchant and either reserve (unpaid) or commit (paid) stock
       for (const item of items) {
         const product = await tx.product.findFirst({
           where: { id: item.productId, merchantId: merchant.id },
@@ -85,30 +100,57 @@ export async function POST(req: NextRequest) {
             throw new Error(`Insufficient stock for ${product.name}. Available: ${beforeAvailable}`);
           }
 
-          const afterOnHand = beforeOnHand - quantity;
-          const afterAvailable = Math.max(0, afterOnHand - beforeReserved);
+          if (isUnpaid) {
+            const afterReserved = beforeReserved + quantity;
+            const afterAvailable = Math.max(0, beforeOnHand - afterReserved);
 
-          await tx.product.update({
-            where: { id: product.id },
-            data: { stockOnHand: afterOnHand },
-          });
+            await tx.product.update({
+              where: { id: product.id },
+              data: { stockReserved: afterReserved },
+            });
 
-          await tx.stockAudit.create({
-            data: {
-              productId: product.id,
-              changeQty: -quantity,
-              beforeAvailable,
-              afterAvailable,
-              beforeOnHand,
-              afterOnHand,
-              beforeReserved: beforeReserved,
-              afterReserved: beforeReserved,
-              reason: "COMMIT_SALE",
-              referenceId: "Recorded Sale",
-              note: `In-person recorded sale (${paymentMethod}). 0% Ondar fee.`,
-              actor: "merchant",
-            },
-          });
+            await tx.stockAudit.create({
+              data: {
+                productId: product.id,
+                changeQty: quantity,
+                beforeAvailable,
+                afterAvailable,
+                beforeOnHand,
+                afterOnHand: beforeOnHand,
+                beforeReserved,
+                afterReserved,
+                reason: "RESERVE_HOLD",
+                referenceId: "Recorded Sale (Unpaid)",
+                note: `Unpaid DM/recorded sale (${CONFIG.HOLD_HOURS}h stock hold).`,
+                actor: "merchant",
+              },
+            });
+          } else {
+            const afterOnHand = beforeOnHand - quantity;
+            const afterAvailable = Math.max(0, afterOnHand - beforeReserved);
+
+            await tx.product.update({
+              where: { id: product.id },
+              data: { stockOnHand: afterOnHand },
+            });
+
+            await tx.stockAudit.create({
+              data: {
+                productId: product.id,
+                changeQty: -quantity,
+                beforeAvailable,
+                afterAvailable,
+                beforeOnHand,
+                afterOnHand,
+                beforeReserved,
+                afterReserved: beforeReserved,
+                reason: "COMMIT_SALE",
+                referenceId: "Recorded Sale",
+                note: `In-person recorded sale (${paymentMethod}). 0% Ondar fee.`,
+                actor: "merchant",
+              },
+            });
+          }
         }
       }
 
@@ -120,28 +162,63 @@ export async function POST(req: NextRequest) {
       });
       const orderNumber = counter.nextOrderNumber - 1;
 
+      const resolvedCustomerName = customerName?.trim() || "Walk-in customer";
+      const resolvedCustomerPhone = customerPhone?.trim() || "N/A";
+
       // 3. Create the recorded order
       const order = await tx.order.create({
         data: {
           merchantId: merchant.id,
           orderNumber,
           orderStatus: finalOrderStatus,
-          paymentStatus: "PAID",
-          customerName: customerName?.trim() || "Walk-in customer",
-          customerPhone: customerPhone?.trim() || "N/A",
+          paymentStatus: isUnpaid ? "AWAITING_PAYMENT" : "PAID",
+          customerName: resolvedCustomerName,
+          customerPhone: resolvedCustomerPhone,
           deliveryType,
           subtotalKobo,
           totalKobo: subtotalKobo,
           ondarCutKobo: BigInt(0), // 0% on recorded sales!
-          paymentRoute: "RECORDED",
+          paymentRoute: isUnpaid ? "BANK_TRANSFER" : "RECORDED",
           source: "RECORDED",
-          paymentConfirmedAt: now,
-          privateNote: `Payment method: ${paymentMethod}. Recorded by merchant.`,
+          holdExpiresAt,
+          paymentConfirmedAt: isUnpaid ? null : now,
+          privateNote: isUnpaid
+            ? `Unpaid DM/recorded sale (${paymentMethod}). ${CONFIG.HOLD_HOURS}h stock hold.`
+            : `Payment method: ${paymentMethod}. Recorded by merchant.`,
           lines: {
             create: orderLinesData,
           },
         },
       });
+
+      // 3b. Upsert Customer record when a valid phone number is provided
+      const cleanPhone = resolvedCustomerPhone.replace(/[^0-9+]/g, "");
+      if (cleanPhone && tx.customer?.upsert) {
+        await tx.customer.upsert({
+          where: {
+            merchantId_phone: {
+              merchantId: merchant.id,
+              phone: cleanPhone,
+            },
+          },
+          create: {
+            merchantId: merchant.id,
+            phone: cleanPhone,
+            name: resolvedCustomerName,
+            totalOrders: isUnpaid ? 0 : 1,
+            totalSpentKobo: isUnpaid ? BigInt(0) : subtotalKobo,
+          },
+          update: {
+            name: resolvedCustomerName,
+            ...(isUnpaid
+              ? {}
+              : {
+                  totalOrders: { increment: 1 },
+                  totalSpentKobo: { increment: subtotalKobo },
+                }),
+          },
+        });
+      }
 
       // 4. Log OrderEvent
       await tx.orderEvent.create({
@@ -149,7 +226,9 @@ export async function POST(req: NextRequest) {
           orderId: order.id,
           fromStatus: null,
           toStatus: finalOrderStatus,
-          note: `Sale #${orderNumber} recorded by merchant (${paymentMethod}). Stock committed immediately. 0% Ondar cut.`,
+          note: isUnpaid
+            ? `Unpaid sale #${orderNumber} recorded by merchant (${paymentMethod}). Stock held for ${CONFIG.HOLD_HOURS} hours.`
+            : `Sale #${orderNumber} recorded by merchant (${paymentMethod}). Stock committed immediately. 0% Ondar cut.`,
           actor: "merchant",
         },
       });

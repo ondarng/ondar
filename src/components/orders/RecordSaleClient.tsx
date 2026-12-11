@@ -39,6 +39,7 @@ export function RecordSaleClient({ products }: RecordSaleClientProps) {
   const [saleItems, setSaleItems] = useState<SaleItem[]>([]);
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
+  const [paymentStatus, setPaymentStatus] = useState<"PAID" | "AWAITING_PAYMENT">("PAID");
   const [paymentMethod, setPaymentMethod] = useState("Bank transfer");
   const [deliveryType, setDeliveryType] = useState<"pickup" | "delivery">("pickup");
   const [alreadyHandedOver, setAlreadyHandedOver] = useState(true);
@@ -125,9 +126,10 @@ export function RecordSaleClient({ products }: RecordSaleClientProps) {
           items: saleItems,
           customerName,
           customerPhone,
+          paymentStatus,
           paymentMethod,
           deliveryType,
-          alreadyHandedOver,
+          alreadyHandedOver: paymentStatus === "PAID" ? alreadyHandedOver : false,
         }),
       });
 
@@ -283,9 +285,37 @@ export function RecordSaleClient({ products }: RecordSaleClientProps) {
           </p>
         </div>
 
-        {/* 3. How were you paid? */}
-        <div className="bg-white rounded-2xl p-5 border border-neutral-200/80 shadow-sm space-y-2">
-          <h3 className="text-[14px] font-bold text-neutral-900">How were you paid?</h3>
+        {/* 3. Payment status & method */}
+        <div className="bg-white rounded-2xl p-5 border border-neutral-200/80 shadow-sm space-y-3">
+          <h3 className="text-[14px] font-bold text-neutral-900">Payment status</h3>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setPaymentStatus("PAID")}
+              className={`h-11 rounded-xl border text-[13px] font-bold transition-colors ${
+                paymentStatus === "PAID"
+                  ? "border-[#00A859] bg-[#ECFDF5] text-[#005c31]"
+                  : "border-neutral-200 bg-white text-neutral-600"
+              }`}
+            >
+              Paid already
+            </button>
+            <button
+              type="button"
+              onClick={() => setPaymentStatus("AWAITING_PAYMENT")}
+              className={`h-11 rounded-xl border text-[13px] font-bold transition-colors ${
+                paymentStatus === "AWAITING_PAYMENT"
+                  ? "border-amber-500 bg-amber-50 text-amber-900"
+                  : "border-neutral-200 bg-white text-neutral-600"
+              }`}
+            >
+              Unpaid (hold stock)
+            </button>
+          </div>
+
+          <h4 className="text-[12px] font-semibold text-neutral-700 pt-1">
+            {paymentStatus === "PAID" ? "How were you paid?" : "Expected payment method"}
+          </h4>
           <div className="relative">
             <select
               value={paymentMethod}
@@ -299,7 +329,11 @@ export function RecordSaleClient({ products }: RecordSaleClientProps) {
             </select>
             <ChevronDown className="w-4 h-4 text-neutral-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           </div>
-          <p className="text-[11px] text-neutral-400">Options: Bank transfer, Cash, POS, Other.</p>
+          <p className="text-[11px] text-neutral-400">
+            {paymentStatus === "PAID"
+              ? "Options: Bank transfer, Cash, POS, Other."
+              : "Stock is reserved for 6 hours until you confirm payment."}
+          </p>
         </div>
 
         {/* 4. Fulfilment context */}
@@ -321,18 +355,20 @@ export function RecordSaleClient({ products }: RecordSaleClientProps) {
             </div>
           </div>
 
-          <label className="flex items-start gap-2.5 pt-2 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={alreadyHandedOver}
-              onChange={(e) => setAlreadyHandedOver(e.target.checked)}
-              className="w-4 h-4 mt-0.5 rounded text-[#00A859] focus:ring-[#00A859]"
-            />
-            <div className="text-[12px]">
-              <span className="font-bold text-neutral-900 block">Already handed to customer</span>
-              <span className="text-neutral-500">Records an already collected sale in this example.</span>
-            </div>
-          </label>
+          {paymentStatus === "PAID" && (
+            <label className="flex items-start gap-2.5 pt-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={alreadyHandedOver}
+                onChange={(e) => setAlreadyHandedOver(e.target.checked)}
+                className="w-4 h-4 mt-0.5 rounded text-[#00A859] focus:ring-[#00A859]"
+              />
+              <div className="text-[12px]">
+                <span className="font-bold text-neutral-900 block">Already handed to customer</span>
+                <span className="text-neutral-500">Records an already collected sale in this example.</span>
+              </div>
+            </label>
+          )}
         </div>
 
         {/* 5. Review Sale Card */}
@@ -340,7 +376,7 @@ export function RecordSaleClient({ products }: RecordSaleClientProps) {
           <h3 className="text-[14px] font-bold text-neutral-900">Review sale</h3>
 
           <span className="inline-block px-2.5 py-0.5 bg-neutral-100 text-neutral-700 font-medium text-[11px] rounded-md">
-            Recorded
+            {paymentStatus === "PAID" ? "Recorded · Paid" : "Recorded · Awaiting payment"}
           </span>
 
           <div className="flex justify-between text-[13px] text-neutral-600">
@@ -349,12 +385,14 @@ export function RecordSaleClient({ products }: RecordSaleClientProps) {
           </div>
 
           <div className="flex justify-between items-center text-[15px] font-extrabold text-neutral-900 pt-2 border-t border-neutral-100">
-            <span>Total received</span>
+            <span>{paymentStatus === "PAID" ? "Total received" : "Total due"}</span>
             <span>₦{totalNaira.toLocaleString()}</span>
           </div>
 
           <p className="text-[11px] text-neutral-400 italic pt-1">
-            Stock commits immediately when you record the sale. Payment will be shown as recorded by merchant.
+            {paymentStatus === "PAID"
+              ? "Stock commits immediately when you record the sale. Payment will be shown as recorded by merchant."
+              : "Stock is reserved for 6 hours. Confirm payment on the order once the transfer arrives."}
           </p>
         </div>
 

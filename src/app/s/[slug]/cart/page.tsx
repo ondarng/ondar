@@ -1,7 +1,7 @@
 import React from "react";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { generateCoveragePreview, ShippingStateRate } from "@/lib/shipping";
+import { generateShopperDeliverySummary, ShippingStateRate } from "@/lib/shipping";
 import { StorefrontCartClient } from "@/components/storefront/customer/StorefrontCartClient";
 import { StorefrontPromoBanner } from "@/components/storefront/StorefrontPromoBanner";
 
@@ -71,7 +71,7 @@ export default async function PublicCartPage({ params, searchParams }: Props) {
     });
 
   const stateRates = Array.from(stateRateMap.values());
-  const coveragePreview = generateCoveragePreview(
+  const coveragePreview = generateShopperDeliverySummary(
     profile.deliveryEnabled,
     profile.pickupEnabled,
     stateRates,
@@ -85,6 +85,7 @@ export default async function PublicCartPage({ params, searchParams }: Props) {
       <StorefrontCartClient
         businessName={profile.businessName}
         storeSlug={slug}
+        logoUrl={profile.logoUrl}
         city={profile.city}
         state={profile.state}
         tagline={profile.description}

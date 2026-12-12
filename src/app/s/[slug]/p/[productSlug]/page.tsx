@@ -233,6 +233,7 @@ export default async function PublicProductPage({ params, searchParams }: Props)
       ) : (
         <StorefrontProductClient
           businessName={profile.businessName}
+          logoUrl={profile.logoUrl}
           storeSlug={slug}
           city={profile.city}
           state={profile.state}

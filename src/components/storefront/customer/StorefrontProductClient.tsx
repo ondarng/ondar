@@ -3,16 +3,19 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, ShoppingBag, Truck, MessageCircle, Clock, Share2 } from "lucide-react";
+import { Check, ShoppingBag, Truck, MessageCircle, Clock, ShieldCheck } from "lucide-react";
+import { CONFIG } from "@/lib/config";
+import { resolveStorefrontAccent } from "@/lib/storefrontTheme";
 import { StorefrontHeader } from "./StorefrontHeader";
 import { CartProvider, useCart } from "@/context/StorefrontCartContext";
 import { ProductShareModal } from "./ProductShareModal";
-import { StorefrontFloatingWhatsapp } from "../StorefrontFloatingWhatsapp";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 
 export interface ProductDetailProps {
   businessName: string;
   storeSlug: string;
+  logoUrl?: string | null;
+  brandColor?: string | null;
   city?: string;
   state?: string;
   tagline?: string | null;
@@ -59,6 +62,8 @@ export function StorefrontProductClient(props: ProductDetailProps) {
 function ProductContent({
   businessName,
   storeSlug,
+  logoUrl,
+  brandColor,
   city = "Lagos",
   tagline,
   whatsappNumber,
@@ -69,6 +74,7 @@ function ProductContent({
   const router = useRouter();
   const { addItem } = useCart();
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
+  const theme = resolveStorefrontAccent(brandColor);
   const storeUrl = previewTemplate ? `/s/${storeSlug}?previewTemplate=${previewTemplate}` : `/s/${storeSlug}`;
   const cartUrl = previewTemplate ? `/s/${storeSlug}/cart?previewTemplate=${previewTemplate}` : `/s/${storeSlug}/cart`;
 
@@ -166,11 +172,14 @@ function ProductContent({
           businessName={businessName}
           storeSlug={storeSlug}
           city={city}
+          logoUrl={logoUrl}
+          brandColor={brandColor}
           subtitle={tagline || "Everyday pieces, thoughtfully chosen"}
           previewTemplate={previewTemplate}
+          onShare={() => setIsShareModalOpen(true)}
         />
 
-        <main className="w-full px-4 pb-8">
+        <main className="w-full px-4 pb-10">
           {/* Back to shop */}
           <div className="py-3">
             <Link
@@ -183,11 +192,11 @@ function ProductContent({
           </div>
 
           {/* Product Hero Image */}
-          <div className="w-full aspect-square rounded-[26px] bg-[#F6F1E8] overflow-hidden border border-[#ECE6DC] flex items-center justify-center p-3">
+          <div className="w-full aspect-[4/5] rounded-[24px] bg-neutral-100 overflow-hidden border border-[#ECE6DC]">
             <img
               src={currentImage}
               alt={product.name}
-              className="w-full h-full object-contain rounded-2xl"
+              className="w-full h-full object-cover"
             />
           </div>
 
@@ -231,9 +240,11 @@ function ProductContent({
                 Sold out
               </span>
             )}
-            <span className="text-sm text-gray-500 font-normal">
-              {product.category || "General"}
-            </span>
+            {product.category && product.category.trim().toLowerCase() !== "general" ? (
+              <span className="text-xs font-semibold text-[#8B847C]">
+                {product.category}
+              </span>
+            ) : null}
           </div>
 
           {product.isPreorder && product.preorderNote && (
@@ -338,11 +349,26 @@ function ProductContent({
             </div>
           </div>
 
-          {/* Delivery Note */}
-          <div className="flex items-start gap-3 mt-4">
-            <Truck className="w-5 h-5 text-[#00A859] flex-shrink-0 mt-0.5 stroke-[2]" />
-            <p className="text-xs text-gray-600 leading-snug">
-              Delivery in selected {city || "Lagos"} areas or free pickup. Choose at checkout.
+          {/* Trust Chips & Delivery Note */}
+          <div className="flex flex-wrap gap-1.5 mt-4">
+            <span className="inline-flex items-center gap-1 bg-white border border-[#ECE6DC] rounded-full px-2.5 py-1 text-[11px] font-semibold text-[#4A4540]">
+              <ShieldCheck className="w-3 h-3" style={{ color: theme.accentHex }} />
+              Pay by bank transfer
+            </span>
+            <span className="inline-flex items-center gap-1 bg-white border border-[#ECE6DC] rounded-full px-2.5 py-1 text-[11px] font-semibold text-[#4A4540]">
+              <Clock className="w-3 h-3" style={{ color: theme.accentHex }} />
+              Item reserved for {CONFIG.HOLD_HOURS} hours
+            </span>
+            <span className="inline-flex items-center gap-1 bg-white border border-[#ECE6DC] rounded-full px-2.5 py-1 text-[11px] font-semibold text-[#4A4540]">
+              <MessageCircle className="w-3 h-3" style={{ color: theme.accentHex }} />
+              Send proof on WhatsApp
+            </span>
+          </div>
+
+          <div className="flex items-start gap-2.5 mt-3">
+            <Truck className="w-4 h-4 flex-shrink-0 mt-0.5 stroke-[2]" style={{ color: theme.accentHex }} />
+            <p className="text-xs text-[#4A4540] leading-snug">
+              Delivery in {city || "your area"} or free pickup. Choose at checkout.
             </p>
           </div>
 
@@ -470,14 +496,7 @@ function ProductContent({
         storeSlug={storeSlug}
       />
 
-      <StorefrontFloatingWhatsapp
-        whatsappNumber={whatsappNumber}
-        phoneNumber={phoneNumber}
-        businessName={businessName}
-        productName={product.name}
-        priceNaira={nairaPrice}
-        bottomOffsetClass="bottom-24"
-      />
+
       </div>
     </div>
   );

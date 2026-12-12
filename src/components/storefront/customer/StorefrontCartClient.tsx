@@ -6,11 +6,14 @@ import { ArrowLeft, ArrowRight, ShoppingBag, Truck, Minus, Plus, X } from "lucid
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 import { getWhatsappChatUrl } from "@/lib/phone";
 import { StorefrontHeader } from "./StorefrontHeader";
+import { resolveStorefrontAccent } from "@/lib/storefrontTheme";
 import { CartProvider, useCart } from "@/context/StorefrontCartContext";
 
 interface StorefrontCartClientProps {
   businessName: string;
   storeSlug: string;
+  logoUrl?: string | null;
+  brandColor?: string | null;
   city?: string;
   state?: string;
   tagline?: string | null;
@@ -43,6 +46,8 @@ export function StorefrontCartClient(props: StorefrontCartClientProps) {
 function CartContent({
   businessName,
   storeSlug,
+  logoUrl,
+  brandColor,
   city = "Ikeja",
   state = "Lagos",
   tagline,
@@ -52,6 +57,7 @@ function CartContent({
   previewTemplate,
 }: StorefrontCartClientProps) {
   const { items, totalCount, subtotalNaira, removeItem, updateQuantity } = useCart();
+  const theme = resolveStorefrontAccent(brandColor);
 
   const storeUrl = previewTemplate
     ? `/s/${storeSlug}?previewTemplate=${previewTemplate}`
@@ -73,6 +79,8 @@ function CartContent({
             businessName={businessName}
             storeSlug={storeSlug}
             city={city}
+            logoUrl={logoUrl}
+            brandColor={brandColor}
             subtitle={tagline}
             previewTemplate={previewTemplate}
           />
@@ -102,8 +110,7 @@ function CartContent({
                 </h2>
               </div>
               <p className="text-xs text-[#4A4540] leading-relaxed">
-                {coveragePreview ||
-                  `Delivery across ${state}. Exact area fee calculated at checkout.`}
+                {coveragePreview || "Ask the seller about delivery."}
               </p>
             </div>
 
@@ -125,12 +132,12 @@ function CartContent({
                     key={item.id}
                     className="rounded-[18px] border border-[#ECE6DC] bg-white p-2.5 flex items-center gap-3"
                   >
-                    <div className="w-14 h-14 rounded-[14px] bg-[#F6F1E8] p-1 overflow-hidden flex-shrink-0 flex items-center justify-center">
+                    <div className="w-14 h-14 rounded-[14px] bg-neutral-100 overflow-hidden flex-shrink-0 flex items-center justify-center">
                       {item.imageUrl ? (
                         <img
                           src={item.imageUrl}
                           alt={item.productName}
-                          className="w-full h-full object-contain rounded-lg"
+                          className="w-full h-full object-cover"
                         />
                       ) : (
                         <ShoppingBag className="w-6 h-6 text-[#8B847C]" />
@@ -138,7 +145,7 @@ function CartContent({
                     </div>
 
                     <div className="flex-1 min-w-0">
-                      <h3 className="font-bold text-[#14110F] text-[13.5px] truncate">
+                      <h3 className="font-bold text-[#14110F] text-[13.5px] leading-snug line-clamp-2">
                         {item.productName}
                       </h3>
                       {item.variantTitle && (
@@ -215,7 +222,8 @@ function CartContent({
 
               <Link
                 href={checkoutUrl}
-                className="w-full py-4 rounded-[17px] bg-[#0B6B4B] hover:bg-[#09593E] text-white font-extrabold text-[15px] flex items-center justify-center gap-2 transition-all cursor-pointer shadow-[0_12px_24px_-10px_rgba(11,107,75,0.7)] active:scale-[0.99]"
+                style={{ backgroundColor: theme.accentHex, color: theme.accentTextHex }}
+                className="w-full py-4 rounded-[17px] font-extrabold text-[15px] flex items-center justify-center gap-2 transition-opacity hover:opacity-95 cursor-pointer active:scale-[0.99]"
               >
                 <span>Continue to delivery</span>
                 <ArrowRight className="w-4 h-4 stroke-[2.5]" />

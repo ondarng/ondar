@@ -1,8 +1,9 @@
 "use client";
 
 import React from "react";
-import { formatToWhatsappNumber, getWhatsappChatUrl } from "@/lib/phone";
-import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
+import Link from "next/link";
+import { Share2 } from "lucide-react";
+import { resolveStorefrontAccent } from "@/lib/storefrontTheme";
 
 interface StorefrontFloatingWhatsappProps {
   whatsappNumber?: string | null;
@@ -10,8 +11,11 @@ interface StorefrontFloatingWhatsappProps {
   businessName: string;
   productName?: string;
   priceNaira?: number | string;
-  bottomOffsetClass?: string; // e.g. "bottom-6" or "bottom-24"
+  bottomOffsetClass?: string; // e.g. "bottom-5" or "bottom-24"
 }
+
+import { formatToWhatsappNumber, getWhatsappChatUrl } from "@/lib/phone";
+import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 
 export function StorefrontFloatingWhatsapp({
   whatsappNumber,
@@ -19,7 +23,7 @@ export function StorefrontFloatingWhatsapp({
   businessName,
   productName,
   priceNaira,
-  bottomOffsetClass = "bottom-6",
+  bottomOffsetClass = "bottom-24",
 }: StorefrontFloatingWhatsappProps) {
   const cleanNumber = formatToWhatsappNumber(whatsappNumber || phoneNumber);
 
@@ -44,17 +48,65 @@ export function StorefrontFloatingWhatsapp({
         rel="noopener noreferrer"
         aria-label={`Chat with ${businessName} on WhatsApp`}
         title="Chat on WhatsApp"
-        className="pointer-events-auto group relative flex items-center justify-center w-12 h-12 sm:w-[52px] sm:h-[52px] rounded-full bg-[#25D366] hover:bg-[#20ba59] text-white shadow-[0_8px_24px_rgba(37,211,102,0.45)] hover:shadow-[0_12px_30px_rgba(37,211,102,0.58)] transition-all duration-300 hover:scale-105 active:scale-95"
+        className="pointer-events-auto group relative flex items-center justify-center w-11 h-11 rounded-full bg-[#25D366] hover:bg-[#20ba59] text-white shadow-[0_6px_18px_rgba(37,211,102,0.38)] transition-all duration-200 hover:scale-105 active:scale-95"
       >
-        {/* Subtle online pulse ring */}
-        <span className="absolute -top-0.5 -right-0.5 flex h-3 w-3 sm:h-3.5 sm:w-3.5">
-          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-200 opacity-75" />
-          <span className="relative inline-flex rounded-full h-3 w-3 sm:h-3.5 sm:w-3.5 bg-emerald-300 border-2 border-white shadow-xs" />
-        </span>
-
-        {/* Real WhatsApp Icon */}
-        <WhatsAppIcon className="w-6 h-6 sm:w-7 sm:h-7 text-white drop-shadow-xs" />
+        <WhatsAppIcon className="w-5 h-5 text-white" />
       </a>
     </aside>
   );
+}
+
+export function StorefrontMerchantLogo({
+  businessName,
+  logoUrl,
+  brandColor,
+  sizeClass = "w-9 h-9",
+}: {
+  businessName: string;
+  logoUrl?: string | null;
+  brandColor?: string | null;
+  sizeClass?: string;
+}) {
+  const parts = (businessName || "Store").trim().split(/\s+/);
+  const initials =
+    parts.length >= 2
+      ? `${parts[0][0]}${parts[1][0]}`.toUpperCase()
+      : `${(businessName || "ST").slice(0, 2)}`.toUpperCase();
+  const theme = resolveStorefrontAccent(brandColor);
+
+  if (logoUrl) {
+    return (
+      <div
+        className={`${sizeClass} rounded-xl overflow-hidden border border-[#ECE6DC] bg-white flex-shrink-0`}
+      >
+        <img src={logoUrl} alt={businessName} className="w-full h-full object-cover" />
+      </div>
+    );
+  }
+
+  return (
+    <div
+      style={{ backgroundColor: theme.accentHex, color: theme.accentTextHex }}
+      className={`${sizeClass} rounded-xl flex items-center justify-center font-black text-xs tracking-wide flex-shrink-0`}
+    >
+      {initials}
+    </div>
+  );
+}
+
+export function StorefrontHeaderShareButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="w-10 h-10 rounded-[14px] bg-white border border-[#ECE6DC] text-[#14110F] flex items-center justify-center transition-transform active:scale-95 flex-shrink-0 cursor-pointer hover:bg-[#F6F1E8]"
+      aria-label="Share product"
+    >
+      <Share2 className="w-4 h-4" />
+    </button>
+  );
+}
+
+export function StorefrontHeaderLinkPlaceholder() {
+  return <Link href="/" className="sr-only">Ondar</Link>;
 }

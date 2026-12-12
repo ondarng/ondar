@@ -170,3 +170,42 @@ export function generateCoveragePreview(
 
   return parts.join(" ") || "No delivery available yet.";
 }
+
+/**
+ * Shopper-facing delivery summary used on storefront cart/product pages.
+ * Mirrors checkout's local area fallback and never exposes merchant-facing setup warnings.
+ */
+export function generateShopperDeliverySummary(
+  deliveryEnabled: boolean,
+  pickupEnabled: boolean,
+  stateRates: ShippingStateRate[],
+  city: string = "Ikeja",
+  state: string = "Lagos"
+): string {
+  if (!deliveryEnabled && !pickupEnabled) {
+    return "Ask the seller about delivery.";
+  }
+
+  const parts: string[] = [];
+
+  if (deliveryEnabled && stateRates.length > 0) {
+    const stateNames = stateRates.map((s) => s.state);
+    const stateSummary =
+      stateNames.length === 1
+        ? `Delivery across ${stateNames[0]}.`
+        : `Delivery across ${stateNames.slice(0, 2).join(", ")}${
+            stateNames.length > 2 ? ` and ${stateNames.length - 2} other states` : ""
+          }.`;
+    parts.push(stateSummary);
+  } else if (deliveryEnabled && stateRates.length === 0) {
+    const localCity = city?.trim() || state?.trim() || "your area";
+    parts.push(`Delivery available in ${localCity} & Environs, or ask the seller about delivery.`);
+  }
+
+  if (pickupEnabled) {
+    const pickupLocation = city && state ? `${city}, ${state}` : city || state || "store location";
+    parts.push(`Free pickup in ${pickupLocation}.`);
+  }
+
+  return parts.join(" ") || "Ask the seller about delivery.";
+}

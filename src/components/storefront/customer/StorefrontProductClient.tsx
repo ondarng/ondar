@@ -253,25 +253,14 @@ function ProductContent({
             </div>
           )}
 
-          {/* Product Title, Price & Share */}
-          <div className="flex items-start justify-between gap-3 mt-2.5">
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
-                {product.name}
-              </h1>
-              <p className="text-2xl font-bold text-gray-900 tracking-tight mt-1">
-                ₦{nairaPrice}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setIsShareModalOpen(true)}
-              className="px-3 py-2 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-neutral-800 flex items-center gap-1.5 transition-all text-xs font-bold cursor-pointer shrink-0 mt-1 active:scale-95 shadow-2xs"
-              aria-label="Share product"
-            >
-              <Share2 className="w-3.5 h-3.5 text-[#00A859]" />
-              <span>Share</span>
-            </button>
+          {/* Product Title & Price */}
+          <div className="mt-2.5">
+            <h1 className="text-2xl font-black text-[#14110F] tracking-tight leading-tight">
+              {product.name}
+            </h1>
+            <p className="text-2xl font-black text-[#14110F] tracking-tight mt-1">
+              ?{nairaPrice}
+            </p>
           </div>
 
           {/* Description */}
@@ -451,28 +440,20 @@ function ProductContent({
                   disabled={stockRemaining <= 0}
                   className="w-full border border-[#ECE6DC] bg-white hover:bg-[#F6F1E8] disabled:bg-gray-100 disabled:text-gray-400 disabled:cursor-not-allowed text-[#14110F] font-extrabold rounded-[15px] py-3.5 flex items-center justify-center gap-1.5 cursor-pointer transition-colors text-xs"
                 >
-                  <ShoppingBag className="w-4 h-4 stroke-[2] text-[#0B6B4B]" />
-                  <span>{addedNotice ? "Added! ✓" : "Add to bag"}</span>
+                  <ShoppingBag className="w-4 h-4 stroke-[2]" style={{ color: theme.accentHex }} />
+                  <span>{addedNotice ? "Added! ?" : "Add to bag"}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={handleBuyNow}
                   disabled={stockRemaining <= 0}
-                  className="w-full bg-[#0B6B4B] hover:bg-[#09593E] disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-extrabold rounded-[15px] py-3.5 flex items-center justify-center gap-1.5 cursor-pointer transition-colors shadow-[0_10px_22px_-10px_rgba(11,107,75,0.65)] active:scale-[0.99] text-xs"
+                  style={stockRemaining > 0 ? { backgroundColor: theme.accentHex, color: theme.accentTextHex } : undefined}
+                  className="w-full disabled:bg-gray-300 disabled:cursor-not-allowed font-extrabold rounded-[15px] py-3.5 flex items-center justify-center gap-1.5 cursor-pointer transition-opacity hover:opacity-95 active:scale-[0.99] text-xs"
                 >
                   <span>{stockRemaining <= 0 ? "Sold out" : "Buy now"}</span>
                 </button>
               </div>
-
-              <button
-                type="button"
-                onClick={() => setIsShareModalOpen(true)}
-                className="w-full mt-2.5 py-2.5 rounded-xl border border-neutral-200 hover:bg-neutral-50 text-neutral-700 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-              >
-                <Share2 className="w-3.5 h-3.5 text-[#00A859]" />
-                <span>Share product card</span>
-              </button>
             </>
           )}
 

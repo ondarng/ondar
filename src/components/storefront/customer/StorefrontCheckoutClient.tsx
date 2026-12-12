@@ -124,6 +124,8 @@ const LAGOS_AREAS = [
 function CheckoutContent({
   businessName,
   storeSlug,
+  logoUrl,
+  brandColor,
   city = "Lagos",
   state = "Lagos",
   tagline,
@@ -1687,12 +1689,11 @@ function CheckoutContent({
                             <label htmlFor="customer-email-input" className="text-xs font-bold text-[#14110F]">
                               Email address
                             </label>
-                            <span className="text-[11px] text-[#0B6B4B] font-semibold">Required · for tracking link &amp; receipt</span>
+                            <span className="text-[11px] text-[#8B847C] font-medium">Optional</span>
                           </div>
                           <input
                             id="customer-email-input"
                             type="email"
-                            required
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
                             placeholder="you@example.com"

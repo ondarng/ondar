@@ -25,6 +25,8 @@ import {
   X,
 } from "lucide-react";
 import { StorefrontFooter } from "./StorefrontFooter";
+import { StorefrontMerchantAvatar } from "./StorefrontHeader";
+import { resolveStorefrontAccent } from "@/lib/storefrontTheme";
 import { ProductShareModal } from "./ProductShareModal";
 import { StorefrontSocialLinks } from "../StorefrontSocialLinks";
 import { StorefrontFloatingWhatsapp } from "../StorefrontFloatingWhatsapp";
@@ -102,6 +104,7 @@ interface StorefrontCatalogClientProps {
   description?: string | null;
   announcementText?: string | null;
   logoUrl?: string | null;
+  brandColor?: string | null;
   city?: string;
   state?: string;
   pickupAddress?: string | null;
@@ -154,6 +157,7 @@ function StorefrontCatalogInner({
   description,
   announcementText,
   logoUrl,
+  brandColor,
   city = "Lagos",
   state = "Lagos",
   pickupAddress,
@@ -554,6 +558,13 @@ function StorefrontCatalogInner({
   }, [products]);
 
   const isSearchActive = searchQuery.trim().length > 0;
+  const theme = resolveStorefrontAccent(brandColor);
+  const cleanStoreWhatsapp = formatToWhatsappNumber(whatsappNumber || phoneNumber);
+  const headerWaUrl = cleanStoreWhatsapp
+    ? `https://wa.me/${cleanStoreWhatsapp}?text=${encodeURIComponent(
+        `Hello ${businessName}, I'm browsing your store on Ondar.`
+      )}`
+    : null;
   const storeHomeUrl = previewTemplate
     ? `/s/${storeSlug}?previewTemplate=${previewTemplate}`
     : `/s/${storeSlug}`;
@@ -926,60 +937,60 @@ function StorefrontCatalogInner({
   );
 
   return (
-    <div className="min-h-screen bg-[#E9E4DA] text-[#14110F] antialiased selection:bg-[#0B6B4B]/20 selection:text-[#0B6B4B] flex justify-center">
+    <div style={theme.cssVars} className="min-h-screen bg-[#E9E4DA] text-[#14110F] antialiased flex justify-center">
       <div className="w-full max-w-[440px] bg-[#FBF8F3] min-h-screen relative flex flex-col shadow-[0_0_80px_rgba(0,0,0,0.12)] overflow-x-clip">
-        {/* Top Announcement Marquee & Active Promo Banner (Inside .app above sticky header) */}
-        <StorefrontPromoBanner
-          storeSlug={storeSlug}
-          announcementText={announcementText}
-          inlineInShell
-        />
-
         {/* Sticky Frosted Boutique Header */}
-        <header className="sticky top-0 z-20 bg-[#FBF8F3]/90 backdrop-blur-md border-b border-[#ECE6DC] px-4 py-3 flex items-center justify-between gap-3">
+        <header className="sticky top-0 z-20 bg-[#FBF8F3]/90 backdrop-blur-md border-b border-[#ECE6DC] px-4 py-2.5 flex items-center justify-between gap-2.5">
           <Link href={storeHomeUrl} className="flex items-center gap-2.5 min-w-0">
-            {logoUrl ? (
-              <div className="w-[38px] h-[38px] rounded-xl overflow-hidden border border-[#ECE6DC] bg-white flex-shrink-0">
-                <img
-                  src={logoUrl}
-                  alt={businessName}
-                  className="w-full h-full object-cover"
-                />
-              </div>
-            ) : (
-              <div className="w-[38px] h-[38px] rounded-xl bg-gradient-to-br from-[#0B6B4B] to-[#12A06E] text-white flex items-center justify-center font-black text-sm tracking-wide flex-shrink-0">
-                {initials}
-              </div>
-            )}
+            <StorefrontMerchantAvatar
+              businessName={businessName}
+              logoUrl={logoUrl}
+              brandColor={brandColor}
+              sizeClass="w-9 h-9"
+            />
             <div className="min-w-0">
               <b className="block text-[15px] font-extrabold tracking-tight text-[#14110F] truncate leading-tight">
                 {businessName}
               </b>
               <small className="block text-[11px] font-medium text-[#8B847C] truncate mt-0.5">
-                {[city, state].filter(Boolean).join(", ")} · @{storeSlug}
+                {[city, state].filter(Boolean).join(", ")} ? @{storeSlug}
               </small>
             </div>
           </Link>
 
-          <button
-            type="button"
-            onClick={() => setActiveSheet("bag")}
-            aria-label={`Open bag (${totalCount} items)`}
-            className="relative w-[42px] h-[42px] rounded-[14px] bg-[#14110F] text-white flex items-center justify-center flex-shrink-0 active:scale-92 transition-transform cursor-pointer"
-          >
-            <ShoppingBag className="w-[19px] h-[19px]" />
-            {totalCount > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 min-w-[19px] h-[19px] px-1 rounded-full bg-[#E9B44C] text-[#14110F] text-[11px] font-black flex items-center justify-center shadow-xs">
-                {totalCount}
-              </span>
+          <div className="flex items-center gap-2 shrink-0">
+            {headerWaUrl && (
+              <a
+                href={headerWaUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Chat with ${businessName} on WhatsApp`}
+                className="w-10 h-10 rounded-[14px] bg-white border border-[#ECE6DC] text-[#14110F] flex items-center justify-center hover:bg-[#F6F1E8] transition-colors"
+              >
+                <WhatsAppIcon className="w-[18px] h-[18px] text-[#25D366]" />
+              </a>
             )}
-          </button>
+            <button
+              type="button"
+              onClick={() => setActiveSheet("bag")}
+              aria-label={`Open bag (${totalCount} items)`}
+              style={{ backgroundColor: theme.accentHex, color: theme.accentTextHex }}
+              className="relative w-10 h-10 rounded-[14px] flex items-center justify-center flex-shrink-0 active:scale-92 transition-transform cursor-pointer"
+            >
+              <ShoppingBag className="w-[18px] h-[18px]" />
+              {totalCount > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 min-w-[19px] h-[19px] px-1 rounded-full bg-white text-[#14110F] border border-[#ECE6DC] text-[10.5px] font-black flex items-center justify-center shadow-xs">
+                  {totalCount}
+                </span>
+              )}
+            </button>
+          </div>
         </header>
 
-        <main className={`flex-1 flex flex-col ${hasBagBar ? "pb-24" : "pb-6"}`}>
-          {/* Hero or Search Mode Header */}
+        <main className={`flex-1 flex flex-col ${hasBagBar ? "pb-28" : "pb-6"}`}>
+          {/* Compact Hero or Search Mode Header */}
           {isSearchActive ? (
-            <div className="px-4 pt-4 pb-2 flex items-center gap-2">
+            <div className="px-4 pt-3 pb-1 flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setSearchQuery("")}
@@ -988,220 +999,49 @@ function StorefrontCatalogInner({
               >
                 <ArrowLeft className="w-5 h-5" />
               </button>
-              <h1 className="text-xl font-black text-[#14110F] tracking-tight">
+              <h1 className="text-lg font-black text-[#14110F] tracking-tight">
                 Search products
               </h1>
             </div>
           ) : (
-            <section className="px-[18px] pt-[22px] pb-2">
-              <div className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.1em] text-[#0B6B4B]">
-                <span className="w-[7px] h-[7px] rounded-full bg-[#00A859] animate-pulse" />
-                <span>Open now · {city || state}</span>
-              </div>
-
-              <h1 className="text-[32px] leading-[1.06] tracking-[-0.035em] font-black text-[#14110F] mt-2.5">
-                {businessName}
-              </h1>
-
-              <p className="text-[14px] text-[#4A4540] leading-[1.55] mt-2 max-w-[350px]">
-                {description?.trim() ||
-                  `Pick what you love, hold it for ${CONFIG.HOLD_HOURS} hours, and pay by direct bank transfer. No account, no stress.`}
-              </p>
-
-              <StorefrontSocialLinks
-                instagram={instagram}
-                tiktok={tiktok}
-                twitter={twitter}
-                whatsappNumber={whatsappNumber || phoneNumber}
-                className="mt-3"
-              />
-
-              {/* 3 Trust Chips */}
-              <div className="flex flex-wrap gap-2 mt-4">
-                <span className="inline-flex items-center gap-1.5 bg-white border border-[#ECE6DC] rounded-full px-3 py-[7px] text-[11.5px] font-bold text-[#4A4540]">
-                  <Clock className="w-3.5 h-3.5 text-[#0B6B4B]" />
-                  Stock held {CONFIG.HOLD_HOURS} hrs
-                </span>
-                <span className="inline-flex items-center gap-1.5 bg-white border border-[#ECE6DC] rounded-full px-3 py-[7px] text-[11.5px] font-bold text-[#4A4540]">
-                  <ShieldCheck className="w-3.5 h-3.5 text-[#0B6B4B]" />
-                  Direct transfer
-                </span>
-                <span className="inline-flex items-center gap-1.5 bg-white border border-[#ECE6DC] rounded-full px-3 py-[7px] text-[11.5px] font-bold text-[#4A4540]">
-                  <MessageCircle className="w-3.5 h-3.5 text-[#0B6B4B]" />
-                  WhatsApp proof
+            <section className="px-[18px] pt-3.5 pb-1">
+              <div className="flex items-center justify-between gap-2">
+                <h1 className="text-[22px] leading-[1.12] tracking-[-0.025em] font-black text-[#14110F] truncate">
+                  {businessName}
+                </h1>
+                <span className="inline-flex items-center gap-1.5 text-[10.5px] font-bold text-[#4A4540] shrink-0">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#16A34A]" />
+                  <span>{city || state}</span>
                 </span>
               </div>
 
-              {/* "Have a promo code?" Browsing Bar — visible right as customers start browsing */}
-              <div className="mt-3.5">
-                {appliedPromo ? (
-                  <div className="flex items-center justify-between gap-2 bg-[#E8F8EF] border border-[#A7F3D0] rounded-2xl px-3.5 py-2.5 text-xs">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <Tag className="w-3.5 h-3.5 text-[#0B6B4B] shrink-0" />
-                      <span className="font-mono font-black text-[#0B6B4B]">
-                        {appliedPromo.code}
-                      </span>
-                      <span className="text-[#0B6B4B] font-semibold truncate">
-                        · {appliedPromo.pendingBag ? "Saved for your bag" : appliedPromo.label}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={handleRemovePromo}
-                      className="text-[11px] font-extrabold text-[#E4572E] hover:underline cursor-pointer shrink-0"
-                    >
-                      Remove
-                    </button>
-                  </div>
-                ) : browsePromoExpanded ? (
-                  <div className="bg-white border border-[#ECE6DC] rounded-2xl p-2.5 space-y-1.5 shadow-2xs">
-                    <div className="flex items-center gap-2">
-                      <Tag className="w-4 h-4 text-[#0B6B4B] ml-1 shrink-0" />
-                      <input
-                        type="text"
-                        value={promoInput}
-                        onChange={(e) => {
-                          setPromoInput(e.target.value.toUpperCase());
-                          if (promoError) setPromoError(null);
-                        }}
-                        placeholder="Enter promo code (e.g. SAVE10)"
-                        className="flex-1 min-w-0 bg-transparent text-xs font-mono font-bold uppercase text-[#14110F] placeholder:font-sans placeholder:normal-case placeholder:font-normal placeholder:text-[#8B847C] focus:outline-none"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => validatePromoCode(promoInput)}
-                        disabled={isValidatingPromo || !promoInput.trim()}
-                        className="px-3.5 py-2 rounded-xl bg-[#14110F] text-white text-xs font-extrabold disabled:opacity-40 cursor-pointer"
-                      >
-                        {isValidatingPromo ? "..." : "Apply"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setBrowsePromoExpanded(false);
-                          setPromoError(null);
-                        }}
-                        aria-label="Close promo input"
-                        className="p-1.5 text-[#8B847C] hover:text-[#14110F] cursor-pointer"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                    {promoError && (
-                      <p className="text-[11.5px] text-[#E4572E] font-semibold pl-1">
-                        {promoError}
-                      </p>
-                    )}
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setBrowsePromoExpanded(true)}
-                    className="w-full flex items-center justify-between bg-white hover:bg-[#F6F1E8] border border-[#ECE6DC] rounded-2xl px-3.5 py-2.5 text-xs transition-colors cursor-pointer"
-                  >
-                    <span className="inline-flex items-center gap-2 font-bold text-[#14110F]">
-                      <Tag className="w-3.5 h-3.5 text-[#0B6B4B]" />
-                      Have a promo code?
-                    </span>
-                    <span className="font-extrabold text-[#0B6B4B]">Enter code →</span>
-                  </button>
-                )}
+              {description?.trim() ? (
+                <p className="text-[13px] text-[#4A4540] leading-[1.45] mt-1 line-clamp-2">
+                  {description.trim()}
+                </p>
+              ) : null}
+
+              {/* 3 Customer-Friendly Trust Chips */}
+              <div className="flex flex-wrap gap-1.5 mt-2.5">
+                <span className="inline-flex items-center gap-1 bg-white border border-[#ECE6DC] rounded-full px-2.5 py-1 text-[11px] font-semibold text-[#4A4540]">
+                  <ShieldCheck className="w-3 h-3" style={{ color: theme.accentHex }} />
+                  Pay by bank transfer
+                </span>
+                <span className="inline-flex items-center gap-1 bg-white border border-[#ECE6DC] rounded-full px-2.5 py-1 text-[11px] font-semibold text-[#4A4540]">
+                  <Clock className="w-3 h-3" style={{ color: theme.accentHex }} />
+                  Item reserved for {CONFIG.HOLD_HOURS} hours
+                </span>
+                <span className="inline-flex items-center gap-1 bg-white border border-[#ECE6DC] rounded-full px-2.5 py-1 text-[11px] font-semibold text-[#4A4540]">
+                  <MessageCircle className="w-3 h-3" style={{ color: theme.accentHex }} />
+                  Send proof on WhatsApp
+                </span>
               </div>
-            </section>
-          )}
-
-          {/* Featured Spotlight Card */}
-          {!isSearchActive && featuredProduct && (
-            <section className="px-[18px] mt-3.5">
-              {(() => {
-                const featPrice = (Number(featuredProduct.priceKobo) / 100).toLocaleString("en-NG");
-                const featImg = featuredProduct.images[0]?.url || "/sample-product.png";
-                const featOut = isProductOutOfStock(featuredProduct);
-                const featHasVariants =
-                  featuredProduct.variants && featuredProduct.variants.length > 0;
-                const isFeatAdded = justAddedId === featuredProduct.id;
-
-                return (
-                  <div className="rounded-[28px] overflow-hidden relative bg-gradient-to-br from-[#0B3D2E] via-[#0B6B4B] to-[#14A06F] text-white p-[22px] shadow-[0_10px_30px_-12px_rgba(20,17,15,0.22)]">
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute -right-10 -top-10 w-48 h-48 rounded-full bg-[radial-gradient(circle,rgba(233,180,76,0.45),transparent_65%)]"
-                    />
-
-                    <div className="relative z-10 flex items-center justify-between gap-3.5">
-                      <div className="min-w-0 flex-1">
-                        <small className="inline-flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#FFE3A1]">
-                          <Sparkles className="w-3 h-3" />
-                          Featured pick
-                        </small>
-
-                        <button
-                          type="button"
-                          onClick={() => openProductSheet(featuredProduct)}
-                          className="block text-left group cursor-pointer"
-                        >
-                          <h2 className="text-[22px] font-black leading-[1.1] tracking-[-0.02em] mt-2 line-clamp-2 group-hover:underline">
-                            {featuredProduct.name}
-                          </h2>
-                        </button>
-
-                        <p className="text-[12.5px] text-white/85 leading-[1.45] mt-1.5 line-clamp-2">
-                          {featuredProduct.description?.trim() ||
-                            featuredProduct.category ||
-                            "Ready for fast dispatch."}
-                        </p>
-
-                        <div className="mt-3.5">
-                          {!featOut && !featHasVariants ? (
-                            <button
-                              type="button"
-                              onClick={() => handleQuickAdd(featuredProduct)}
-                              className="inline-flex items-center gap-1.5 bg-[#E9B44C] text-[#14110F] font-extrabold text-[13px] px-[18px] py-[11px] rounded-[14px] hover:brightness-105 active:scale-95 transition-all cursor-pointer"
-                            >
-                              {isFeatAdded ? (
-                                <>
-                                  <Check className="w-4 h-4" />
-                                  Added to bag
-                                </>
-                              ) : (
-                                <>Add to bag · ₦{featPrice}</>
-                              )}
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => openProductSheet(featuredProduct)}
-                              className="inline-flex items-center gap-1 bg-[#E9B44C] text-[#14110F] font-extrabold text-[13px] px-[18px] py-[11px] rounded-[14px] hover:brightness-105 active:scale-95 transition-all cursor-pointer"
-                            >
-                              {featOut ? "View item" : `Choose options · ₦${featPrice}`}
-                              <ChevronRight className="w-4 h-4" />
-                            </button>
-                          )}
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => openProductSheet(featuredProduct)}
-                        aria-label={`View ${featuredProduct.name}`}
-                        className="w-24 h-24 rounded-2xl bg-white/95 p-1.5 flex items-center justify-center shadow-[0_12px_18px_rgba(0,0,0,0.28)] flex-shrink-0 overflow-hidden cursor-pointer -rotate-3 hover:rotate-0 transition-transform"
-                      >
-                        <img
-                          src={featImg}
-                          alt={featuredProduct.name}
-                          className="w-full h-full object-contain rounded-xl"
-                        />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })()}
             </section>
           )}
 
           {/* Search Input */}
-          <div className="px-[18px] mt-4">
-            <div className="bg-white border border-[#ECE6DC] rounded-2xl px-3.5 py-2.5 flex items-center gap-2.5 focus-within:border-[#00A859] transition-colors">
+          <div className="px-[18px] mt-2.5">
+            <div className="bg-white border border-[#ECE6DC] rounded-2xl px-3.5 py-2 flex items-center gap-2.5 focus-within:border-[#14110F] transition-colors">
               <Search className="w-4 h-4 text-[#8B847C] flex-shrink-0" />
               <input
                 type="search"
@@ -1225,7 +1065,7 @@ function StorefrontCatalogInner({
 
           {/* Category Filter Pills */}
           {!isSearchActive && categories.length > 1 && (
-            <div className="flex gap-2 overflow-x-auto px-[18px] pt-3 pb-1 scrollbar-none">
+            <div className="flex gap-2 overflow-x-auto px-[18px] pt-2.5 pb-0.5 scrollbar-none">
               {categories.map((cat) => {
                 const active = selectedCategory.toLowerCase() === cat.toLowerCase();
                 return (
@@ -1233,10 +1073,19 @@ function StorefrontCatalogInner({
                     key={cat}
                     type="button"
                     onClick={() => setSelectedCategory(cat)}
-                    className={`flex-shrink-0 px-4 py-[9px] rounded-full text-[12.5px] font-bold transition-all cursor-pointer ${
+                    style={
                       active
-                        ? "bg-[#14110F] text-white border border-[#14110F]"
-                        : "bg-white border border-[#ECE6DC] text-[#4A4540] hover:border-[#14110F]/30"
+                        ? {
+                            backgroundColor: theme.accentHex,
+                            color: theme.accentTextHex,
+                            borderColor: theme.accentHex,
+                          }
+                        : undefined
+                    }
+                    className={`flex-shrink-0 px-3.5 py-1.5 rounded-full text-[12px] font-bold transition-all cursor-pointer border ${
+                      active
+                        ? ""
+                        : "bg-white border-[#ECE6DC] text-[#4A4540] hover:border-[#14110F]/30"
                     }`}
                   >
                     {cat}
@@ -1247,7 +1096,7 @@ function StorefrontCatalogInner({
           )}
 
           {/* Catalog Section Header */}
-          <div className="px-[18px] pt-3.5 pb-3">
+          <div className="px-[18px] pt-3 pb-2">
             {isSearchActive ? (
               <div className="space-y-0.5">
                 <div className="flex items-center justify-between">
@@ -1258,7 +1107,8 @@ function StorefrontCatalogInner({
                   <button
                     type="button"
                     onClick={() => setSearchQuery("")}
-                    className="text-xs font-bold text-[#0B6B4B] hover:underline cursor-pointer"
+                    style={{ color: theme.accentHex }}
+                    className="text-xs font-bold hover:underline cursor-pointer"
                   >
                     Clear
                   </button>
@@ -1269,14 +1119,22 @@ function StorefrontCatalogInner({
               </div>
             ) : (
               <div className="flex items-baseline justify-between">
-                <h3 className="text-[19px] font-black text-[#14110F] tracking-[-0.02em]">
+                <h2 className="text-[17px] font-black text-[#14110F] tracking-[-0.02em]">
                   {selectedCategory === "All" ? "Shop all" : selectedCategory}
-                </h3>
+                </h2>
                 <span className="text-xs font-semibold text-[#8B847C]">
                   {filteredProducts.length} item{filteredProducts.length === 1 ? "" : "s"}
                 </span>
               </div>
             )}
+          </div>
+
+          {/* Active Promo Row (only renders when store has an active promo) */}
+          <div className="px-[18px] mb-2.5 empty:hidden">
+            <StorefrontPromoBanner
+              storeSlug={storeSlug}
+              inlineInShell
+            />
           </div>
 
           {/* 2-Column Product Grid */}
@@ -1338,17 +1196,17 @@ function StorefrontCatalogInner({
                       key={p.id}
                       className="bg-white rounded-[22px] border border-[#ECE6DC] overflow-hidden flex flex-col transition-all hover:shadow-[0_10px_28px_-14px_rgba(20,17,15,0.2)]"
                     >
-                      {/* Uncropped Product Image Stage */}
+                      {/* Full-width 4:5 Product Image */}
                       <button
                         type="button"
                         onClick={() => openProductSheet(p)}
-                        className="aspect-[1/1.08] w-full bg-[#F6F1E8] relative p-2.5 flex items-center justify-center overflow-hidden group cursor-pointer"
+                        className="aspect-[4/5] w-full bg-neutral-100 relative overflow-hidden group cursor-pointer"
                       >
                         <img
                           src={imageUrl}
                           alt={p.name}
                           loading="lazy"
-                          className={`w-full h-full object-contain rounded-xl transition-transform duration-300 group-hover:scale-105 ${
+                          className={`w-full h-full object-cover transition-transform duration-300 group-hover:scale-105 ${
                             isOutOfStock ? "opacity-55 grayscale-[25%]" : ""
                           }`}
                         />
@@ -1385,11 +1243,8 @@ function StorefrontCatalogInner({
                                   ? `Choose options for ${p.name}`
                                   : `Add ${p.name} to bag`
                               }
-                              className={`w-[34px] h-[34px] rounded-[11px] flex items-center justify-center active:scale-88 transition-all cursor-pointer flex-shrink-0 ${
-                                isJustAdded
-                                  ? "bg-[#14110F] text-[#E9B44C]"
-                                  : "bg-[#0B6B4B] text-white hover:bg-[#09593E]"
-                              }`}
+                              style={{ backgroundColor: theme.accentHex, color: theme.accentTextHex }}
+                              className="w-[34px] h-[34px] rounded-[11px] flex items-center justify-center active:scale-88 transition-all cursor-pointer flex-shrink-0 hover:opacity-90"
                             >
                               {isJustAdded ? (
                                 <Check className="w-4 h-4" />
@@ -1553,9 +1408,17 @@ function StorefrontCatalogInner({
               return (
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-3">
-                    <span className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#0B6B4B]">
-                      {selectedProduct.category || businessName}
-                    </span>
+                    {selectedProduct.category &&
+                    selectedProduct.category.trim().toLowerCase() !== "general" ? (
+                      <span
+                        style={{ color: theme.accentHex }}
+                        className="text-[11px] font-extrabold uppercase tracking-[0.08em]"
+                      >
+                        {selectedProduct.category}
+                      </span>
+                    ) : (
+                      <span />
+                    )}
                     <div className="flex items-center gap-1.5">
                       <button
                         type="button"
@@ -1577,12 +1440,12 @@ function StorefrontCatalogInner({
                     </div>
                   </div>
 
-                  {/* Uncropped Main Image */}
-                  <div className="aspect-square w-full max-h-[280px] rounded-[22px] bg-[#F6F1E8] border border-[#ECE6DC] p-3 flex items-center justify-center overflow-hidden">
+                  {/* Full-width 4:5 Main Image */}
+                  <div className="aspect-[4/5] w-full max-h-[340px] rounded-[22px] bg-neutral-100 border border-[#ECE6DC] overflow-hidden">
                     <img
                       src={activeImg}
                       alt={selectedProduct.name}
-                      className="w-full h-full object-contain rounded-xl"
+                      className="w-full h-full object-cover"
                     />
                   </div>
 
@@ -1702,21 +1565,22 @@ function StorefrontCatalogInner({
                     type="button"
                     disabled={isOut}
                     onClick={handleAddFromProductSheet}
-                    className="w-full mt-5 bg-[#0B6B4B] hover:bg-[#09593E] disabled:bg-neutral-300 text-white font-extrabold text-[15px] py-4 rounded-[17px] shadow-[0_12px_24px_-10px_rgba(11,107,75,0.7)] active:scale-[0.98] transition-all cursor-pointer"
+                    style={!isOut ? { backgroundColor: theme.accentHex, color: theme.accentTextHex } : undefined}
+                    className="w-full mt-5 disabled:bg-neutral-300 font-extrabold text-[15px] py-4 rounded-[17px] active:scale-[0.98] transition-all cursor-pointer hover:opacity-95"
                   >
                     {isOut
                       ? "Out of stock"
                       : `Add to bag · ₦${formatKoboToNaira(unitKobo * productQty)}`}
                   </button>
 
-                  <div className="mt-3 text-center">
+                  <div className="mt-3 pb-2 text-center">
                     <Link
                       href={fullProductUrl}
                       onClick={() => setActiveSheet(null)}
-                      className="inline-flex items-center gap-1 text-xs font-bold text-[#8B847C] hover:text-[#14110F]"
+                      className="inline-flex items-center justify-center gap-1 py-2 px-3 text-xs font-bold text-[#4A4540] hover:text-[#14110F] whitespace-nowrap"
                     >
                       <span>Open full product page</span>
-                      <ArrowUpRight className="w-3.5 h-3.5" />
+                      <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
                     </Link>
                   </div>
                 </div>
@@ -2586,7 +2450,7 @@ function StorefrontCatalogInner({
             whatsappNumber={whatsappNumber}
             phoneNumber={phoneNumber}
             businessName={businessName}
-            bottomOffsetClass={hasBagBar ? "bottom-24" : "bottom-6"}
+            bottomOffsetClass={hasBagBar ? "bottom-24" : "bottom-5"}
           />
         )}
       </div>

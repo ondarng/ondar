@@ -26,6 +26,7 @@ import {
   User,
 } from "lucide-react";
 import { StorefrontHeader } from "./StorefrontHeader";
+import { resolveStorefrontAccent } from "@/lib/storefrontTheme";
 import { CONFIG } from "@/lib/config";
 import { CartProvider, useCart } from "@/context/StorefrontCartContext";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
@@ -77,6 +78,8 @@ export interface DirectCheckoutItem {
 interface StorefrontCheckoutProps {
   businessName: string;
   storeSlug: string;
+  logoUrl?: string | null;
+  brandColor?: string | null;
   city?: string;
   state?: string;
   tagline?: string | null;
@@ -468,7 +471,10 @@ function CheckoutContent({
   }, [deliveryAreaOptions, selectedArea]);
 
   const [streetAddress, setStreetAddress] = useState("");
+  const theme = resolveStorefrontAccent(brandColor);
   const [deliveryInstructions, setDeliveryInstructions] = useState("");
+  const [showNoteOrPromo, setShowNoteOrPromo] = useState(false);
+  const [showOrderSummary, setShowOrderSummary] = useState(false);
   const [shippingOption, setShippingOption] = useState<"standard" | "express">("standard");
   const [deliveryError, setDeliveryError] = useState("");
 
@@ -704,8 +710,8 @@ function CheckoutContent({
       }
       return;
     }
-    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setDetailsError("Please enter a valid email address so we can send your order tracking link.");
+    if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setDetailsError("Please enter a valid email address, or leave it blank.");
       const el = document.getElementById("customer-email-input");
       if (el) {
         el.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -783,7 +789,7 @@ function CheckoutContent({
           storeSlug,
           customerName: fullName.trim(),
           customerPhone: phoneValidation.normalized || phone.trim(),
-          customerEmail: email.trim() || undefined,
+          customerEmail: email.trim() || `${(phoneValidation.normalized || phone.trim()).replace(/\D/g, "") || "guest"}@orders.ondar.ng`,
           deliveryType,
           deliveryState: deliveryType === "delivery" ? selectedState : undefined,
           deliveryArea: deliveryType === "delivery" ? selectedArea : undefined,
@@ -957,6 +963,8 @@ function CheckoutContent({
           businessName={businessName}
           storeSlug={storeSlug}
           city={city}
+          logoUrl={logoUrl}
+          brandColor={brandColor}
           subtitle={tagline || "Everyday pieces, thoughtfully chosen"}
         />
 
@@ -1232,7 +1240,7 @@ function CheckoutContent({
                       />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <h3 className="font-bold text-gray-900 text-sm leading-snug truncate">
+                      <h3 className="font-bold text-gray-900 text-sm leading-snug line-clamp-2">
                         {it.productName}
                       </h3>
                       <p className="text-xs text-gray-500 mt-0.5">
@@ -1814,22 +1822,6 @@ function CheckoutContent({
                             )}
                           </div>
 
-                          {/* Delivery instructions */}
-                          <div>
-                            <div className="flex items-center justify-between mb-1.5">
-                              <label className="text-xs font-bold text-neutral-900">
-                                Delivery instructions
-                              </label>
-                              <span className="text-xs text-neutral-400">Optional</span>
-                            </div>
-                            <input
-                              type="text"
-                              value={deliveryInstructions}
-                              onChange={(e) => setDeliveryInstructions(e.target.value)}
-                              placeholder="e.g. Call when outside, leave at security"
-                              className="w-full border border-neutral-200 rounded-xl px-4 py-3 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:border-[#00A859] bg-white"
-                            />
-                          </div>
                         </div>
                       ) : (
                         /* PICKUP DETAILS */
@@ -1843,118 +1835,154 @@ function CheckoutContent({
                         </div>
                       )}
 
-                      {/* Order Note */}
-                      <div>
-                        <div className="flex items-center justify-between mb-1.5">
-                          <label className="text-xs font-bold text-neutral-900">Order note</label>
-                          <span className="text-xs text-neutral-400">Optional</span>
-                        </div>
-                        <input
-                          type="text"
-                          value={orderNote}
-                          onChange={(e) => setOrderNote(e.target.value)}
-                          placeholder={`Anything you'd like ${businessName} to know?`}
-                          className="w-full border border-neutral-200 rounded-xl px-4 py-3 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:border-[#00A859] bg-white"
-                        />
+                      {/* Collapsed "Add note or promo code" */}
+                      <div className="rounded-2xl bg-white border border-neutral-200 overflow-hidden">
+                        <button
+                          type="button"
+                          onClick={() => setShowNoteOrPromo((v) => !v)}
+                          className="w-full px-4 py-3 flex items-center justify-between text-left text-xs font-bold text-neutral-800 hover:bg-neutral-50 cursor-pointer"
+                        >
+                          <span>
+                            Add note or promo code
+                            {(appliedPromo || orderNote.trim() || deliveryInstructions.trim()) ? " (added)" : ""}
+                          </span>
+                          <ChevronDown className={`w-4 h-4 text-neutral-500 transition-transform ${showNoteOrPromo ? "rotate-180" : ""}`} />
+                        </button>
+
+                        {showNoteOrPromo && (
+                          <div className="px-4 pb-4 pt-2 border-t border-neutral-100 space-y-3">
+                            {deliveryType === "delivery" && (
+                              <div>
+                                <label className="text-xs font-bold text-neutral-900 block mb-1">
+                                  Delivery instructions <span className="font-normal text-neutral-400">(optional)</span>
+                                </label>
+                                <input
+                                  type="text"
+                                  value={deliveryInstructions}
+                                  onChange={(e) => setDeliveryInstructions(e.target.value)}
+                                  placeholder="e.g. Call when outside, leave at security"
+                                  className="w-full border border-neutral-200 rounded-xl px-3.5 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:border-[#14110F] bg-white"
+                                />
+                              </div>
+                            )}
+
+                            <div>
+                              <label className="text-xs font-bold text-neutral-900 block mb-1">
+                                Order note <span className="font-normal text-neutral-400">(optional)</span>
+                              </label>
+                              <input
+                                type="text"
+                                value={orderNote}
+                                onChange={(e) => setOrderNote(e.target.value)}
+                                placeholder={`Anything you'd like ${businessName} to know?`}
+                                className="w-full border border-neutral-200 rounded-xl px-3.5 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:border-[#14110F] bg-white"
+                              />
+                            </div>
+
+                            {!isCustomDeal && (
+                              <div className="space-y-1.5">
+                                <label className="text-xs font-bold text-neutral-900 block">
+                                  Promo code <span className="font-normal text-neutral-400">(optional)</span>
+                                </label>
+                                {appliedPromo ? (
+                                  <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-neutral-100 border border-neutral-200">
+                                    <div className="text-xs">
+                                      <span className="font-mono font-black text-[#14110F]">{appliedPromo.code}</span>
+                                      <span className="text-neutral-600 font-semibold ml-2">({appliedPromo.label})</span>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setAppliedPromo(null);
+                                        setPromoError(null);
+                                        try {
+                                          sessionStorage.removeItem(`ondar_promo_${storeSlug.toLowerCase().trim()}`);
+                                        } catch {}
+                                      }}
+                                      className="text-[11px] font-bold text-[#E4572E] hover:underline cursor-pointer"
+                                    >
+                                      Remove
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <div className="space-y-1.5">
+                                    <div className="flex items-center gap-2">
+                                      <input
+                                        type="text"
+                                        value={promoInput}
+                                        onChange={(e) => {
+                                          setPromoInput(e.target.value.toUpperCase());
+                                          if (promoError) setPromoError(null);
+                                        }}
+                                        placeholder="Enter promo code"
+                                        className="flex-1 min-w-0 border border-[#ECE6DC] rounded-xl px-3 py-2 text-xs font-mono font-bold uppercase text-[#14110F] placeholder:font-sans placeholder:normal-case placeholder:font-normal placeholder:text-[#8B847C] focus:outline-none focus:border-[#14110F]"
+                                      />
+                                      <button
+                                        type="button"
+                                        onClick={handleApplyPromo}
+                                        disabled={isValidatingPromo || !promoInput.trim()}
+                                        style={{ backgroundColor: theme.accentHex, color: theme.accentTextHex }}
+                                        className="px-4 py-2 rounded-xl disabled:bg-neutral-300 text-xs font-extrabold cursor-pointer transition-opacity hover:opacity-90"
+                                      >
+                                        {isValidatingPromo ? "..." : "Apply"}
+                                      </button>
+                                    </div>
+                                    {promoError && (
+                                      <p className="text-xs text-[#E4572E] font-semibold">{promoError}</p>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </div>
                     </div>
 
-                  {/* Promo Code Box (for standard storefront orders) */}
-                  {!isCustomDeal && (
-                    <div className="p-4 rounded-[18px] bg-white border border-[#ECE6DC] space-y-2.5 mt-4">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-extrabold text-[#14110F]">Have a promo code?</span>
-                        <span className="text-[11px] text-[#8B847C]">Optional</span>
-                      </div>
-                      {appliedPromo ? (
-                        <div className="flex items-center justify-between px-3 py-2.5 rounded-xl bg-[#E8F8EF] border border-[#A7F3D0]">
-                          <div className="text-xs">
-                            <span className="font-mono font-black text-[#0B6B4B]">
-                              {appliedPromo.code}
-                            </span>
-                            <span className="text-[#0B6B4B] font-semibold ml-2">
-                              ({appliedPromo.label})
-                            </span>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setAppliedPromo(null);
-                              setPromoError(null);
-                              try {
-                                sessionStorage.removeItem(`ondar_promo_${storeSlug.toLowerCase().trim()}`);
-                              } catch {
-                                // Ignore
-                              }
-                            }}
-                            className="text-[11px] font-bold text-[#E4572E] hover:underline cursor-pointer"
-                          >
-                            Remove
-                          </button>
-                        </div>
-                      ) : (
-                        <div className="space-y-1.5">
-                          <div className="flex items-center gap-2">
-                            <input
-                              type="text"
-                              value={promoInput}
-                              onChange={(e) => {
-                                setPromoInput(e.target.value.toUpperCase());
-                                if (promoError) setPromoError(null);
-                              }}
-                              placeholder="Enter promo code (e.g. SAVE10)"
-                              className="flex-1 min-w-0 border border-[#ECE6DC] rounded-[13px] px-3.5 py-2.5 text-xs font-mono font-bold uppercase text-[#14110F] placeholder:font-sans placeholder:normal-case placeholder:font-normal placeholder:text-[#8B847C] focus:outline-none focus:border-[#0B6B4B]"
-                            />
-                            <button
-                              type="button"
-                              onClick={handleApplyPromo}
-                              disabled={isValidatingPromo || !promoInput.trim()}
-                              className="px-4 py-2.5 rounded-[13px] bg-[#14110F] hover:bg-[#2B2622] disabled:bg-neutral-300 text-white text-xs font-extrabold cursor-pointer transition-colors"
-                            >
-                              {isValidatingPromo ? "..." : "Apply"}
-                            </button>
-                          </div>
-                          {promoError && (
-                            <p className="text-xs text-[#E4572E] font-semibold">{promoError}</p>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  )}
+                  {/* Collapsible Order Summary (collapsed by default) */}
+                  <div className="rounded-2xl bg-white border border-neutral-200 overflow-hidden mt-4">
+                    <button
+                      type="button"
+                      onClick={() => setShowOrderSummary((v) => !v)}
+                      className="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-neutral-50 cursor-pointer"
+                    >
+                      <span className="text-xs font-bold text-neutral-700">
+                        Order summary ({totalCount} {totalCount === 1 ? "item" : "items"})
+                      </span>
+                      <span className="flex items-center gap-2 text-sm font-black text-neutral-900">
+                        <span>
+                          ?{selectedArea || deliveryType === "pickup" ? totalFormatted : (discountedSubtotalKobo / 100).toLocaleString("en-NG")}
+                        </span>
+                        <ChevronDown className={`w-4 h-4 text-neutral-500 transition-transform ${showOrderSummary ? "rotate-180" : ""}`} />
+                      </span>
+                    </button>
 
-                  {/* Summary Card at Bottom of Step 1 */}
-                  <div className="p-4 rounded-2xl bg-white border border-neutral-200 space-y-2.5 mt-4">
-                    <h4 className="text-xs font-bold text-neutral-500 uppercase tracking-wider">
-                      Order Summary
-                    </h4>
-                    <div className="flex items-center justify-between text-xs text-neutral-600">
-                      <span>Products subtotal ({totalCount} {totalCount === 1 ? "item" : "items"})</span>
-                      <span className="font-bold text-neutral-900">₦{subtotalNaira}</span>
-                    </div>
-                    {discountKobo > 0 && (
-                      <div className="flex items-center justify-between text-xs text-[#008751]">
-                        <span>Promo discount ({appliedPromo?.code})</span>
-                        <span className="font-bold">-₦{discountFormatted}</span>
+                    {showOrderSummary && (
+                      <div className="px-4 pb-4 pt-2 border-t border-neutral-100 space-y-2">
+                        <div className="flex items-center justify-between text-xs text-neutral-600">
+                          <span>Products subtotal</span>
+                          <span className="font-bold text-neutral-900">?{subtotalNaira}</span>
+                        </div>
+                        {discountKobo > 0 && (
+                          <div className="flex items-center justify-between text-xs text-emerald-700">
+                            <span>Promo discount ({appliedPromo?.code})</span>
+                            <span className="font-bold">-?{discountFormatted}</span>
+                          </div>
+                        )}
+                        <div className="flex items-center justify-between text-xs text-neutral-600">
+                          <span>{deliveryType === "delivery" ? "Delivery fee" : "Pickup"}</span>
+                          <span className="font-bold text-neutral-900">
+                            {deliveryType === "delivery"
+                              ? selectedArea
+                                ? deliveryFeeKobo === 0
+                                  ? "Free"
+                                  : `?${deliveryFeeFormatted}`
+                                : "Not selected"
+                              : "Free"}
+                          </span>
+                        </div>
                       </div>
                     )}
-                    <div className="flex items-center justify-between text-xs text-neutral-600">
-                      <span>{deliveryType === "delivery" ? "Delivery fee" : "Pickup"}</span>
-                      <span className="font-bold text-neutral-900">
-                        {deliveryType === "delivery"
-                          ? selectedArea
-                            ? deliveryFeeKobo === 0
-                              ? "Free"
-                              : `₦${deliveryFeeFormatted}`
-                            : "Not selected"
-                          : "Free"}
-                      </span>
-                    </div>
-                    <div className="border-t border-neutral-100 pt-2 flex items-center justify-between text-sm font-black text-neutral-900">
-                      <span>Estimated order total</span>
-                      <span className="text-base text-[#00A859]">
-                        ₦{selectedArea || deliveryType === "pickup" ? totalFormatted : (discountedSubtotalKobo / 100).toLocaleString("en-NG")}
-                      </span>
-                    </div>
                   </div>
                   </>
                 )}
@@ -1985,7 +2013,7 @@ function CheckoutContent({
                           />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <h3 className="font-bold text-gray-900 text-sm leading-snug truncate">
+                          <h3 className="font-bold text-gray-900 text-sm leading-snug line-clamp-2">
                             {it.productName}
                           </h3>
                           <p className="text-xs text-gray-500 mt-0.5">

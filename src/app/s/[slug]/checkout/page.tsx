@@ -249,6 +249,7 @@ export default async function PublicCheckoutPage({ params, searchParams }: Props
       <StorefrontPromoBanner storeSlug={slug} />
       <StorefrontCheckoutClient
         businessName={profile.businessName}
+        logoUrl={profile.logoUrl}
         storeSlug={slug}
         city={profile.city}
         state={profile.state}

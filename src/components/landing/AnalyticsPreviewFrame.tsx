@@ -88,6 +88,9 @@ const DEMO_ORDERS = [
 export function AnalyticsPreviewFrame() {
   return (
     <div className="relative w-full max-w-[460px] mx-auto h-[540px] overflow-hidden rounded-[32px] border border-neutral-800 bg-[#FAFAFA] shadow-2xl">
+      <div className="absolute top-3 right-4 z-20 px-2.5 py-0.5 rounded-full bg-neutral-900/90 text-white text-[10px] font-bold">
+        Sample data
+      </div>
       <div
         className="origin-top-left"
         style={{

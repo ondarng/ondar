@@ -41,8 +41,14 @@ describe("Landing page copy and mockup polish", () => {
     expect(demoHtml).not.toContain("Asiegbu");
     expect(demoHtml).not.toContain("Verified Store");
 
+    // Sandbox check: no live /s/kriss link or real wa.me redirect in walkthrough
+    expect(demoHtml).not.toContain("/s/kriss");
+    expect(demoHtml).not.toContain("wa.me/2347070911530");
+    expect(demoHtml).toContain("Sample data");
+
     expect(html).toContain("Amara Studio");
     expect(html).toContain("0123456789");
+    expect(html).toContain("Sample data");
     expect(html).toContain("© 2026 Ondar.");
     expect(html).not.toContain("Ondar Technologies Ltd");
 
@@ -53,6 +59,22 @@ describe("Landing page copy and mockup polish", () => {
     expect(html).toContain("sorry, it&#x27;s gone");
     expect(html).not.toContain("Eliminates");
 
+    // Step 03 & jargon replacements
+    expect(html).toContain("Debt Book");
+    expect(html).toContain("Storefront &amp; DM orders");
+    expect(html).not.toContain("100% accurate");
+    expect(html).toContain("Never sell the same item twice");
+    expect(html).toContain("Your customers pay you directly");
+    expect(html).not.toContain("Atomic stock reservation");
+    expect(html).not.toContain("Zero custody settlement");
+    expect(html).not.toContain("Instant liquidity");
+    expect(html).not.toContain("Zero escrow");
+    expect(html).not.toContain("Commerce operating system");
+
+    // Templates & analytics collapsed behind See more
+    expect(html).toContain("See more: storefront templates &amp; analytics");
+    expect(html).not.toContain("5 industry templates");
+
     // All FAQ answers render in SSR HTML (for mobile and no-JS crawlers)
     expect(html).toContain("Straight to your bank account.");
     expect(html).toContain("3-day grace period");
@@ -60,14 +82,19 @@ describe("Landing page copy and mockup polish", () => {
     expect(html).toContain("Yes, any time.");
     expect(html).toContain("Sellers who run everything alone");
 
-    // Built by section present, empty testimonial slot hidden
+    // Built by section & footer additions
     expect(html).toContain("Built by");
     expect(html).toContain("Founder photo placeholder");
     expect(html).not.toContain("<blockquote");
+    expect(html).toContain("support@ondar.ng");
+    expect(html).toContain("Built in Enugu by Caleb.");
+    expect(html).toContain("Instagram");
+    expect(html).toContain("TikTok");
   });
 
-  it("labels analytics mockup traffic sources cleanly", () => {
+  it("labels analytics mockup traffic sources cleanly and marks sample data", () => {
     const html = renderToStaticMarkup(React.createElement(AnalyticsPreviewFrame));
+    expect(html).toContain("Sample data");
     expect(html).toContain("Instagram");
     expect(html).toContain("WhatsApp");
     expect(html).toContain("TikTok");

@@ -30,4 +30,9 @@ export const CONFIG = {
   // Optional landing-page testimonial (renders only when quote is non-empty)
   TESTIMONIAL_QUOTE: "" as string,
   TESTIMONIAL_AUTHOR: "" as string,
+
+  // Public contact & social links
+  SUPPORT_EMAIL: "support@ondar.ng",
+  INSTAGRAM_URL: "" as string,
+  TIKTOK_URL: "" as string,
 } as const;

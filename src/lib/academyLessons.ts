@@ -3,6 +3,8 @@ export type AcademyTrack =
   | "Operations & Fulfillment"
   | "Growth & Repeat Sales";
 
+import { CONFIG } from "@/lib/config";
+
 export interface AcademyLesson {
   id: string;
   track: AcademyTrack;
@@ -105,10 +107,10 @@ export const ACADEMY_LESSONS: AcademyLesson[] = [
     id: "avoid-overselling-variants",
     track: "Operations & Fulfillment",
     readTime: "2 min",
-    title: "Use variants & stock holds so you never oversell",
+    title: "Use variants & stock holds to avoid overselling",
     summary: "Let Ondar reserve stock automatically while buyers complete bank transfers.",
     keyTakeaways: [
-      "When two buyers want the last Size M, Ondar's 48-hour stock reservation prevents double-selling.",
+      `When two buyers want the last Size M, Ondar's ${CONFIG.HOLD_HOURS}-hour stock reservation helps prevent double-selling.`,
       "Set a low-stock threshold on fast-moving items so you get an in-app alert before hitting zero.",
       "Always record walk-in or WhatsApp DM sales in Ondar so your online stock stays accurate.",
     ],
@@ -186,7 +188,7 @@ export const ACADEMY_LESSONS: AcademyLesson[] = [
     track: "Growth & Repeat Sales",
     readTime: "3 min",
     title: "Win back past buyers using CRM segments & verified reviews",
-    summary: "Selling to someone who already trusts you costs 5x less than finding a new customer.",
+    summary: "Selling to someone who already trusts you takes far less effort than finding a new customer.",
     keyTakeaways: [
       "Check your At-Risk segment in Customers for buyers who haven't ordered in 45+ days.",
       "Tag wholesale buyers, VIPs, or preferred sizes in private notes so every follow-up feels personal.",

@@ -334,6 +334,8 @@ export default async function PublicStorefrontPage({ params, searchParams }: Pro
           storeSlug={slug}
           description={profile.description}
           announcementText={profile.announcementText}
+          showOpenStatus={Boolean((profile as any).showOpenStatus)}
+          dispatchNote={(profile as any).dispatchNote ?? null}
           logoUrl={profile.logoUrl}
           city={profile.city}
           state={profile.state}

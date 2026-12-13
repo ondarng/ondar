@@ -53,6 +53,11 @@ export default function BusinessProfileSettingsPage() {
   // Profile Form States
   const [businessName, setBusinessName] = useState("");
   const [slug, setSlug] = useState("");
+  const [initialSlug, setInitialSlug] = useState("");
+  const [slugStatus, setSlugStatus] = useState<"idle" | "checking" | "available" | "taken">("idle");
+  const [slugError, setSlugError] = useState<string | null>(null);
+  const [showOpenStatus, setShowOpenStatus] = useState(false);
+  const [dispatchNote, setDispatchNote] = useState("");
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const [description, setDescription] = useState("");
 
@@ -86,6 +91,9 @@ export default function BusinessProfileSettingsPage() {
             // Always set DB values so form reflects real saved state (empty string is valid)
             setBusinessName(p.businessName ?? "");
             setSlug(p.slug ?? "");
+            setInitialSlug(p.slug ?? "");
+            setShowOpenStatus(Boolean(p.showOpenStatus));
+            setDispatchNote(p.dispatchNote ?? "");
             setLogoPreview(p.logoUrl ?? null);
             setDescription(p.description ?? "");
             setWhatsappNumber(formatNigerianInputSubscriber(p.whatsappNumber ?? ""));
@@ -137,6 +145,7 @@ export default function BusinessProfileSettingsPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           businessName,
+          slug,
           description,
           logoUrl: logoPreview,
           whatsappNumber,
@@ -150,6 +159,8 @@ export default function BusinessProfileSettingsPage() {
           address,
           returnPolicy,
           announcementText,
+          showOpenStatus,
+          dispatchNote,
         }),
       });
 
@@ -248,9 +259,79 @@ export default function BusinessProfileSettingsPage() {
                 placeholder="Ada's Edit"
                 className="w-full px-4 py-3.5 rounded-2xl border border-neutral-200 bg-white text-neutral-900 text-[15px] focus:outline-none focus:ring-2 focus:ring-[#00A859]/20 focus:border-[#00A859] transition-all shadow-xs"
               />
-              <p className="text-[11px] text-neutral-400 mt-1.5 font-normal">
-                Store URL: {slug}.ondar.ng
-              </p>
+              <div className="mt-3">
+                <label htmlFor="storeSlugInput" className="block text-xs font-bold text-neutral-900 mb-1.5">
+                  Store link
+                </label>
+                <div className="flex items-center rounded-2xl border border-neutral-200 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-[#00A859]/20 focus-within:border-[#00A859]">
+                  <input
+                    id="storeSlugInput"
+                    type="text"
+                    value={slug}
+                    onChange={(e) => {
+                      const next = e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "");
+                      setSlug(next);
+                      setSlugError(null);
+                      if (!next || next === initialSlug) {
+                        setSlugStatus("idle");
+                        return;
+                      }
+                      setSlugStatus("checking");
+                      fetch(`/api/slug/check?slug=${encodeURIComponent(next)}`)
+                        .then((r) => r.json())
+                        .then((d) => {
+                          if (d.available) {
+                            setSlugStatus("available");
+                          } else {
+                            setSlugStatus("taken");
+                            setSlugError(d.error || "Not available");
+                          }
+                        })
+                        .catch(() => setSlugStatus("idle"));
+                    }}
+                    className="flex-1 px-4 py-3 text-[14px] text-neutral-900 focus:outline-none bg-transparent"
+                  />
+                  <span className="pr-4 text-xs font-semibold text-neutral-400">.ondar.ng</span>
+                </div>
+                {slugStatus === "checking" && (
+                  <p className="text-[11px] text-neutral-500 mt-1">Checking availability...</p>
+                )}
+                {slugStatus === "available" && (
+                  <p className="text-[11px] text-[#00A859] font-semibold mt-1">Available</p>
+                )}
+                {slugStatus === "taken" && (
+                  <p className="text-[11px] text-red-600 font-semibold mt-1">{slugError || "Unavailable"}</p>
+                )}
+              </div>
+
+              <div className="mt-4 p-3.5 rounded-2xl border border-neutral-200 bg-white space-y-3">
+                <label className="flex items-center justify-between gap-3 cursor-pointer">
+                  <div>
+                    <span className="block text-xs font-bold text-neutral-900">Show &ldquo;Open now&rdquo; badge</span>
+                    <span className="block text-[11px] text-neutral-400">Off by default. Shows on your storefront header.</span>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={showOpenStatus}
+                    onChange={(e) => setShowOpenStatus(e.target.checked)}
+                    className="w-4 h-4 accent-[#00A859]"
+                  />
+                </label>
+
+                <div>
+                  <label htmlFor="dispatchNoteInput" className="block text-xs font-bold text-neutral-900 mb-1">
+                    Featured dispatch note <span className="text-neutral-400 font-normal">(optional)</span>
+                  </label>
+                  <input
+                    id="dispatchNoteInput"
+                    type="text"
+                    value={dispatchNote}
+                    onChange={(e) => setDispatchNote(e.target.value)}
+                    placeholder="e.g. Same-day dispatch in Lagos"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-200 bg-white text-neutral-900 text-xs focus:outline-none focus:border-[#00A859]"
+                  />
+                </div>
+              </div>
             </div>
 
             {/* Business logo */}

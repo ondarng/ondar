@@ -101,6 +101,8 @@ interface StorefrontCatalogClientProps {
   storeSlug: string;
   description?: string | null;
   announcementText?: string | null;
+  showOpenStatus?: boolean;
+  dispatchNote?: string | null;
   logoUrl?: string | null;
   city?: string;
   state?: string;
@@ -153,6 +155,8 @@ function StorefrontCatalogInner({
   storeSlug,
   description,
   announcementText,
+  showOpenStatus = false,
+  dispatchNote = null,
   logoUrl,
   city = "Lagos",
   state = "Lagos",
@@ -994,10 +998,12 @@ function StorefrontCatalogInner({
             </div>
           ) : (
             <section className="px-[18px] pt-[22px] pb-2">
-              <div className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.1em] text-[#0B6B4B]">
-                <span className="w-[7px] h-[7px] rounded-full bg-[#00A859] animate-pulse" />
-                <span>Open now · {city || state}</span>
-              </div>
+              {showOpenStatus && (
+                <div className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.1em] text-[#0B6B4B]">
+                  <span className="w-[7px] h-[7px] rounded-full bg-[#00A859] animate-pulse" />
+                  <span>Open now · {city || state}</span>
+                </div>
+              )}
 
               <h1 className="text-[32px] leading-[1.06] tracking-[-0.035em] font-black text-[#14110F] mt-2.5">
                 {businessName}
@@ -1145,11 +1151,17 @@ function StorefrontCatalogInner({
                           </h2>
                         </button>
 
-                        <p className="text-[12.5px] text-white/85 leading-[1.45] mt-1.5 line-clamp-2">
-                          {featuredProduct.description?.trim() ||
-                            featuredProduct.category ||
-                            "Ready for fast dispatch."}
-                        </p>
+                        {(featuredProduct.description?.trim() ||
+                          (featuredProduct.category && featuredProduct.category !== "General"
+                            ? featuredProduct.category
+                            : dispatchNote?.trim())) && (
+                          <p className="text-[12.5px] text-white/85 leading-[1.45] mt-1.5 line-clamp-2">
+                            {featuredProduct.description?.trim() ||
+                              (featuredProduct.category && featuredProduct.category !== "General"
+                                ? featuredProduct.category
+                                : dispatchNote?.trim())}
+                          </p>
+                        )}
 
                         <div className="mt-3.5">
                           {!featOut && !featHasVariants ? (

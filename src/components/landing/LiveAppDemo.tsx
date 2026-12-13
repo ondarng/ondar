@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import Link from "next/link";
+
 import {
   Store,
   CreditCard,
@@ -11,7 +11,7 @@ import {
   Copy,
   Check,
   Building2,
-  ExternalLink,
+
   Truck,
   MapPin,
   Clock,
@@ -46,9 +46,10 @@ export function LiveAppDemo() {
 
   // Merchant interactive state
   const [orderConfirmed, setOrderConfirmed] = useState(false);
+  const [sandboxWhatsappSent, setSandboxWhatsappSent] = useState(false);
 
   const handleCopyAccount = () => {
-    navigator.clipboard.writeText("7041402806");
+    navigator.clipboard.writeText("0123456789");
     setCopiedAccount(true);
     setTimeout(() => setCopiedAccount(false), 2000);
   };
@@ -63,20 +64,15 @@ export function LiveAppDemo() {
           <div className="w-2.5 h-2.5 rounded-full bg-emerald-500/80" />
         </div>
 
-        {/* Live URL Pill */}
+        {/* Sandbox URL Pill */}
         <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-neutral-800 border border-neutral-700/60 text-[11px] font-mono text-neutral-300">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-          <span>kriss.ondar.ng</span>
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+          <span>amara-studio.ondar.ng</span>
         </div>
 
-        <Link
-          href="/s/kriss"
-          target="_blank"
-          className="text-[11px] font-bold text-emerald-400 hover:text-emerald-300 flex items-center gap-1 transition-colors"
-        >
-          <span>Open live</span>
-          <ExternalLink className="w-3 h-3" />
-        </Link>
+        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-neutral-800 text-neutral-300 border border-neutral-700">
+          Sample data · Sandbox
+        </span>
       </div>
 
       {/* Screen Selector Tabs */}
@@ -150,9 +146,6 @@ export function LiveAppDemo() {
                 <div>
                   <h3 className="text-sm font-bold text-neutral-900 flex items-center gap-1.5">
                     kriss
-                    <span className="text-[10px] font-bold text-[#00A859] bg-emerald-50 px-1.5 py-0.5 rounded-full border border-emerald-100">
-                      Verified Store
-                    </span>
                   </h3>
                   <p className="text-[11px] text-neutral-500">Ikeja, Lagos · Quick Delivery</p>
                 </div>
@@ -287,9 +280,9 @@ export function LiveAppDemo() {
                     Moniepoint · kriss
                   </p>
                   <p className="text-base font-mono font-black text-neutral-900 tracking-wider">
-                    7041402806
+                    0123456789
                   </p>
-                  <p className="text-[11px] text-neutral-500">Asiegbu Caleb Chinmeremma</p>
+                  <p className="text-[11px] text-neutral-500">Amara Studio</p>
                 </div>
 
                 <button
@@ -451,15 +444,14 @@ export function LiveAppDemo() {
                     <span>Confirm Payment</span>
                   </button>
 
-                  <a
-                    href="https://wa.me/2347070911530?text=Hello%20Tunde,%20regarding%20your%20order%20#1001"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="h-10 px-3 rounded-xl bg-white hover:bg-neutral-50 text-neutral-800 border border-neutral-200 text-xs font-bold flex items-center justify-center gap-1 transition-colors"
+                  <button
+                    type="button"
+                    onClick={() => setSandboxWhatsappSent((v) => !v)}
+                    className="h-10 px-3 rounded-xl bg-white hover:bg-neutral-50 text-neutral-800 border border-neutral-200 text-xs font-bold flex items-center justify-center gap-1 transition-colors cursor-pointer"
                   >
                     <WhatsAppIcon className="w-3.5 h-3.5 text-[#25D366]" />
-                    <span>WhatsApp</span>
-                  </a>
+                    <span>{sandboxWhatsappSent ? "Previewed ✓" : "WhatsApp"}</span>
+                  </button>
                 </>
               )}
             </div>

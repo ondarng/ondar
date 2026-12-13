@@ -185,11 +185,8 @@ export default function LandingPage() {
             <a href="#features" className="hover:text-neutral-950 transition-colors">
               Features
             </a>
-            <a href="#templates" className="hover:text-neutral-950 transition-colors">
-              Templates
-            </a>
-            <a href="#analytics" className="hover:text-neutral-950 transition-colors">
-              Analytics
+            <a href="#pricing" className="hover:text-neutral-950 transition-colors">
+              Pricing
             </a>
             <a href="#faq" className="hover:text-neutral-950 transition-colors">
               FAQ
@@ -598,7 +595,7 @@ export default function LandingPage() {
         {/* =================================================================== */}
         {/* 6. INTERACTIVE WALKTHROUGH + COLLAPSIBLE TEMPLATES & ANALYTICS */}
         {/* =================================================================== */}
-        <section className="max-w-[1200px] mx-auto px-5 sm:px-8 py-12 lg:py-16 space-y-8">
+        <section id="walkthrough" className="max-w-[1200px] mx-auto px-5 sm:px-8 py-12 lg:py-16 space-y-8">
           <div className="text-center max-w-xl mx-auto space-y-2">
             <p className="text-[11px] font-extrabold uppercase tracking-widest text-[#008751]">
               Interactive Walkthrough
@@ -856,12 +853,20 @@ export default function LandingPage() {
         <section id="about" className="border-t border-neutral-200/80 py-14 lg:py-16 bg-white">
           <div className="max-w-[900px] mx-auto px-5 sm:px-8 space-y-6">
             <div className="rounded-3xl border border-neutral-200 bg-[#F8F9FA] p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center gap-5">
-              <div
-                aria-label="Founder photo placeholder"
-                className="w-16 h-16 rounded-2xl bg-neutral-200 border border-neutral-300 text-neutral-600 font-black text-lg flex items-center justify-center shrink-0"
-              >
-                CA
-              </div>
+              {CONFIG.FOUNDER_PHOTO_URL ? (
+                <img
+                  src={CONFIG.FOUNDER_PHOTO_URL}
+                  alt="Caleb"
+                  className="w-16 h-16 rounded-2xl object-cover border border-neutral-300 shrink-0"
+                />
+              ) : (
+                <div
+                  aria-label="Founder photo placeholder"
+                  className="w-16 h-16 rounded-2xl bg-neutral-200 border border-neutral-300 text-neutral-600 font-black text-lg flex items-center justify-center shrink-0"
+                >
+                  CA
+                </div>
+              )}
               <div className="space-y-1">
                 <p className="text-[11px] font-extrabold uppercase tracking-widest text-[#008751]">
                   Built by
@@ -1039,15 +1044,7 @@ export default function LandingPage() {
                   >
                     <InstagramIcon className="w-4 h-4" />
                   </a>
-                ) : (
-                  <span
-                    aria-label="Instagram placeholder"
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-neutral-100 text-neutral-400 text-[10px] font-semibold"
-                  >
-                    <InstagramIcon className="w-3 h-3" />
-                    <span>Instagram</span>
-                  </span>
-                )}
+                ) : null}
                 {CONFIG.TIKTOK_URL ? (
                   <a
                     href={CONFIG.TIKTOK_URL}
@@ -1058,15 +1055,7 @@ export default function LandingPage() {
                   >
                     <TikTokIcon className="w-3.5 h-3.5" />
                   </a>
-                ) : (
-                  <span
-                    aria-label="TikTok placeholder"
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-neutral-100 text-neutral-400 text-[10px] font-semibold"
-                  >
-                    <TikTokIcon className="w-3 h-3" />
-                    <span>TikTok</span>
-                  </span>
-                )}
+                ) : null}
               </div>
               <p className="text-[11px] text-neutral-500">
                 Support:{" "}
@@ -1085,13 +1074,13 @@ export default function LandingPage() {
                   </a>
                 </li>
                 <li>
-                  <a href="#templates" className="hover:text-neutral-900">
-                    Storefront Templates
+                  <a href="#walkthrough" className="hover:text-neutral-900">
+                    Interactive Sandbox
                   </a>
                 </li>
                 <li>
-                  <a href="#analytics" className="hover:text-neutral-900">
-                    Sales Analytics
+                  <a href="#pricing" className="hover:text-neutral-900">
+                    Pricing
                   </a>
                 </li>
               </ul>
@@ -1161,7 +1150,7 @@ export default function LandingPage() {
           </div>
 
           <div className="pt-6 border-t border-neutral-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-neutral-400">
-            <span>&copy; 2026 Ondar.</span>
+            <span>&copy; 2026 Ondar.</span>{" "}
             <span>Built in Enugu by Caleb.</span>
           </div>
         </div>

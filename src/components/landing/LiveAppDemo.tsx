@@ -211,7 +211,7 @@ export function LiveAppDemo() {
             </div>
 
             <p className="text-[11px] text-neutral-400 text-center">
-              💡 <em>Tap &ldquo;Buy Now&rdquo; to test the real customer checkout flow.</em>
+              💡 <em>Try the checkout (sample data).</em>
             </p>
           </div>
         )}

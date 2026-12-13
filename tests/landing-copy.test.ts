@@ -17,12 +17,13 @@ import { metadata } from "@/app/layout";
 import { LiveAppDemo } from "@/components/landing/LiveAppDemo";
 import { AnalyticsPreviewFrame } from "@/components/landing/AnalyticsPreviewFrame";
 
+const EXPECTED_TITLE = "Ondar: Run your whole business from your phone.";
 const EXPECTED_TAGLINE =
   "Ondar is the tool for sellers who do everything alone: a store link, every order, every customer, and who still owes you, in one place.";
 
 describe("Landing page copy and mockup polish", () => {
-  it("uses the single tagline across title, description, OpenGraph, Twitter, and footer", () => {
-    expect((metadata.title as { default?: string })?.default).toBe(EXPECTED_TAGLINE);
+  it("uses concise title and single tagline across description, OpenGraph, Twitter, and footer", () => {
+    expect((metadata.title as { default?: string })?.default).toBe(EXPECTED_TITLE);
     expect(metadata.description).toBe(EXPECTED_TAGLINE);
     expect(metadata.openGraph?.description).toBe(EXPECTED_TAGLINE);
     expect(metadata.twitter?.description).toBe(EXPECTED_TAGLINE);
@@ -31,7 +32,7 @@ describe("Landing page copy and mockup polish", () => {
     expect(html).toContain(EXPECTED_TAGLINE);
   });
 
-  it("removes real bank details, Verified Store badge, and old phrases, and renders updated copy & FAQs", () => {
+  it("removes real bank details, Verified Store badge, dead links, and unclickable social placeholders", () => {
     const html = renderToStaticMarkup(React.createElement(LandingPage));
     const demoHtml = renderToStaticMarkup(React.createElement(LiveAppDemo));
 
@@ -41,10 +42,12 @@ describe("Landing page copy and mockup polish", () => {
     expect(demoHtml).not.toContain("Asiegbu");
     expect(demoHtml).not.toContain("Verified Store");
 
-    // Sandbox check: no live /s/kriss link or real wa.me redirect in walkthrough
+    // Sandbox check
     expect(demoHtml).not.toContain("/s/kriss");
     expect(demoHtml).not.toContain("wa.me/2347070911530");
     expect(demoHtml).toContain("Sample data");
+    expect(demoHtml).toContain("Try the checkout (sample data).");
+    expect(demoHtml).not.toContain("test the real customer checkout flow");
 
     expect(html).toContain("Amara Studio");
     expect(html).toContain("0123456789");
@@ -71,25 +74,27 @@ describe("Landing page copy and mockup polish", () => {
     expect(html).not.toContain("Zero escrow");
     expect(html).not.toContain("Commerce operating system");
 
-    // Templates & analytics collapsed behind See more
+    // Dead #templates / #analytics nav & footer links removed when collapsed
+    expect(html).not.toContain('href="#templates"');
+    expect(html).not.toContain('href="#analytics"');
     expect(html).toContain("See more: storefront templates &amp; analytics");
     expect(html).not.toContain("5 industry templates");
 
-    // All FAQ answers render in SSR HTML (for mobile and no-JS crawlers)
+    // All FAQ answers render in SSR HTML
     expect(html).toContain("Straight to your bank account.");
     expect(html).toContain("3-day grace period");
     expect(html).toContain("your data is always yours to export");
     expect(html).toContain("Yes, any time.");
     expect(html).toContain("Sellers who run everything alone");
 
-    // Built by section & footer additions
+    // Built by section & footer additions (unclickable placeholders hidden until configured)
     expect(html).toContain("Built by");
     expect(html).toContain("Founder photo placeholder");
     expect(html).not.toContain("<blockquote");
     expect(html).toContain("support@ondar.ng");
     expect(html).toContain("Built in Enugu by Caleb.");
-    expect(html).toContain("Instagram");
-    expect(html).toContain("TikTok");
+    expect(html).not.toContain("Instagram placeholder");
+    expect(html).not.toContain("TikTok placeholder");
   });
 
   it("labels analytics mockup traffic sources cleanly and marks sample data", () => {

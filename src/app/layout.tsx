@@ -24,7 +24,7 @@ const ONDAR_TAGLINE =
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl),
   title: {
-    default: ONDAR_TAGLINE,
+    default: "Ondar: Run your whole business from your phone.",
     template: "%s | Ondar",
   },
   description: ONDAR_TAGLINE,

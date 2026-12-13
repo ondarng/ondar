@@ -35,4 +35,5 @@ export const CONFIG = {
   SUPPORT_EMAIL: "support@ondar.ng",
   INSTAGRAM_URL: "" as string,
   TIKTOK_URL: "" as string,
+  FOUNDER_PHOTO_URL: "" as string,
 } as const;

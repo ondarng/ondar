@@ -22,11 +22,24 @@ function canRunOrderAction(order: {
       // (including AWAITING_PAYMENT, PAYMENT_SENT, EXPIRED, TO_FULFIL, or CANCELLED holds)
       return order.paymentStatus === "AWAITING_PAYMENT";
     case "MARK_READY_FOR_PICKUP":
-      return ["PAID", "PARTIALLY_REFUNDED"].includes(order.paymentStatus) && order.deliveryType === "pickup" && order.orderStatus === "TO_FULFIL";
+      return (
+        ["PAID", "PARTIALLY_REFUNDED"].includes(order.paymentStatus) &&
+        order.deliveryType === "pickup" &&
+        (order.orderStatus === "TO_FULFIL" || order.orderStatus === "READY_FOR_PICKUP")
+      );
     case "MARK_OUT_FOR_DELIVERY":
-      return ["PAID", "PARTIALLY_REFUNDED"].includes(order.paymentStatus) && order.deliveryType !== "pickup" && order.orderStatus === "TO_FULFIL";
+      return (
+        ["PAID", "PARTIALLY_REFUNDED"].includes(order.paymentStatus) &&
+        order.deliveryType !== "pickup" &&
+        (order.orderStatus === "TO_FULFIL" || order.orderStatus === "OUT_FOR_DELIVERY")
+      );
     case "MARK_COMPLETED":
-      return ["PAID", "PARTIALLY_REFUNDED"].includes(order.paymentStatus) && (order.orderStatus === "OUT_FOR_DELIVERY" || order.orderStatus === "READY_FOR_PICKUP");
+      return (
+        ["PAID", "PARTIALLY_REFUNDED"].includes(order.paymentStatus) &&
+        (order.orderStatus === "OUT_FOR_DELIVERY" ||
+          order.orderStatus === "READY_FOR_PICKUP" ||
+          order.orderStatus === "COMPLETED")
+      );
     case "RECORD_REFUND":
       return ["PAID", "PARTIALLY_REFUNDED"].includes(order.paymentStatus);
     case "CANCEL_ORDER":
@@ -350,6 +363,9 @@ export async function PATCH(
     }
 
     if (action === "MARK_READY_FOR_PICKUP") {
+      if (order.orderStatus === "READY_FOR_PICKUP") {
+        return NextResponse.json({ success: true, alreadyUpdated: true });
+      }
       await prisma.$transaction([
         prisma.order.update({
           where: { id },
@@ -369,6 +385,9 @@ export async function PATCH(
     }
 
     if (action === "MARK_OUT_FOR_DELIVERY") {
+      if (order.orderStatus === "OUT_FOR_DELIVERY") {
+        return NextResponse.json({ success: true, alreadyUpdated: true });
+      }
       await prisma.$transaction([
         prisma.order.update({
           where: { id },
@@ -388,6 +407,9 @@ export async function PATCH(
     }
 
     if (action === "MARK_COMPLETED") {
+      if (order.orderStatus === "COMPLETED") {
+        return NextResponse.json({ success: true, alreadyUpdated: true });
+      }
       await prisma.$transaction([
         prisma.order.update({
           where: { id },

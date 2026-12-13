@@ -189,6 +189,9 @@ export function OrderDetailView({
         await onRefresh();
       } else {
         const data = await res.json();
+        if (res.status === 409) {
+          await onRefresh();
+        }
         alert(data.error || "Action failed");
       }
     } catch (e) {

@@ -26,4 +26,8 @@ export const CONFIG = {
   FOUNDING_LOCK_MONTHS: 6,
   TRIAL_DAYS: 14,
   GRACE_DAYS: 3,
+
+  // Optional landing-page testimonial (renders only when quote is non-empty)
+  TESTIMONIAL_QUOTE: "" as string,
+  TESTIMONIAL_AUTHOR: "" as string,
 } as const;

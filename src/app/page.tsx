@@ -81,15 +81,15 @@ export default function LandingPage() {
     },
     {
       q: "What happens after 14 days?",
-      a: `Pay ₦${CONFIG.FOUNDING_PRICE_NAIRA.toLocaleString("en-NG")} by bank transfer to keep your store live. Your data is always yours to export.`,
+      a: `Pay ₦${CONFIG.FOUNDING_PRICE_NAIRA.toLocaleString("en-NG")} by bank transfer to keep your store live. Your store stays live for a ${CONFIG.GRACE_DAYS}-day grace period after your trial ends, and your data is always yours to export.`,
     },
     {
       q: "Can I cancel?",
-      a: "Yes, any time.",
+      a: "Yes, any time. There is no lock-in or cancellation fee.",
     },
     {
       q: "Who is Ondar for?",
-      a: "Sellers running their business alone.",
+      a: "Sellers who run everything alone — taking orders in DMs, tracking who has paid, and keeping up with customers and debts from their phone.",
     },
   ];
 
@@ -264,7 +264,7 @@ export default function LandingPage() {
 
               <div className="pt-4 border-t border-neutral-200/80 space-y-2 max-w-md">
                 <p className="text-[10px] font-bold uppercase tracking-widest text-neutral-400">
-                  Works seamlessly with your channels
+                  Share one link on all of them
                 </p>
                 <div className="flex items-center gap-4 flex-wrap text-xs font-bold text-neutral-700">
                   <span className="inline-flex items-center gap-1.5">
@@ -324,8 +324,8 @@ export default function LandingPage() {
                   <div className="pt-1 border-t border-neutral-100 flex items-center justify-between">
                     <div>
                       <p className="text-[10px] text-neutral-400">Direct Bank Transfer &bull; Moniepoint</p>
-                      <p className="text-xs font-bold text-neutral-900">7041402806</p>
-                      <p className="text-[10px] text-neutral-500">Asiegbu Caleb Chinmeremma</p>
+                      <p className="text-xs font-bold text-neutral-900">0123456789</p>
+                      <p className="text-[10px] text-neutral-500">Amara Studio</p>
                     </div>
                     <button
                       type="button"
@@ -546,7 +546,7 @@ export default function LandingPage() {
 
                 <p className="text-xs font-bold text-[#008751] flex items-center gap-1.5">
                   <ShieldCheck className="w-4 h-4" />
-                  <span>Eliminates &ldquo;sorry, someone just paid for it&rdquo; DMs</span>
+                  <span>Fewer &ldquo;sorry, it&apos;s gone&rdquo; DMs</span>
                 </p>
               </div>
 
@@ -576,8 +576,8 @@ export default function LandingPage() {
                   </div>
                   <div className="pt-2.5 border-t border-neutral-100 flex items-center justify-between text-xs">
                     <div>
-                      <p className="font-bold text-neutral-900">7041402806 · Moniepoint</p>
-                      <p className="text-[11px] text-neutral-500">Asiegbu Caleb Chinmeremma</p>
+                      <p className="font-bold text-neutral-900">0123456789 · Moniepoint</p>
+                      <p className="text-[11px] text-neutral-500">Amara Studio</p>
                     </div>
                     <button
                       type="button"
@@ -839,6 +839,44 @@ export default function LandingPage() {
         </section>
 
         {/* =================================================================== */}
+        {/* ABOUT / BUILT BY SECTION */}
+        {/* =================================================================== */}
+        <section id="about" className="border-t border-neutral-200/80 py-14 lg:py-16 bg-white">
+          <div className="max-w-[900px] mx-auto px-5 sm:px-8 space-y-6">
+            <div className="rounded-3xl border border-neutral-200 bg-[#F8F9FA] p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center gap-5">
+              <div
+                aria-label="Founder photo placeholder"
+                className="w-16 h-16 rounded-2xl bg-neutral-200 border border-neutral-300 text-neutral-600 font-black text-lg flex items-center justify-center shrink-0"
+              >
+                CA
+              </div>
+              <div className="space-y-1">
+                <p className="text-[11px] font-extrabold uppercase tracking-widest text-[#008751]">
+                  Built by
+                </p>
+                <h2 className="text-lg font-black text-neutral-950">Caleb</h2>
+                <p className="text-xs sm:text-sm text-neutral-600 leading-relaxed">
+                  Building simple tools so solo Nigerian sellers can run their whole shop from one phone.
+                </p>
+              </div>
+            </div>
+
+            {CONFIG.TESTIMONIAL_QUOTE ? (
+              <blockquote className="rounded-3xl border border-neutral-200 bg-white p-6 sm:p-8 space-y-2">
+                <p className="text-sm sm:text-base font-medium text-neutral-900 leading-relaxed">
+                  &ldquo;{CONFIG.TESTIMONIAL_QUOTE}&rdquo;
+                </p>
+                {CONFIG.TESTIMONIAL_AUTHOR && (
+                  <footer className="text-xs font-bold text-neutral-500">
+                    — {CONFIG.TESTIMONIAL_AUTHOR}
+                  </footer>
+                )}
+              </blockquote>
+            ) : null}
+          </div>
+        </section>
+
+        {/* =================================================================== */}
         {/* 9. FAQ SECTION */}
         {/* =================================================================== */}
         <section id="faq" className="border-t border-neutral-200/80 py-16 lg:py-20 bg-[#FAFAFA]">
@@ -867,30 +905,14 @@ export default function LandingPage() {
             </div>
 
             <div className="lg:col-span-8 divide-y divide-neutral-200 border-t border-b border-neutral-200">
-              {faqs.map((faq, idx) => {
-                const isOpen = openFaq === idx;
-                return (
-                  <div key={faq.q} className="py-4">
-                    <button
-                      type="button"
-                      onClick={() => toggleFaq(idx)}
-                      className="w-full flex items-center justify-between text-left gap-4 cursor-pointer"
-                    >
-                      <span className="text-sm font-bold text-neutral-950">{faq.q}</span>
-                      <ChevronDown
-                        className={`w-4 h-4 text-neutral-500 flex-shrink-0 transition-transform ${
-                          isOpen ? "rotate-180" : ""
-                        }`}
-                      />
-                    </button>
-                    {isOpen && (
-                      <p className="text-xs sm:text-sm text-neutral-600 leading-relaxed mt-2.5 pr-6">
-                        {faq.a}
-                      </p>
-                    )}
-                  </div>
-                );
-              })}
+              {faqs.map((faq) => (
+                <div key={faq.q} className="py-4">
+                  <h3 className="text-sm font-bold text-neutral-950">{faq.q}</h3>
+                  <p className="text-xs sm:text-sm text-neutral-600 leading-relaxed mt-2 pr-6">
+                    {faq.a}
+                  </p>
+                </div>
+              ))}
             </div>
           </div>
         </section>
@@ -972,8 +994,8 @@ export default function LandingPage() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
             <div className="col-span-2 md:col-span-1 space-y-3">
               <OndarLogo />
-              <p className="text-xs text-neutral-500 leading-relaxed max-w-[220px]">
-                Commerce operating system built for African social merchants.
+              <p className="text-xs text-neutral-500 leading-relaxed max-w-[260px]">
+                Ondar is the tool for sellers who do everything alone: a store link, every order, every customer, and who still owes you, in one place.
               </p>
               <div className="flex items-center gap-2 pt-1">
                 <a
@@ -1083,7 +1105,7 @@ export default function LandingPage() {
           </div>
 
           <div className="pt-6 border-t border-neutral-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-neutral-400">
-            <span>&copy; {new Date().getFullYear()} Ondar Technologies Ltd. All rights reserved.</span>
+            <span>&copy; 2026 Ondar.</span>
             <span>Built for Nigerian &amp; African social commerce.</span>
           </div>
         </div>

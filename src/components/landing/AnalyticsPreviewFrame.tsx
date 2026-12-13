@@ -7,14 +7,14 @@ const now = Date.now();
 const hoursAgo = (h: number) => new Date(now - h * 3600 * 1000).toISOString();
 
 const DEMO_VISITS = [
-  { id: "v1", visitorId: "vis-1", path: "/s/amara-studio", referrer: "https://instagram.com", createdAt: hoursAgo(2) },
-  { id: "v2", visitorId: "vis-2", path: "/s/amara-studio/p/tee", referrer: "https://instagram.com", createdAt: hoursAgo(5) },
-  { id: "v3", visitorId: "vis-3", path: "/s/amara-studio", referrer: "https://wa.me", createdAt: hoursAgo(8) },
-  { id: "v4", visitorId: "vis-4", path: "/s/amara-studio", referrer: "https://tiktok.com", createdAt: hoursAgo(14) },
-  { id: "v5", visitorId: "vis-5", path: "/s/amara-studio", referrer: "https://instagram.com", createdAt: hoursAgo(20) },
+  { id: "v1", visitorId: "vis-1", path: "/s/amara-studio", referrer: "Instagram", createdAt: hoursAgo(2) },
+  { id: "v2", visitorId: "vis-2", path: "/s/amara-studio/p/tee", referrer: "Instagram", createdAt: hoursAgo(5) },
+  { id: "v3", visitorId: "vis-3", path: "/s/amara-studio", referrer: "WhatsApp", createdAt: hoursAgo(8) },
+  { id: "v4", visitorId: "vis-4", path: "/s/amara-studio", referrer: "TikTok", createdAt: hoursAgo(14) },
+  { id: "v5", visitorId: "vis-5", path: "/s/amara-studio", referrer: "Instagram", createdAt: hoursAgo(20) },
   { id: "v6", visitorId: "vis-6", path: "/s/amara-studio", referrer: "Direct", createdAt: hoursAgo(30) },
-  { id: "v7", visitorId: "vis-7", path: "/s/amara-studio", referrer: "https://wa.me", createdAt: hoursAgo(42) },
-  { id: "v8", visitorId: "vis-8", path: "/s/amara-studio", referrer: "https://instagram.com", createdAt: hoursAgo(50) },
+  { id: "v7", visitorId: "vis-7", path: "/s/amara-studio", referrer: "WhatsApp", createdAt: hoursAgo(42) },
+  { id: "v8", visitorId: "vis-8", path: "/s/amara-studio", referrer: "Instagram", createdAt: hoursAgo(50) },
 ];
 
 const DEMO_PRODUCTS = [

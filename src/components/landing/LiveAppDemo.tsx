@@ -48,7 +48,7 @@ export function LiveAppDemo() {
   const [orderConfirmed, setOrderConfirmed] = useState(false);
 
   const handleCopyAccount = () => {
-    navigator.clipboard.writeText("7041402806");
+    navigator.clipboard.writeText("0123456789");
     setCopiedAccount(true);
     setTimeout(() => setCopiedAccount(false), 2000);
   };
@@ -150,9 +150,6 @@ export function LiveAppDemo() {
                 <div>
                   <h3 className="text-sm font-bold text-neutral-900 flex items-center gap-1.5">
                     kriss
-                    <span className="text-[10px] font-bold text-[#00A859] bg-emerald-50 px-1.5 py-0.5 rounded-full border border-emerald-100">
-                      Verified Store
-                    </span>
                   </h3>
                   <p className="text-[11px] text-neutral-500">Ikeja, Lagos · Quick Delivery</p>
                 </div>
@@ -287,9 +284,9 @@ export function LiveAppDemo() {
                     Moniepoint · kriss
                   </p>
                   <p className="text-base font-mono font-black text-neutral-900 tracking-wider">
-                    7041402806
+                    0123456789
                   </p>
-                  <p className="text-[11px] text-neutral-500">Asiegbu Caleb Chinmeremma</p>
+                  <p className="text-[11px] text-neutral-500">Amara Studio</p>
                 </div>
 
                 <button

@@ -18,15 +18,16 @@ const geistMono = localFont({
 });
 
 const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://ondar.ng";
+const ONDAR_TAGLINE =
+  "Ondar is the tool for sellers who do everything alone: a store link, every order, every customer, and who still owes you, in one place.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl),
   title: {
-    default: "Ondar — Create Your Nigerian Online Store & Collect Bank Transfers",
+    default: ONDAR_TAGLINE,
     template: "%s | Ondar",
   },
-  description:
-    `Ondar is the tool for sellers who do everything alone: a store link, every order, every customer, and who still owes you, all in one place. ${CONFIG.TRIAL_DAYS} days free, no card needed, then ₦${CONFIG.FOUNDING_PRICE_NAIRA.toLocaleString("en-NG")}/month founding-member price with no commission on sales.`,
+  description: ONDAR_TAGLINE,
   keywords: [
     "Ondar",
     "online store builder Nigeria",
@@ -45,9 +46,8 @@ export const metadata: Metadata = {
     locale: "en_NG",
     url: appUrl,
     siteName: "Ondar",
-    title: "Ondar — Sell Faster, Stress Less",
-    description:
-      "The simplest way for Nigerian SMEs to launch an online store, accept direct bank transfers, track stock, and manage customers.",
+    title: "Ondar",
+    description: ONDAR_TAGLINE,
     images: [
       {
         url: "/ondar-icon.png",
@@ -61,9 +61,8 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     site: "@ondarng",
     creator: "@ondarng",
-    title: "Ondar — Sell Faster, Stress Less",
-    description:
-      `Run your whole business from your phone. Store link, orders, customers, and debt tracking in one place. ${CONFIG.TRIAL_DAYS} days free, then ₦${CONFIG.FOUNDING_PRICE_NAIRA.toLocaleString("en-NG")}/month with no commission on sales.`,
+    title: "Ondar",
+    description: ONDAR_TAGLINE,
     images: ["/ondar-icon.png"],
   },
   robots: {

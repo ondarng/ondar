@@ -68,11 +68,30 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     profile.description ||
     `Browse and order directly from ${profile.businessName}. Direct bank transfer with instant stock reservation.`;
   const storeUrl = `https://${slug}.ondar.ng`;
-  const imageUrl = profile.logoUrl || `https://${slug}.ondar.ng/ondar-logo.png`;
+  const imageUrl =
+    profile.logoUrl && profile.logoUrl.startsWith("https://")
+      ? profile.logoUrl
+      : profile.logoUrl
+      ? `https://${slug}.ondar.ng/api/images/logo/${encodeURIComponent(slug)}`
+      : `https://${slug}.ondar.ng/ondar-logo.png`;
+  const storeCategories = Array.from(
+    new Set(
+      (profile.merchant.products || [])
+        .map((p) => p.category?.trim())
+        .filter((c): c is string => Boolean(c && c !== "General"))
+    )
+  ).slice(0, 6);
+  const keywords = [
+    profile.businessName,
+    profile.city,
+    profile.state,
+    ...storeCategories,
+  ].filter(Boolean);
 
   return {
     title,
     description,
+    keywords,
     alternates: {
       canonical: storeUrl,
     },
@@ -315,6 +334,8 @@ export default async function PublicStorefrontPage({ params, searchParams }: Pro
           storeSlug={slug}
           description={profile.description}
           announcementText={profile.announcementText}
+          showOpenStatus={Boolean((profile as any).showOpenStatus)}
+          dispatchNote={(profile as any).dispatchNote ?? null}
           logoUrl={profile.logoUrl}
           city={profile.city}
           state={profile.state}

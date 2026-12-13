@@ -103,6 +103,8 @@ interface StorefrontCatalogClientProps {
   storeSlug: string;
   description?: string | null;
   announcementText?: string | null;
+  showOpenStatus?: boolean;
+  dispatchNote?: string | null;
   logoUrl?: string | null;
   brandColor?: string | null;
   city?: string;
@@ -156,6 +158,8 @@ function StorefrontCatalogInner({
   storeSlug,
   description,
   announcementText,
+  showOpenStatus = false,
+  dispatchNote = null,
   logoUrl,
   brandColor,
   city = "Lagos",

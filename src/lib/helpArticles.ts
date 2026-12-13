@@ -36,6 +36,28 @@ export const HELP_ARTICLES: HelpArticle[] = [
     ],
   },
   {
+    id: "after-14-day-trial",
+    category: "Account & Login",
+    title: "What happens after my 14-day trial?",
+    summary: "Keep your store live for ₦1,500/month by bank transfer with zero sales commission.",
+    steps: [
+      `After your ${CONFIG.TRIAL_DAYS}-day free trial ends, you get a ${CONFIG.GRACE_DAYS}-day grace period where your store stays open.`,
+      `To keep taking storefront orders, transfer ₦${CONFIG.FOUNDING_PRICE_NAIRA.toLocaleString("en-NG")} to the Ondar account shown on your dashboard banner and tap "I've paid" to confirm on WhatsApp.`,
+      "Founding members keep the ₦1,500/month rate for 6 months with no commission on sales.",
+    ],
+  },
+  {
+    id: "store-paused",
+    category: "Account & Login",
+    title: "My store is paused",
+    summary: "Why new storefront orders pause after the grace period and how to reopen immediately.",
+    steps: [
+      "If your trial and 3-day grace period end without renewal, visitors see a notice that the store is temporarily not accepting new orders.",
+      "You can still log in, view all existing orders, manage your Debt Book, and export your customer or order data at any time.",
+      "Send your monthly transfer using the banner details on your dashboard and message support on WhatsApp to reactivate your storefront.",
+    ],
+  },
+  {
     id: "slug-unavailable",
     category: "Account & Login",
     title: "Why does my store link say unavailable?",

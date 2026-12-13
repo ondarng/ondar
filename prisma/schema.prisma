@@ -116,6 +116,8 @@ model BusinessProfile {
   returnPolicy   String?  @default("Returns accepted within 7 days of delivery. Items must be unused and in their original condition. Message us on WhatsApp to arrange a return. Return delivery is paid by the customer unless the item is faulty.")
   announcementText String?
   showReviews    Boolean  @default(true)
+  showOpenStatus Boolean  @default(false)
+  dispatchNote   String?
 
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt

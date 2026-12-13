@@ -60,6 +60,7 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const {
       businessName,
+      slug: rawSlug,
       description,
       logoUrl,
       whatsappNumber,
@@ -73,6 +74,8 @@ export async function POST(req: NextRequest) {
       address,
       returnPolicy,
       announcementText,
+      showOpenStatus,
+      dispatchNote,
     } = body;
 
     let normalizedWhatsapp: string | undefined;
@@ -111,10 +114,51 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    let validatedSlug: string | undefined;
+    if (rawSlug !== undefined) {
+      const cleanSlug = String(rawSlug)
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9-]/g, "")
+        .replace(/-+/g, "-")
+        .replace(/^-|-$/g, "");
+      if (cleanSlug.length < 3 || cleanSlug.length > 30) {
+        return NextResponse.json(
+          { success: false, error: "Store link must be between 3 and 30 characters." },
+          { status: 400 }
+        );
+      }
+      const reserved = new Set([
+        "admin", "api", "app", "auth", "billing", "checkout", "dashboard",
+        "help", "login", "ondar", "pay", "payment", "register", "root",
+        "settings", "signup", "status", "support", "terms", "privacy", "www",
+      ]);
+      if (reserved.has(cleanSlug)) {
+        return NextResponse.json(
+          { success: false, error: "This store link is reserved." },
+          { status: 400 }
+        );
+      }
+      if (cleanSlug !== merchant.businessProfile?.slug) {
+        const taken = await prisma.businessProfile.findFirst({
+          where: { slug: cleanSlug, merchantId: { not: merchant.id } },
+          select: { id: true },
+        });
+        if (taken) {
+          return NextResponse.json(
+            { success: false, error: "That store link is already taken." },
+            { status: 409 }
+          );
+        }
+      }
+      validatedSlug = cleanSlug;
+    }
+
     const updatedProfile = await prisma.businessProfile.upsert({
       where: { merchantId: merchant.id },
       update: {
         ...(businessName !== undefined ? { businessName: businessName?.trim() || undefined } : {}),
+        ...(validatedSlug !== undefined ? { slug: validatedSlug } : {}),
         ...(description !== undefined ? { description: description?.trim() || null } : {}),
         ...(logoUrl !== undefined ? { logoUrl: logoCheck.value } : {}),
         ...(normalizedWhatsapp !== undefined ? { whatsappNumber: normalizedWhatsapp } : {}),
@@ -128,6 +172,8 @@ export async function POST(req: NextRequest) {
         ...(address !== undefined ? { address: address?.trim() || null } : {}),
         ...(returnPolicy !== undefined ? { returnPolicy: returnPolicy?.trim() || undefined } : {}),
         ...(announcementText !== undefined ? { announcementText: announcementText?.trim() || null } : {}),
+        ...(typeof showOpenStatus === "boolean" ? { showOpenStatus } : {}),
+        ...(dispatchNote !== undefined ? { dispatchNote: dispatchNote?.trim() || null } : {}),
       },
       create: {
         merchantId: merchant.id,

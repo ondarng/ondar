@@ -8,6 +8,7 @@ import { OndarLogo } from "@/components/OndarLogo";
 import { GoogleIcon } from "@/components/GoogleIcon";
 import { supabase } from "@/lib/supabase";
 import { extractUtmFromSearch, type UtmAttribution } from "@/lib/utm";
+import { CONFIG } from "@/lib/config";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -204,7 +205,11 @@ export default function RegisterPage() {
             <span className="text-[#00A859]">.</span>
           </h1>
 
-          <p className="mt-3 text-[14px] leading-relaxed text-neutral-500 font-normal">
+          <p className="mt-2.5 text-[13px] font-semibold text-[#008751]">
+            {CONFIG.TRIAL_DAYS} days free, no card needed. Then ₦{CONFIG.FOUNDING_PRICE_NAIRA.toLocaleString("en-NG")} a month. No commission on your sales.
+          </p>
+
+          <p className="mt-2 text-[14px] leading-relaxed text-neutral-500 font-normal">
             Start with email and password. Your business details, WhatsApp
             number, and first product come next.
           </p>

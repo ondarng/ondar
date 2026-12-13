@@ -1,7 +1,13 @@
 import React from "react";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { maskEmail, maskFirstName, maskPhoneLast3 } from "@/lib/orderPrivacy";
 import { StorefrontOrderClient } from "@/components/storefront/customer/StorefrontOrderClient";
+
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 interface Props {
   params: Promise<{
@@ -55,14 +61,14 @@ export default async function PublicOrderPage({ params, searchParams }: Props) {
     publicToken: rawOrder.publicToken,
     orderStatus: rawOrder.orderStatus,
     paymentStatus: rawOrder.paymentStatus,
-    customerName: rawOrder.customerName,
-    customerPhone: rawOrder.customerPhone,
-    customerEmail: rawOrder.customerEmail,
+    customerName: maskFirstName(rawOrder.customerName),
+    customerPhone: maskPhoneLast3(rawOrder.customerPhone),
+    customerEmail: maskEmail(rawOrder.customerEmail),
     deliveryType: rawOrder.deliveryType,
     deliveryFeeKobo: rawOrder.deliveryFeeKobo ? rawOrder.deliveryFeeKobo.toString() : "0",
     deliveryState: rawOrder.deliveryState || null,
     deliveryArea: rawOrder.deliveryArea || null,
-    deliveryAddress: rawOrder.deliveryAddress || null,
+    deliveryAddress: null,
     subtotalKobo: rawOrder.subtotalKobo ? rawOrder.subtotalKobo.toString() : "0",
     totalKobo: rawOrder.totalKobo ? rawOrder.totalKobo.toString() : "0",
     processingFeeKobo: rawOrder.processingFeeKobo ? rawOrder.processingFeeKobo.toString() : "0",

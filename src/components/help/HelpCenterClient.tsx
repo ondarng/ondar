@@ -145,7 +145,7 @@ export function HelpCenterClient({ initialTopic }: { initialTopic?: string }) {
           <div className="bg-white border border-neutral-200 rounded-2xl p-8 text-center space-y-2">
             <p className="text-sm font-bold text-neutral-900">No matching articles</p>
             <p className="text-xs text-neutral-500">
-              Try another keyword or chat with our support team on WhatsApp below.
+              Try another keyword or message WhatsApp support below.
             </p>
           </div>
         ) : (
@@ -210,7 +210,7 @@ export function HelpCenterClient({ initialTopic }: { initialTopic?: string }) {
           <div>
             <h3 className="text-base font-extrabold">Still need help?</h3>
             <p className="text-xs text-neutral-300 mt-0.5">
-              Our team is available on WhatsApp ({ONDAR_SUPPORT_DISPLAY_PHONE}) to help you get set up.
+              WhatsApp support ({ONDAR_SUPPORT_DISPLAY_PHONE}) · Mon–Sat, 9am–6pm WAT.
             </p>
           </div>
           <div className="flex flex-col sm:flex-row gap-2.5">
@@ -223,12 +223,6 @@ export function HelpCenterClient({ initialTopic }: { initialTopic?: string }) {
               <WhatsAppIcon className="w-4 h-4" />
               <span>Chat on WhatsApp Support</span>
               <ExternalLink className="w-3.5 h-3.5" />
-            </a>
-            <a
-              href={`tel:${ONDAR_SUPPORT_DISPLAY_PHONE.replace(/\s+/g, "")}`}
-              className="h-11 px-4 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-white font-bold text-xs flex items-center justify-center"
-            >
-              Call {ONDAR_SUPPORT_DISPLAY_PHONE}
             </a>
           </div>
         </section>

@@ -56,7 +56,7 @@ function CartContent({
   coveragePreview,
   previewTemplate,
 }: StorefrontCartClientProps) {
-  const { items, totalCount, subtotalNaira, removeItem, updateQuantity } = useCart();
+  const { items, totalCount, subtotalNaira, removeItem, updateQuantity, isLoaded } = useCart();
   const theme = resolveStorefrontAccent(brandColor);
 
   const storeUrl = previewTemplate
@@ -114,7 +114,9 @@ function CartContent({
               </p>
             </div>
 
-            {items.length === 0 ? (
+            {!isLoaded ? (
+              <div className="py-10 rounded-[22px] border border-[#ECE6DC] bg-white p-6 animate-pulse h-32" />
+            ) : items.length === 0 ? (
               <div className="py-10 text-center rounded-[22px] border border-[#ECE6DC] bg-white p-6">
                 <ShoppingBag className="w-8 h-8 text-[#8B847C] mx-auto mb-2" />
                 <p className="text-sm font-bold text-[#14110F]">Your bag is empty</p>

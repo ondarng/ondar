@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { maskEmail, maskFirstName, maskPhoneLast3 } from "@/lib/orderPrivacy";
 
 export async function GET(
   req: NextRequest,
@@ -47,14 +48,14 @@ export async function GET(
         publicToken: order.publicToken,
         orderStatus: order.orderStatus,
         paymentStatus: order.paymentStatus,
-        customerName: order.customerName,
-        customerPhone: order.customerPhone,
-        customerEmail: order.customerEmail,
+        customerName: maskFirstName(order.customerName),
+        customerPhone: maskPhoneLast3(order.customerPhone),
+        customerEmail: maskEmail(order.customerEmail),
         deliveryType: order.deliveryType,
         deliveryFeeKobo: order.deliveryFeeKobo.toString(),
         deliveryState: order.deliveryState,
         deliveryArea: order.deliveryArea,
-        deliveryAddress: order.deliveryAddress,
+        deliveryAddress: null,
         subtotalKobo: order.subtotalKobo.toString(),
         totalKobo: order.totalKobo.toString(),
         processingFeeKobo: order.processingFeeKobo.toString(),

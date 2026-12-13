@@ -71,9 +71,21 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const firstImageUrl = rawProduct.images[0]
     ? getPublicProductImageUrl(rawProduct.images[0])
     : null;
+  const resolvedProductImg =
+    firstImageUrl && firstImageUrl.startsWith("/")
+      ? `https://${slug}.ondar.ng${firstImageUrl}`
+      : firstImageUrl && firstImageUrl.startsWith("https://")
+      ? firstImageUrl
+      : null;
+  const resolvedLogoImg =
+    profile.logoUrl && profile.logoUrl.startsWith("https://")
+      ? profile.logoUrl
+      : profile.logoUrl
+      ? `https://${slug}.ondar.ng/api/images/logo/${encodeURIComponent(slug)}`
+      : null;
   const imageUrl =
-    (firstImageUrl && firstImageUrl.startsWith("/") ? `https://${slug}.ondar.ng${firstImageUrl}` : firstImageUrl) ||
-    profile.logoUrl ||
+    resolvedProductImg ||
+    resolvedLogoImg ||
     `https://${slug}.ondar.ng/sample-product.png`;
 
   return {

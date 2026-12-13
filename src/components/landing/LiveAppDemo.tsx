@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-
 import {
   Store,
   CreditCard,
@@ -11,7 +10,6 @@ import {
   Copy,
   Check,
   Building2,
-
   Truck,
   MapPin,
   Clock,
@@ -141,11 +139,11 @@ export function LiveAppDemo() {
             <div className="flex items-center justify-between pb-3 border-b border-neutral-100">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-2xl bg-neutral-900 text-white font-black text-sm flex items-center justify-center shadow-xs">
-                  KR
+                  AS
                 </div>
                 <div>
                   <h3 className="text-sm font-bold text-neutral-900 flex items-center gap-1.5">
-                    kriss
+                    Amara Studio
                   </h3>
                   <p className="text-[11px] text-neutral-500">Ikeja, Lagos · Quick Delivery</p>
                 </div>
@@ -277,7 +275,7 @@ export function LiveAppDemo() {
               <div className="bg-white rounded-xl p-3 border border-amber-200/60 flex items-center justify-between">
                 <div>
                   <p className="text-[10px] text-neutral-400 uppercase font-bold tracking-wider">
-                    Moniepoint · kriss
+                    Sample Bank · Amara Studio
                   </p>
                   <p className="text-base font-mono font-black text-neutral-900 tracking-wider">
                     0123456789

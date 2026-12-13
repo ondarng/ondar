@@ -56,6 +56,13 @@ const nextConfig: NextConfig = {
           },
           { key: "Pragma", value: "no-cache" },
           { key: "Expires", value: "0" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+        ],
+      },
+      {
+        source: "/(login|forgot-password|reset-password)",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
         ],
       },
       // 3. Merchant Dashboard, Settings, Auth & API routes (Strictly no-store)

@@ -324,8 +324,8 @@ export default function LandingPage() {
                   <div className="pt-1 border-t border-neutral-100 flex items-center justify-between">
                     <div>
                       <p className="text-[10px] text-neutral-400">Direct Bank Transfer &bull; Moniepoint</p>
-                      <p className="text-xs font-bold text-neutral-900">7041402806</p>
-                      <p className="text-[10px] text-neutral-500">Asiegbu Caleb Chinmeremma</p>
+                      <p className="text-xs font-bold text-neutral-900">0123456789</p>
+                      <p className="text-[10px] text-neutral-500">Amara Studio</p>
                     </div>
                     <button
                       type="button"
@@ -576,8 +576,8 @@ export default function LandingPage() {
                   </div>
                   <div className="pt-2.5 border-t border-neutral-100 flex items-center justify-between text-xs">
                     <div>
-                      <p className="font-bold text-neutral-900">7041402806 · Moniepoint</p>
-                      <p className="text-[11px] text-neutral-500">Asiegbu Caleb Chinmeremma</p>
+                      <p className="font-bold text-neutral-900">0123456789 · Moniepoint</p>
+                      <p className="text-[11px] text-neutral-500">Amara Studio</p>
                     </div>
                     <button
                       type="button"
@@ -1083,7 +1083,7 @@ export default function LandingPage() {
           </div>
 
           <div className="pt-6 border-t border-neutral-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-neutral-400">
-            <span>&copy; {new Date().getFullYear()} Ondar Technologies Ltd. All rights reserved.</span>
+            <span>&copy; {new Date().getFullYear()} Ondar.</span>
             <span>Built for Nigerian &amp; African social commerce.</span>
           </div>
         </div>

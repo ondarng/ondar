@@ -323,7 +323,9 @@ function OrderContent({
     `Hello ${businessName}, I'm checking on my order #OND-${order.orderNumber}.`
   );
 
-  const displayCustomerPhone = formatNigerianDisplayPhone(order.customerPhone);
+  const displayCustomerPhone = order.customerPhone?.includes("•")
+    ? order.customerPhone
+    : formatNigerianDisplayPhone(order.customerPhone);
 
   return (
     <div className="min-h-screen bg-[#FDFDFD] flex flex-col justify-between text-neutral-900 antialiased selection:bg-[#00A859]/20 selection:text-[#00A859]">

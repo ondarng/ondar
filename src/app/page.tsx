@@ -52,10 +52,6 @@ export default function LandingPage() {
     }
   }, []);
 
-  const toggleFaq = (idx: number) => {
-    setOpenFaq(openFaq === idx ? null : idx);
-  };
-
   const handleCopyHero = () => {
     setCopiedHeroAcc(true);
     setTimeout(() => setCopiedHeroAcc(false), 1800);

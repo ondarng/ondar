@@ -58,6 +58,7 @@ export default async function StorePoliciesPage({ params }: Props) {
           storeSlug={slug}
           city={profile.city}
           subtitle={profile.description || "Everyday pieces, thoughtfully chosen"}
+          logoUrl={profile.logoUrl}
         />
 
         <main className="w-full max-w-[460px] mx-auto px-4 pt-3 pb-12 space-y-5">

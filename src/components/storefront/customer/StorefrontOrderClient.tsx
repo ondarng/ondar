@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import {
   Check,
@@ -21,6 +21,8 @@ import {
   FileText,
   ShieldCheck,
   Star,
+  Download,
+  Printer,
 } from "lucide-react";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 import { CartProvider } from "@/context/StorefrontCartContext";
@@ -28,6 +30,7 @@ import { StorefrontHeader } from "./StorefrontHeader";
 import { StorefrontFooter } from "./StorefrontFooter";
 import { StorefrontSocialLinks } from "../StorefrontSocialLinks";
 import { getOrderTrackingUrl } from "@/lib/urls";
+import { captureReceiptElementAsPng } from "@/lib/receiptImage";
 import {
   formatToWhatsappNumber,
   formatNigerianDisplayPhone,
@@ -142,6 +145,13 @@ function OrderContent({
   const [isClaimingPayment, setIsClaimingPayment] = useState(false);
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [lastRefreshedAt, setLastRefreshedAt] = useState<Date>(new Date());
+  const receiptCardRef = useRef<HTMLDivElement | null>(null);
+  const [isSavingReceipt, setIsSavingReceipt] = useState(false);
+
+  const safeLogoSrc =
+    logoUrl && /^https?:\/\//i.test(logoUrl)
+      ? `/api/images/logo/${encodeURIComponent(storeSlug)}`
+      : logoUrl || null;
 
   // Verified Buyer Review state
   const [submittedReview, setSubmittedReview] = useState(initialReview);
@@ -333,6 +343,7 @@ function OrderContent({
           storeSlug={storeSlug}
           city={city}
           subtitle={tagline || "Live order tracking"}
+          logoUrl={logoUrl}
         />
 
         <main className="w-full max-w-[440px] mx-auto px-4 pt-3 pb-12 space-y-4">
@@ -737,6 +748,177 @@ function OrderContent({
               </div>
             </div>
           </div>
+
+          {/* ============================================================== */}
+          {/* OFFICIAL RECEIPT (AVAILABLE AFTER DELIVERY / COMPLETION) */}
+          {/* ============================================================== */}
+          {isCompleted && (isPaid || order.paymentStatus === "PARTIALLY_REFUNDED") && (
+            <div className="space-y-2.5">
+              <div
+                ref={receiptCardRef}
+                className="bg-white rounded-3xl overflow-hidden border border-neutral-200 shadow-2xs print:shadow-none print:border-neutral-300"
+              >
+                <div className="h-1.5 bg-[#00A859]" />
+                <div className="p-5 space-y-4">
+                  <div className="flex items-start justify-between gap-3 pb-3.5 border-b border-dashed border-neutral-200">
+                    <div className="flex items-center gap-3 min-w-0">
+                      {safeLogoSrc ? (
+                        <img
+                          src={safeLogoSrc}
+                          alt={businessName || "Store logo"}
+                          className="w-10 h-10 rounded-xl object-cover bg-neutral-50 border border-neutral-200/70 shrink-0"
+                        />
+                      ) : (
+                        <div className="w-10 h-10 rounded-xl bg-[#E8F8EF] text-[#00A859] flex items-center justify-center font-black text-sm shrink-0">
+                          {(businessName || "O").slice(0, 1).toUpperCase()}
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <p className="text-sm font-black text-neutral-900 truncate">
+                          {businessName}
+                        </p>
+                        <p className="text-[11px] font-semibold text-neutral-500">
+                          Official Store Receipt &middot; {storeSlug}.ondar.ng
+                        </p>
+                      </div>
+                    </div>
+                    <span className="px-2.5 py-1 rounded-full bg-[#E8F8EF] border border-[#B3E8CE] text-[#00703C] text-[10px] font-black tracking-wider uppercase shrink-0">
+                      Paid
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3 bg-neutral-50 rounded-2xl p-3 text-xs">
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">
+                        Receipt No.
+                      </p>
+                      <p className="font-extrabold text-neutral-900 mt-0.5">
+                        #OND-{order.orderNumber}
+                      </p>
+                      <p className="text-[11px] text-neutral-500 mt-0.5">{orderDate}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">
+                        Billed To
+                      </p>
+                      <p className="font-bold text-neutral-900 mt-0.5 truncate">
+                        {order.customerName}
+                      </p>
+                      {displayCustomerPhone && (
+                        <p className="text-[11px] text-neutral-500 mt-0.5">
+                          {displayCustomerPhone}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="space-y-2 text-xs">
+                    {order.items.map((item) => (
+                      <div key={item.id} className="flex justify-between items-start gap-3">
+                        <div className="min-w-0">
+                          <p className="font-semibold text-neutral-900">
+                            {item.name} &times; {item.quantity}
+                          </p>
+                          <p className="text-[11px] text-neutral-500">
+                            {formatNaira(item.priceKobo)} each
+                          </p>
+                        </div>
+                        <span className="font-bold text-neutral-900 shrink-0">
+                          {formatNaira(item.lineTotal)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="pt-3 border-t border-neutral-100 space-y-1.5 text-xs">
+                    <div className="flex justify-between text-neutral-600">
+                      <span>Subtotal</span>
+                      <span>{formatNaira(order.subtotalKobo)}</span>
+                    </div>
+                    <div className="flex justify-between text-neutral-600">
+                      <span>Delivery</span>
+                      <span>{isPickup ? "₦0 (Pickup)" : formatNaira(order.deliveryFeeKobo)}</span>
+                    </div>
+                    {Number(order.processingFeeKobo) > 0 && (
+                      <div className="flex justify-between text-neutral-600">
+                        <span>Processing fee</span>
+                        <span>{formatNaira(order.processingFeeKobo)}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between text-sm font-black text-neutral-900 pt-2 border-t border-neutral-100">
+                      <span>Total Paid</span>
+                      <span>{formatNaira(order.totalKobo)}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 print:hidden">
+                <button
+                  type="button"
+                  disabled={isSavingReceipt}
+                  onClick={async () => {
+                    setIsSavingReceipt(true);
+                    try {
+                      await captureReceiptElementAsPng(
+                        receiptCardRef.current,
+                        order.orderNumber,
+                        {
+                          businessName: businessName || "Ondar Store",
+                          storeSlug,
+                          logoUrl: safeLogoSrc,
+                          orderNumber: order.orderNumber,
+                          placedDate: orderDate,
+                          verifiedTime: orderDate,
+                          customerName: order.customerName,
+                          customerPhone: displayCustomerPhone,
+                          paymentMethod:
+                            order.paymentRoute === "BANK_TRANSFER"
+                              ? "Bank Transfer"
+                              : order.paymentRoute || "Paid",
+                          reference: `OND-${order.orderNumber}`,
+                          items: order.items.map((item) => ({
+                            name: item.name,
+                            quantity: item.quantity,
+                            unitPriceText: formatNaira(item.priceKobo),
+                            lineTotalText: formatNaira(item.lineTotal),
+                          })),
+                          subtotalText: formatNaira(order.subtotalKobo),
+                          deliveryText: isPickup
+                            ? "₦0 (Pickup)"
+                            : formatNaira(order.deliveryFeeKobo),
+                          feeText:
+                            Number(order.processingFeeKobo) > 0
+                              ? formatNaira(order.processingFeeKobo)
+                              : null,
+                          totalPaidText: formatNaira(order.totalKobo),
+                          refundedText: null,
+                        }
+                      );
+                    } finally {
+                      setIsSavingReceipt(false);
+                    }
+                  }}
+                  className="h-11 bg-[#00A859] hover:bg-[#00924c] disabled:opacity-60 text-white rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
+                >
+                  {isSavingReceipt ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Download className="w-3.5 h-3.5" />
+                  )}
+                  <span>{isSavingReceipt ? "Saving..." : "Save Receipt Image"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="h-11 bg-white hover:bg-neutral-50 text-neutral-800 border border-neutral-200 rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
+                >
+                  <Printer className="w-3.5 h-3.5 text-neutral-600" />
+                  <span>Print / PDF</span>
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* ============================================================== */}
           {/* VERIFIED BUYER RATING & REVIEW (ONLY WHEN COMPLETED) */}

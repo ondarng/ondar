@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { maskEmail, maskFirstName, maskPhoneLast3 } from "@/lib/orderPrivacy";
+import { getOrderPresentationState } from "@/lib/orderPresentation";
 import { StorefrontOrderClient } from "@/components/storefront/customer/StorefrontOrderClient";
 
 export const metadata: Metadata = {
@@ -97,7 +98,7 @@ export default async function PublicOrderPage({ params, searchParams }: Props) {
       actor: e.actor || "system",
       createdAt: e.createdAt ? e.createdAt.toISOString() : new Date().toISOString(),
     })),
-    bankDetails: rawOrder.merchant.payoutAccount
+    bankDetails: getOrderPresentationState(rawOrder).showBankDetails && rawOrder.merchant.payoutAccount
       ? {
           bankName: rawOrder.merchant.payoutAccount.bankName,
           accountNumber: rawOrder.merchant.payoutAccount.accountNumber,

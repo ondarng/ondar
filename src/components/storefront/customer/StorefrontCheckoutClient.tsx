@@ -1952,7 +1952,7 @@ function CheckoutContent({
                       </span>
                       <span className="flex items-center gap-2 text-sm font-black text-neutral-900">
                         <span>
-                          ?{selectedArea || deliveryType === "pickup" ? totalFormatted : (discountedSubtotalKobo / 100).toLocaleString("en-NG")}
+                          ₦{selectedArea || deliveryType === "pickup" ? totalFormatted : (discountedSubtotalKobo / 100).toLocaleString("en-NG")}
                         </span>
                         <ChevronDown className={`w-4 h-4 text-neutral-500 transition-transform ${showOrderSummary ? "rotate-180" : ""}`} />
                       </span>
@@ -1962,12 +1962,12 @@ function CheckoutContent({
                       <div className="px-4 pb-4 pt-2 border-t border-neutral-100 space-y-2">
                         <div className="flex items-center justify-between text-xs text-neutral-600">
                           <span>Products subtotal</span>
-                          <span className="font-bold text-neutral-900">?{subtotalNaira}</span>
+                          <span className="font-bold text-neutral-900">₦{subtotalNaira}</span>
                         </div>
                         {discountKobo > 0 && (
                           <div className="flex items-center justify-between text-xs text-emerald-700">
                             <span>Promo discount ({appliedPromo?.code})</span>
-                            <span className="font-bold">-?{discountFormatted}</span>
+                            <span className="font-bold">-₦{discountFormatted}</span>
                           </div>
                         )}
                         <div className="flex items-center justify-between text-xs text-neutral-600">
@@ -1977,7 +1977,7 @@ function CheckoutContent({
                               ? selectedArea
                                 ? deliveryFeeKobo === 0
                                   ? "Free"
-                                  : `?${deliveryFeeFormatted}`
+                                  : `₦${deliveryFeeFormatted}`
                                 : "Not selected"
                               : "Free"}
                           </span>

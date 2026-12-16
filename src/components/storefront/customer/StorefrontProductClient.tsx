@@ -259,7 +259,7 @@ function ProductContent({
               {product.name}
             </h1>
             <p className="text-2xl font-black text-[#14110F] tracking-tight mt-1">
-              ?{nairaPrice}
+              ₦{nairaPrice}
             </p>
           </div>
 
@@ -441,7 +441,7 @@ function ProductContent({
                   className="w-full border border-[#ECE6DC] bg-white hover:bg-[#F6F1E8] disabled:bg-gray-100 disabled:text-gray-400 disabled:cursor-not-allowed text-[#14110F] font-extrabold rounded-[15px] py-3.5 flex items-center justify-center gap-1.5 cursor-pointer transition-colors text-xs"
                 >
                   <ShoppingBag className="w-4 h-4 stroke-[2]" style={{ color: theme.accentHex }} />
-                  <span>{addedNotice ? "Added! ?" : "Add to bag"}</span>
+                  <span>{addedNotice ? "Added! ✓" : "Add to bag"}</span>
                 </button>
 
                 <button

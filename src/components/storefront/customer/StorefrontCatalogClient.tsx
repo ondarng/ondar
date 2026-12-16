@@ -957,7 +957,7 @@ function StorefrontCatalogInner({
                 {businessName}
               </b>
               <small className="block text-[11px] font-medium text-[#8B847C] truncate mt-0.5">
-                {[city, state].filter(Boolean).join(", ")} ? @{storeSlug}
+                {[city, state].filter(Boolean).join(", ")} · @{storeSlug}
               </small>
             </div>
           </Link>

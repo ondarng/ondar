@@ -199,45 +199,83 @@ export async function PATCH(
           where: { productId: id },
           select: { id: true, title: true, stockReserved: true },
         });
-        const reservedById = new Map(existingVariants.map((ev) => [ev.id, ev.stockReserved]));
-        const reservedByTitle = new Map(existingVariants.map((ev) => [ev.title.toLowerCase(), ev.stockReserved]));
+        const matchedIds = new Set<string>();
 
-        await tx.productVariant.deleteMany({
-          where: { productId: id },
-        });
+        for (const v of incomingVariants as any[]) {
+          const title = String(v.title || "").trim() || "Default";
+          const vp = v.priceNaira ? parseFloat(v.priceNaira) : NaN;
+          const vc = v.costNaira ? parseFloat(v.costNaira) : NaN;
+          const rawStock = typeof v.stockOnHand === "number" ? v.stockOnHand : parseInt(v.stockOnHand, 10);
+          const parsedStock = Number.isFinite(rawStock) && rawStock >= 0 ? Math.floor(rawStock) : 0;
+          const priceKobo =
+            Number.isFinite(vp) && vp >= 0
+              ? BigInt(Math.round(vp * 100))
+              : v.priceKobo
+              ? BigInt(v.priceKobo)
+              : null;
+          const costKobo =
+            Number.isFinite(vc) && vc >= 0
+              ? BigInt(Math.round(vc * 100))
+              : v.costKobo
+              ? BigInt(v.costKobo)
+              : null;
 
-        if (incomingVariants.length > 0) {
-          await tx.productVariant.createMany({
-            data: incomingVariants.map((v: any) => {
-              const title = String(v.title || "").trim() || "Default";
-              const vp = v.priceNaira ? parseFloat(v.priceNaira) : NaN;
-              const vc = v.costNaira ? parseFloat(v.costNaira) : NaN;
-              const rawStock = typeof v.stockOnHand === "number" ? v.stockOnHand : parseInt(v.stockOnHand, 10);
-              const preservedReserved =
-                (typeof v.id === "string" ? reservedById.get(v.id) : undefined) ??
-                reservedByTitle.get(title.toLowerCase()) ??
-                0;
-              return {
+          const matched =
+            (typeof v.id === "string"
+              ? existingVariants.find((ev) => ev.id === v.id && !matchedIds.has(ev.id))
+              : undefined) ??
+            existingVariants.find(
+              (ev) => ev.title.toLowerCase() === title.toLowerCase() && !matchedIds.has(ev.id)
+            );
+
+          if (matched) {
+            matchedIds.add(matched.id);
+            await tx.productVariant.update({
+              where: { id: matched.id },
+              data: {
+                title,
+                sku: v.sku ? String(v.sku).trim() : null,
+                priceKobo,
+                costKobo,
+                stockOnHand: parsedStock,
+                imageUrl: v.imageUrl || null,
+                options: v.options || {},
+              },
+            });
+          } else {
+            await tx.productVariant.create({
+              data: {
                 productId: id,
                 title,
                 sku: v.sku ? String(v.sku).trim() : null,
-                priceKobo: Number.isFinite(vp) && vp >= 0 ? BigInt(Math.round(vp * 100)) : (v.priceKobo ? BigInt(v.priceKobo) : null),
-                costKobo: Number.isFinite(vc) && vc >= 0 ? BigInt(Math.round(vc * 100)) : (v.costKobo ? BigInt(v.costKobo) : null),
-                stockOnHand: Number.isFinite(rawStock) && rawStock >= 0 ? Math.floor(rawStock) : 0,
-                stockReserved: preservedReserved,
+                priceKobo,
+                costKobo,
+                stockOnHand: parsedStock,
+                stockReserved: 0,
                 imageUrl: v.imageUrl || null,
                 options: v.options || {},
-              };
-            }),
-          });
+              },
+            });
+          }
+        }
 
+        const removableIds = existingVariants
+          .filter((ev) => !matchedIds.has(ev.id) && ev.stockReserved === 0)
+          .map((ev) => ev.id);
+        if (removableIds.length > 0) {
+          await tx.productVariant.deleteMany({
+            where: { id: { in: removableIds } },
+          });
+        }
+
+        if (incomingVariants.length > 0) {
           const totalStock = incomingVariants.reduce((sum: number, v: any) => {
             const qty = typeof v.stockOnHand === "number" ? v.stockOnHand : parseInt(v.stockOnHand, 10);
             return sum + (Number.isFinite(qty) && qty >= 0 ? Math.floor(qty) : 0);
           }, 0);
-
           updateData.stockOnHand = totalStock;
         }
+
       }
 
       return tx.product.update({

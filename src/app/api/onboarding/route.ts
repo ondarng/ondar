@@ -3,6 +3,8 @@ import { getCurrentMerchant } from "@/lib/auth";
 import { validateImageInput } from "@/lib/imageValidation";
 import { prisma } from "@/lib/prisma";
 import { CONFIG } from "@/lib/config";
+import { resolveBankAccount } from "@/lib/paystack";
+import { sendPayoutChangedEmail } from "@/lib/payoutEmail";
 import { validateAndNormalizeCustomerPhone } from "@/lib/phone";
 
 export async function GET() {
@@ -272,6 +274,15 @@ export async function POST(req: NextRequest) {
     }
 
     if (step === 4) {
+      if (merchant.onboardingState === "COMPLETED") {
+        return NextResponse.json(
+          {
+            success: false,
+            error: "Onboarding is already completed. Update your payout account from Payout Settings.",
+          },
+          { status: 403 }
+        );
+      }
       const { bankCode, bankName, accountNumber, accountName } = body;
 
       if (!bankCode || !bankName || !accountNumber || !accountName) {
@@ -279,6 +290,30 @@ export async function POST(req: NextRequest) {
           { success: false, error: "All bank account details are required." },
           { status: 400 }
         );
+      }
+
+      const cleanAccount = String(accountNumber).trim();
+      if (!/^\d{10}$/.test(cleanAccount)) {
+        return NextResponse.json(
+          { success: false, error: "Account number must be exactly 10 digits." },
+          { status: 400 }
+        );
+      }
+
+      let resolvedAccountName = String(accountName).trim();
+      if (CONFIG.ENABLE_PAYSTACK || process.env.PAYSTACK_SECRET_KEY) {
+        try {
+          const resolved = await resolveBankAccount(cleanAccount, String(bankCode).trim());
+          resolvedAccountName = resolved.account_name;
+        } catch {
+          return NextResponse.json(
+            {
+              success: false,
+              error: "Could not verify bank account details. Please check the bank and account number.",
+            },
+            { status: 400 }
+          );
+        }
       }
 
       // Check if merchant already has a business profile
@@ -308,7 +343,7 @@ export async function POST(req: NextRequest) {
           bankCode,
           bankName,
           accountNumber,
-          accountName: accountName.trim(),
+          accountName: resolvedAccountName,
           paystackSubaccountCode: subaccountCode,
           isVerified: true,
         },
@@ -317,7 +352,7 @@ export async function POST(req: NextRequest) {
           bankCode,
           bankName,
           accountNumber,
-          accountName: accountName.trim(),
+          accountName: resolvedAccountName,
           paystackSubaccountCode: subaccountCode,
           isVerified: true,
         },
@@ -330,6 +365,14 @@ export async function POST(req: NextRequest) {
           onboardingStep: Math.max(merchant.onboardingStep, 5),
           onboardingState: "COMPLETED",
         },
+      });
+
+      await sendPayoutChangedEmail({
+        toEmail: merchant.email,
+        storeName: businessName,
+        bankName: String(bankName).trim(),
+        maskedAccount: `••••••${cleanAccount.slice(-4)}`,
+        accountName: resolvedAccountName,
       });
 
       return NextResponse.json({ success: true, nextStep: 5 });

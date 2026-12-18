@@ -1,29 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-
-const RESERVED_SLUGS = new Set([
-  "admin",
-  "api",
-  "app",
-  "auth",
-  "billing",
-  "checkout",
-  "dashboard",
-  "help",
-  "login",
-  "ondar",
-  "pay",
-  "payment",
-  "register",
-  "root",
-  "settings",
-  "signup",
-  "status",
-  "support",
-  "terms",
-  "privacy",
-  "www",
-]);
+import { RESERVED_SLUGS } from "@/lib/reservedSlugs";
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);

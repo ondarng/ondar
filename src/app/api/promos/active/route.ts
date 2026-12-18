@@ -27,7 +27,6 @@ export async function GET(req: NextRequest) {
         OR: [
           { isAutomatic: true },
           { showTimer: true },
-          { expiresAt: { gt: now } },
         ],
       },
       orderBy: [{ isAutomatic: "desc" }, { showTimer: "desc" }, { createdAt: "desc" }],

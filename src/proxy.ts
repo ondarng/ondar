@@ -17,7 +17,11 @@ export function proxy(req: NextRequest) {
     const [targetSlug, ...segments] = rest.split("/");
     if (targetSlug) {
       const cleanSub = targetSlug.toLowerCase().trim();
-      const targetPath = segments.length > 0 ? `/${segments.join("/")}` : "/";
+      if (!/^[a-z0-9][a-z0-9-]*$/.test(cleanSub)) {
+        return NextResponse.next();
+      }
+      const rawPath = segments.length > 0 ? `/${segments.join("/")}` : "/";
+      const targetPath = rawPath.replace(/^\/+/, "/");
       return NextResponse.redirect(
         new URL(`${targetPath}${search}`, `https://${cleanSub}.${rootDomain}`),
         308

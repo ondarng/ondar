@@ -6,6 +6,7 @@ import { CONFIG } from "@/lib/config";
 import { resolveBankAccount } from "@/lib/paystack";
 import { sendPayoutChangedEmail } from "@/lib/payoutEmail";
 import { validateAndNormalizeCustomerPhone } from "@/lib/phone";
+import { RESERVED_SLUGS } from "@/lib/reservedSlugs";
 
 export async function GET() {
   const merchant = await getCurrentMerchant();
@@ -63,7 +64,26 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      const cleanSlug = slug.toLowerCase().trim().replace(/[^a-z0-9-]/g, "");
+      const cleanSlug = slug
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9-]/g, "")
+        .replace(/-+/g, "-")
+        .replace(/^-|-$/g, "");
+
+      if (cleanSlug.length < 3 || cleanSlug.length > 30) {
+        return NextResponse.json(
+          { success: false, error: "Store URL must be between 3 and 30 characters." },
+          { status: 400 }
+        );
+      }
+
+      if (RESERVED_SLUGS.has(cleanSlug)) {
+        return NextResponse.json(
+          { success: false, error: "This store URL is reserved for system use." },
+          { status: 400 }
+        );
+      }
 
       // Check if slug is taken by someone else
       const existingSlug = await prisma.businessProfile.findFirst({

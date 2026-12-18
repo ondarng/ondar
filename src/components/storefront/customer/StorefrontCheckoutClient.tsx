@@ -438,20 +438,20 @@ function CheckoutContent({
     return [
       {
         name: `${localCity} & Environs`,
-        deliveryName: "Standard Local Delivery",
-        feeKobo: 200000,
-        feeNaira: 2000,
+        deliveryName: "Ask the seller about delivery",
+        feeKobo: 0,
+        feeNaira: 0,
         isFree: false,
-        estimatedDelivery: "1–2 business days",
+        estimatedDelivery: "Ask the seller",
         isFallback: false,
       },
       {
         name: `Other areas in ${localState}`,
-        deliveryName: "State Delivery",
-        feeKobo: 350000,
-        feeNaira: 3500,
+        deliveryName: "Ask the seller about delivery",
+        feeKobo: 0,
+        feeNaira: 0,
         isFree: false,
-        estimatedDelivery: "2–3 business days",
+        estimatedDelivery: "Ask the seller",
         isFallback: true,
       },
     ];
@@ -1770,9 +1770,9 @@ function CheckoutContent({
                             <div className="p-3.5 rounded-xl bg-neutral-50 border border-neutral-200 flex items-start gap-3">
                               <Info className="w-4 h-4 text-neutral-500 flex-shrink-0 mt-0.5" />
                               <div className="text-xs text-neutral-600 leading-relaxed">
-                                <p className="font-bold text-neutral-800">Your fee will appear here</p>
+                                <p className="font-bold text-neutral-800">{hasRealRates ? "Your fee will appear here" : "Ask the seller about delivery"}</p>
                                 <p className="mt-0.5">
-                                  We calculate your fee from {businessName}&apos;s rates as soon as you pick an area.
+                                  {hasRealRates ? `We calculate your fee from ${businessName}'s rates as soon as you pick an area.` : "Delivery fees are confirmed directly with the seller."}
                                 </p>
                               </div>
                             </div>
@@ -1977,7 +1977,7 @@ function CheckoutContent({
                             {deliveryType === "delivery"
                               ? selectedArea
                                 ? deliveryFeeKobo === 0
-                                  ? "Free"
+                                  ? (!hasRealRates ? "Ask the seller" : "Free")
                                   : `₦${deliveryFeeFormatted}`
                                 : "Not selected"
                               : "Free"}
@@ -2105,7 +2105,7 @@ function CheckoutContent({
                     <div className="flex items-center justify-between text-gray-600">
                       <span>{deliveryType === "delivery" ? "Delivery" : "Pickup"}</span>
                       <span className="font-semibold text-gray-900">
-                        {deliveryFeeKobo === 0 ? "Free" : `₦${deliveryFeeFormatted}`}
+                        {deliveryFeeKobo === 0 ? (!hasRealRates && deliveryType === "delivery" ? "Ask the seller" : "Free") : `₦${deliveryFeeFormatted}`}
                       </span>
                     </div>
                     {processingFeeKobo > 0 && (

@@ -2,7 +2,7 @@ import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
-const DATA_URL_RE = /^data:(image\/[a-zA-Z0-9.+-]+);base64,([A-Za-z0-9+/=\s]+)$/i;
+const DATA_URL_RE = /^data:(image\/(?:png|jpe?g|webp|gif));base64,([A-Za-z0-9+/=\s]+)$/i;
 const CACHE_CONTROL = "public, max-age=31536000, immutable";
 
 export async function GET(
@@ -63,6 +63,8 @@ export async function GET(
         status: 304,
         headers: {
           "Cache-Control": CACHE_CONTROL,
+        "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": "sandbox; default-src 'none'",
           ETag: etag,
         },
       });
@@ -74,6 +76,8 @@ export async function GET(
         "Content-Type": contentType,
         "Content-Length": String(buffer.length),
         "Cache-Control": CACHE_CONTROL,
+        "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": "sandbox; default-src 'none'",
         ETag: etag,
       },
     });

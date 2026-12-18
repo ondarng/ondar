@@ -1,6 +1,6 @@
 export const MAX_IMAGE_DATA_URL_BYTES = 1_500_000;
 
-const ALLOWED_IMAGE_DATA_URL_REGEX = /^data:image\/(png|jpe?g|webp|gif|svg\+xml);base64,/i;
+const ALLOWED_IMAGE_DATA_URL_REGEX = /^data:image\/(png|jpe?g|webp|gif);base64,/i;
 
 export type ImageValidationResult =
   | { ok: true; value: string | null }

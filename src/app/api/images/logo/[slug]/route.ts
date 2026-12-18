@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
-const DATA_URL_RE = /^data:(image\/[a-zA-Z0-9.+-]+);base64,([A-Za-z0-9+/=\s]+)$/i;
+const RASTER_DATA_URL_RE = /^data:(image\/(?:png|jpe?g|webp|gif));base64,([A-Za-z0-9+/=\s]+)$/i;
 
 export async function GET(
   _req: NextRequest,
@@ -24,23 +24,8 @@ export async function GET(
       return NextResponse.json({ error: "Logo not found" }, { status: 404 });
     }
 
-    if (/^https?:\/\//i.test(logoUrl)) {
-      const upstream = await fetch(logoUrl, { signal: AbortSignal.timeout(4000) });
-      if (!upstream.ok) {
-        return NextResponse.json({ error: "Logo unavailable" }, { status: 404 });
-      }
-      const contentType = upstream.headers.get("content-type") || "image/png";
-      const buf = Buffer.from(await upstream.arrayBuffer());
-      return new NextResponse(buf, {
-        status: 200,
-        headers: {
-          "Content-Type": contentType,
-          "Cache-Control": "public, max-age=3600",
-        },
-      });
-    }
-
-    const match = DATA_URL_RE.exec(logoUrl);
+    // Never fetch arbitrary external URLs server-side (SSRF) and only serve stored raster data URLs.
+    const match = RASTER_DATA_URL_RE.exec(logoUrl);
     if (!match) {
       return NextResponse.json({ error: "Invalid logo format" }, { status: 404 });
     }
@@ -52,6 +37,8 @@ export async function GET(
       headers: {
         "Content-Type": contentType,
         "Cache-Control": "public, max-age=3600",
+        "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": "sandbox; default-src 'none'",
       },
     });
   } catch (err) {

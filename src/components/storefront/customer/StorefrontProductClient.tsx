@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { handleProductImageError } from "@/lib/productImageUrl";
 import { useRouter } from "next/navigation";
 import { Check, ShoppingBag, Truck, MessageCircle, Clock, ShieldCheck } from "lucide-react";
 import { CONFIG } from "@/lib/config";
@@ -195,7 +196,7 @@ function ProductContent({
           <div className="w-full aspect-[4/5] rounded-[24px] bg-neutral-100 overflow-hidden border border-[#ECE6DC]">
             <img
               src={currentImage}
-              alt={product.name}
+              alt={product.name} width={400} height={500} decoding="async" onError={handleProductImageError}
               className="w-full h-full object-cover"
             />
           </div>
@@ -214,7 +215,7 @@ function ProductContent({
                       : "border-[#ECE6DC] opacity-65 hover:opacity-100"
                   }`}
                 >
-                  <img src={url} alt={`Thumbnail ${idx + 1}`} className="w-full h-full object-contain rounded-lg" />
+                  <img src={url} alt={`Thumbnail ${idx + 1}`} width={56} height={56} decoding="async" onError={handleProductImageError} className="w-full h-full object-contain rounded-lg" />
                 </button>
               ))}
             </div>

@@ -26,6 +26,13 @@ export async function POST(req: NextRequest) {
     const cleanEmail = userData.user.email.toLowerCase().trim();
     const supabaseId = userData.user.id;
 
+    if (!userData.user.email_confirmed_at && !userData.user.confirmed_at) {
+      return NextResponse.json(
+        { success: false, error: "Email address is not verified." },
+        { status: 403 }
+      );
+    }
+
     let merchant = await prisma.merchant.findFirst({
       where: {
         OR: [
@@ -50,6 +57,11 @@ export async function POST(req: NextRequest) {
           businessProfile: true,
         },
       });
+    } else if (merchant.googleId && merchant.googleId !== supabaseId) {
+      return NextResponse.json(
+        { success: false, error: "Account provider mismatch." },
+        { status: 403 }
+      );
     } else if (supabaseId && !merchant.googleId) {
       merchant = await prisma.merchant.update({
         where: { id: merchant.id },
@@ -85,7 +97,7 @@ export async function POST(req: NextRequest) {
   } catch (error: any) {
     console.error("Session sync error:", error);
     return NextResponse.json(
-      { success: false, error: error?.message || "Failed to synchronize session." },
+      { success: false, error: "Failed to synchronize session." },
       { status: 500 }
     );
   }

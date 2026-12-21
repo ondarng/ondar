@@ -1,3 +1,4 @@
+import { handleApiError } from '@/lib/apiError';
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { supabase } from "@/lib/supabase";
@@ -95,10 +96,6 @@ export async function POST(req: NextRequest) {
 
     return response;
   } catch (error: any) {
-    console.error("Session sync error:", error);
-    return NextResponse.json(
-      { success: false, error: "Failed to synchronize session." },
-      { status: 500 }
-    );
+    return handleApiError(error, "Session sync error:", "Failed to synchronize session.", { success: false });
   }
 }

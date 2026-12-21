@@ -1,3 +1,4 @@
+import { handleApiError } from '@/lib/apiError';
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentMerchant } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -129,10 +130,6 @@ export async function GET(req: NextRequest) {
       alerts,
     });
   } catch (error: any) {
-    console.error("Notifications fetch error:", error);
-    return NextResponse.json(
-      { success: false, error: error?.message || "Failed to fetch notifications" },
-      { status: 500 }
-    );
+    return handleApiError(error, "Notifications fetch error:", error?.message || "Failed to fetch notifications", { success: false });
   }
 }

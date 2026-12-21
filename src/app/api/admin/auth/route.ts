@@ -1,3 +1,4 @@
+import { handleApiError } from '@/lib/apiError';
 import { NextRequest, NextResponse } from "next/server";
 import {
   verifyAdminPassword,
@@ -48,11 +49,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true });
   } catch (err: any) {
-    console.error("Admin login error:", err);
-    return NextResponse.json(
-      { success: false, error: "Failed to authenticate admin." },
-      { status: 500 }
-    );
+    return handleApiError(err, "Admin login error:", "Failed to authenticate admin.", { success: false });
   }
 }
 

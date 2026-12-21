@@ -1,3 +1,4 @@
+import { handleApiError } from '@/lib/apiError';
 import { NextRequest, NextResponse } from "next/server";
 import { isAdminAuthenticated } from "@/lib/adminAuth";
 import { prisma } from "@/lib/prisma";
@@ -225,10 +226,6 @@ export async function GET(req: NextRequest) {
       merchants: filtered,
     });
   } catch (err: any) {
-    console.error("Admin merchants fetch error:", err);
-    return NextResponse.json(
-      { success: false, error: "Failed to load merchants" },
-      { status: 500 }
-    );
+    return handleApiError(err, "Admin merchants fetch error:", "Failed to load merchants", { success: false });
   }
 }

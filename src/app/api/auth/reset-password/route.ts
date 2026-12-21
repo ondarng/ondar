@@ -1,3 +1,4 @@
+import { handleApiError } from '@/lib/apiError';
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import {
@@ -75,10 +76,6 @@ export async function POST(req: NextRequest) {
       redirectTo: merchant.onboardingState === "COMPLETED" ? "/dashboard" : "/onboarding",
     });
   } catch (error: unknown) {
-    console.error("Reset password error:", error);
-    return NextResponse.json(
-      { success: false, error: "An unexpected error occurred. Please try again." },
-      { status: 500 }
-    );
+    return handleApiError(error, "Reset password error:", "An unexpected error occurred. Please try again.", { success: false });
   }
 }

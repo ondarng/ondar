@@ -1,3 +1,4 @@
+import { handleApiError } from '@/lib/apiError';
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentMerchant } from "@/lib/auth";
 import { validateImageInput } from "@/lib/imageValidation";
@@ -201,11 +202,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true, profile: updatedProfile });
   } catch (error: unknown) {
-    console.error("Profile settings update error:", error);
-    return NextResponse.json(
-      { success: false, error: "Failed to update profile settings." },
-      { status: 500 }
-    );
+    return handleApiError(error, "Profile settings update error:", "Failed to update profile settings.", { success: false });
   }
 }
 
@@ -233,10 +230,6 @@ export async function PATCH(req: NextRequest) {
 
     return NextResponse.json({ success: true, profile });
   } catch (error: unknown) {
-    console.error("Template update error:", error);
-    return NextResponse.json(
-      { success: false, error: "Could not update the storefront template." },
-      { status: 500 }
-    );
+    return handleApiError(error, "Template update error:", "Could not update the storefront template.", { success: false });
   }
 }

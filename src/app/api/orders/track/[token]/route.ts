@@ -1,3 +1,4 @@
+import { handleApiError } from '@/lib/apiError';
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { maskEmail, maskFirstName, maskPhoneLast3 } from "@/lib/orderPrivacy";
@@ -83,7 +84,6 @@ export async function GET(
       },
     });
   } catch (err) {
-    console.error("Error fetching order tracking:", err);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    return handleApiError(err, "Error fetching order tracking:", "Internal server error");
   }
 }

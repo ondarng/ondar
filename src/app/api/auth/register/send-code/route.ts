@@ -1,3 +1,4 @@
+import { handleApiError } from '@/lib/apiError';
 import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
@@ -112,10 +113,6 @@ export async function POST(req: NextRequest) {
       email: cleanEmail,
     });
   } catch (error: unknown) {
-    console.error("[Register Send Code] Unexpected error:", error);
-    return NextResponse.json(
-      { success: false, error: "An unexpected error occurred during registration. Please try again." },
-      { status: 500 }
-    );
+    return handleApiError(error, "[Register Send Code] Unexpected error:", "An unexpected error occurred during registration. Please try again.", { success: false });
   }
 }

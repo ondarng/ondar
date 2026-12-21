@@ -1,3 +1,4 @@
+import { handleApiError } from '@/lib/apiError';
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentMerchant } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -203,7 +204,6 @@ export async function POST(req: NextRequest) {
     if (code === "P2002") {
       return NextResponse.json({ error: "You already have a promo code with that name." }, { status: 409 });
     }
-    console.error("Create promo error:", err);
-    return NextResponse.json({ error: "Failed to create promo code." }, { status: 500 });
+    return handleApiError(err, "Create promo error:", "Failed to create promo code.");
   }
 }

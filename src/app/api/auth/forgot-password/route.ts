@@ -1,3 +1,4 @@
+import { handleApiError } from '@/lib/apiError';
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { checkRateLimit } from "@/lib/rateLimit";
@@ -111,10 +112,6 @@ export async function POST(req: NextRequest) {
       message: "If an account exists with this email, a password reset link has been sent.",
     });
   } catch (error: unknown) {
-    console.error("Forgot password error:", error);
-    return NextResponse.json(
-      { success: false, error: "An unexpected error occurred. Please try again." },
-      { status: 500 }
-    );
+    return handleApiError(error, "Forgot password error:", "An unexpected error occurred. Please try again.", { success: false });
   }
 }

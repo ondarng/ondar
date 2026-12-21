@@ -1,3 +1,4 @@
+import { handleApiError } from '@/lib/apiError';
 import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
@@ -124,7 +125,6 @@ export async function POST(req: NextRequest) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
       return NextResponse.json({ success: false, error: "Payment is being prepared. Please try again." }, { status: 409 });
     }
-    console.error("Central Paystack payment initialization error:", error);
-    return NextResponse.json({ success: false, error: "Failed to initialize payment" }, { status: 500 });
+    return handleApiError(error, "Central Paystack payment initialization error:", "Failed to initialize payment", { success: false });
   }
 }

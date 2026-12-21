@@ -1,3 +1,4 @@
+import { handleApiError } from '@/lib/apiError';
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
@@ -30,7 +31,6 @@ export async function POST(req: NextRequest) {
     if (result === "mismatch") return NextResponse.json({ error: "Payment mismatch" }, { status: 400 });
     return NextResponse.json({ received: true, alreadyProcessed: result === "already_processed" });
   } catch (error) {
-    console.error("Paystack webhook error:", error);
-    return NextResponse.json({ error: "Webhook processing failed" }, { status: 500 });
+    return handleApiError(error, "Paystack webhook error:", "Webhook processing failed");
   }
 }

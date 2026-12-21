@@ -1,3 +1,4 @@
+import { handleApiError } from '@/lib/apiError';
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentMerchant } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -56,11 +57,7 @@ export async function PATCH(
 
     return NextResponse.json({ success: true, customer: updated });
   } catch (error: unknown) {
-    console.error("Update customer error:", error);
-    return NextResponse.json(
-      { success: false, error: "Failed to update customer." },
-      { status: 500 }
-    );
+    return handleApiError(error, "Update customer error:", "Failed to update customer.", { success: false });
   }
 }
 
@@ -85,10 +82,6 @@ export async function DELETE(
 
     return NextResponse.json({ success: true });
   } catch (error: unknown) {
-    console.error("Delete customer error:", error);
-    return NextResponse.json(
-      { success: false, error: "Failed to delete customer." },
-      { status: 500 }
-    );
+    return handleApiError(error, "Delete customer error:", "Failed to delete customer.", { success: false });
   }
 }

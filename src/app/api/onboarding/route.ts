@@ -1,3 +1,4 @@
+import { handleApiError } from '@/lib/apiError';
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentMerchant } from "@/lib/auth";
 import { validateImageInput } from "@/lib/imageValidation";
@@ -414,11 +415,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: false, error: "Invalid onboarding step." }, { status: 400 });
   } catch (error: unknown) {
-    console.error("Onboarding error:", error);
-    return NextResponse.json(
-      { success: false, error: "Failed to save onboarding details." },
-      { status: 500 }
-    );
+    return handleApiError(error, "Onboarding error:", "Failed to save onboarding details.", { success: false });
   }
 }
 

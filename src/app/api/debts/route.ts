@@ -1,3 +1,4 @@
+import { handleApiError } from '@/lib/apiError';
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentMerchant } from "@/lib/auth";
 import { extractIdempotencyKey } from "@/lib/idempotency";
@@ -14,8 +15,7 @@ export async function GET() {
     const debts = await loadMerchantDebts(merchant.id);
     return NextResponse.json({ debts });
   } catch (err) {
-    console.error("Load debts error:", err);
-    return NextResponse.json({ error: "Failed to load debts." }, { status: 500 });
+    return handleApiError(err, "Load debts error:", "Failed to load debts.");
   }
 }
 
@@ -134,7 +134,6 @@ export async function POST(req: NextRequest) {
       throw createErr;
     }
   } catch (err) {
-    console.error("Create debt error:", err);
-    return NextResponse.json({ error: "Failed to record debt." }, { status: 500 });
+    return handleApiError(err, "Create debt error:", "Failed to record debt.");
   }
 }

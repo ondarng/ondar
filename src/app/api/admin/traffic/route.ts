@@ -1,3 +1,4 @@
+import { handleApiError } from '@/lib/apiError';
 import { NextRequest, NextResponse } from "next/server";
 import { isAdminAuthenticated } from "@/lib/adminAuth";
 import { prisma } from "@/lib/prisma";
@@ -109,10 +110,6 @@ export async function GET(req: NextRequest) {
       recentVisits,
     });
   } catch (err) {
-    console.error("Admin traffic fetch error:", err);
-    return NextResponse.json(
-      { success: false, error: "Failed to load traffic analytics" },
-      { status: 500 }
-    );
+    return handleApiError(err, "Admin traffic fetch error:", "Failed to load traffic analytics", { success: false });
   }
 }

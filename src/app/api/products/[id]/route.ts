@@ -1,3 +1,4 @@
+import { handleApiError } from '@/lib/apiError';
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentMerchant } from "@/lib/auth";
 import { validateImageInput } from "@/lib/imageValidation";
@@ -302,10 +303,6 @@ export async function PATCH(
       },
     });
   } catch (error: unknown) {
-    console.error("Error updating product:", error);
-    return NextResponse.json(
-      { success: false, error: "Failed to update product." },
-      { status: 500 }
-    );
+    return handleApiError(error, "Error updating product:", "Failed to update product.", { success: false });
   }
 }

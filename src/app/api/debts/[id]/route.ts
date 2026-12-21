@@ -1,3 +1,4 @@
+import { handleApiError } from '@/lib/apiError';
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentMerchant } from "@/lib/auth";
 import { extractIdempotencyKey } from "@/lib/idempotency";
@@ -143,8 +144,7 @@ export async function PATCH(
       throw txErr;
     }
   } catch (err) {
-    console.error("Update debt error:", err);
-    return NextResponse.json({ error: "Failed to record payment." }, { status: 500 });
+    return handleApiError(err, "Update debt error:", "Failed to record payment.");
   }
 }
 
@@ -169,7 +169,6 @@ export async function DELETE(
 
     return NextResponse.json({ success: true });
   } catch (err) {
-    console.error("Delete debt error:", err);
-    return NextResponse.json({ error: "Failed to delete debt." }, { status: 500 });
+    return handleApiError(err, "Delete debt error:", "Failed to delete debt.");
   }
 }

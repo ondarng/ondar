@@ -1,3 +1,4 @@
+import { handleApiError } from '@/lib/apiError';
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentMerchant } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -21,11 +22,7 @@ export async function GET(req: NextRequest) {
       totalCount: customers.length,
     });
   } catch (error: unknown) {
-    console.error("Customers query error:", error);
-    return NextResponse.json(
-      { success: false, error: "Failed to fetch customers" },
-      { status: 500 }
-    );
+    return handleApiError(error, "Customers query error:", "Failed to fetch customers", { success: false });
   }
 }
 
@@ -92,10 +89,6 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true, customer: hydrated }, { status: 201 });
   } catch (error: unknown) {
-    console.error("Create customer error:", error);
-    return NextResponse.json(
-      { success: false, error: "Failed to save customer." },
-      { status: 500 }
-    );
+    return handleApiError(error, "Create customer error:", "Failed to save customer.", { success: false });
   }
 }

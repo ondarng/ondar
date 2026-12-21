@@ -1,3 +1,4 @@
+import { handleApiError } from '@/lib/apiError';
 import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { getCurrentMerchant } from "@/lib/auth";
@@ -213,7 +214,6 @@ export async function GET(req: NextRequest) {
       },
     });
   } catch (error: any) {
-    console.error("Orders query error:", error);
-    return NextResponse.json({ error: "Failed to load orders" }, { status: 500 });
+    return handleApiError(error, "Orders query error:", "Failed to load orders");
   }
 }

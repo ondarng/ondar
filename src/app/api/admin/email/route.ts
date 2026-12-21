@@ -1,3 +1,4 @@
+import { handleApiError } from '@/lib/apiError';
 import { NextRequest, NextResponse } from "next/server";
 import { isAdminAuthenticated } from "@/lib/adminAuth";
 import { prisma } from "@/lib/prisma";
@@ -257,10 +258,6 @@ export async function POST(req: NextRequest) {
       failures: failures.slice(0, 20),
     });
   } catch (err) {
-    console.error("Admin email broadcast error:", err);
-    return NextResponse.json(
-      { success: false, error: "Failed to process email broadcast." },
-      { status: 500 }
-    );
+    return handleApiError(err, "Admin email broadcast error:", "Failed to process email broadcast.", { success: false });
   }
 }

@@ -1,3 +1,4 @@
+import { handleApiError } from '@/lib/apiError';
 import { NextRequest, NextResponse } from "next/server";
 import * as Sentry from "@sentry/nextjs";
 import { getCurrentMerchant } from "@/lib/auth";
@@ -176,10 +177,6 @@ export async function POST(req: NextRequest) {
       errors,
     });
   } catch (error: any) {
-    console.error("Bulk product upload failed:", error);
-    return NextResponse.json(
-      { success: false, error: "Failed to process bulk upload." },
-      { status: 500 }
-    );
+    return handleApiError(error, "Bulk product upload failed:", "Failed to process bulk upload.", { success: false });
   }
 }

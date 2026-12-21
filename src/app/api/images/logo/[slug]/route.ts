@@ -1,3 +1,4 @@
+import { handleApiError } from '@/lib/apiError';
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
@@ -42,7 +43,6 @@ export async function GET(
       },
     });
   } catch (err) {
-    console.error("Logo image serve error:", err);
-    return NextResponse.json({ error: "Failed to load logo" }, { status: 500 });
+    return handleApiError(err, "Logo image serve error:", "Failed to load logo");
   }
 }

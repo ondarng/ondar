@@ -1,3 +1,4 @@
+import { handleApiError } from '@/lib/apiError';
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
@@ -89,7 +90,6 @@ export async function POST(
       { status: 201 }
     );
   } catch (err) {
-    console.error("Create order review error:", err);
-    return NextResponse.json({ error: "Failed to submit review." }, { status: 500 });
+    return handleApiError(err, "Create order review error:", "Failed to submit review.");
   }
 }

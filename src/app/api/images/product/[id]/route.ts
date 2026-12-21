@@ -1,3 +1,4 @@
+import { handleApiError } from '@/lib/apiError';
 import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
@@ -87,7 +88,6 @@ export async function GET(
       },
     });
   } catch (error) {
-    console.error("Product image serve error:", error);
-    return NextResponse.json({ error: "Failed to load image" }, { status: 500 });
+    return handleApiError(error, "Product image serve error:", "Failed to load image");
   }
 }

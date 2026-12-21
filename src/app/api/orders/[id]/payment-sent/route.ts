@@ -1,3 +1,4 @@
+import { handleApiError } from '@/lib/apiError';
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { CONFIG } from "@/lib/config";
@@ -131,10 +132,6 @@ export async function POST(
       paymentSentAt: now,
     });
   } catch (error: any) {
-    console.error("Payment sent update error:", error);
-    return NextResponse.json(
-      { error: error?.message || "Internal server error" },
-      { status: 500 }
-    );
+    return handleApiError(error, "Payment sent update error:", error?.message || "Internal server error");
   }
 }

@@ -1,3 +1,4 @@
+import { handleApiError } from '@/lib/apiError';
 import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import {
@@ -136,10 +137,6 @@ export async function POST(req: NextRequest) {
       expiresAt: expiresAt.toISOString(),
     });
   } catch (error: unknown) {
-    console.error("Payout reauth error:", error);
-    return NextResponse.json(
-      { success: false, error: "Authentication failed. Please try again." },
-      { status: 500 }
-    );
+    return handleApiError(error, "Payout reauth error:", "Authentication failed. Please try again.", { success: false });
   }
 }

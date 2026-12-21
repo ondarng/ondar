@@ -1,3 +1,4 @@
+import { handleApiError } from '@/lib/apiError';
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { verifyPassword, setSessionCookie } from "@/lib/auth";
@@ -62,10 +63,6 @@ export async function POST(req: NextRequest) {
       redirectTo,
     });
   } catch (error: unknown) {
-    console.error("Login error:", error);
-    return NextResponse.json(
-      { success: false, error: "An unexpected error occurred during login. Please try again." },
-      { status: 500 }
-    );
+    return handleApiError(error, "Login error:", "An unexpected error occurred during login. Please try again.", { success: false });
   }
 }

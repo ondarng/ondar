@@ -1,3 +1,4 @@
+import { handleApiError } from '@/lib/apiError';
 import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -73,10 +74,6 @@ export async function POST(req: NextRequest) {
         { status: 409 }
       );
     }
-    console.error("[Register Verify Code] Unexpected error:", error);
-    return NextResponse.json(
-      { success: false, error: "Could not complete registration. Please try again." },
-      { status: 500 }
-    );
+    return handleApiError(error, "[Register Verify Code] Unexpected error:", "Could not complete registration. Please try again.", { success: false });
   }
 }

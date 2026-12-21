@@ -18,35 +18,32 @@ export function MerchantBottomNav({
   onMore,
 }: MerchantBottomNavProps) {
   const [optimisticTab, setOptimisticTab] = useState<MerchantTab | null>(null);
-  const [fetchedBadgeCount, setFetchedBadgeCount] = useState<number>(0);
+  const [fetchedBadgeCount, setFetchedBadgeCount] = useState<number | null>(null);
 
   // Synchronize optimistic tab with authoritative route state
   useEffect(() => {
     setOptimisticTab(null);
   }, [active]);
 
+  // One source of truth: every tab shows the same server count
+  // (/api/orders/list counts.needsAttention). The per-page prop is only
+  // a first-paint fallback because pages compute it with different queries.
   useEffect(() => {
-    if (pendingBadgeCount !== undefined) return;
     let activeFetch = true;
     fetch("/api/orders/list?limit=1")
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (!activeFetch || !d) return;
-        const count =
-          typeof d?.counts?.needsAttention === "number"
-            ? d.counts.needsAttention
-            : typeof d?.needsAttention === "number"
-            ? d.needsAttention
-            : 0;
-        setFetchedBadgeCount(count);
+        const count = d?.counts?.needsAttention;
+        if (typeof count === "number") setFetchedBadgeCount(count);
       })
       .catch(() => {});
     return () => {
       activeFetch = false;
     };
-  }, [pendingBadgeCount]);
+  }, [active]);
 
-  const badgeCount = pendingBadgeCount ?? fetchedBadgeCount;
+  const badgeCount = fetchedBadgeCount ?? pendingBadgeCount ?? 0;
   const currentTab = optimisticTab || active;
 
   return (

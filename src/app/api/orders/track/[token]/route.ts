@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { maskEmail, maskFirstName, maskPhoneLast3 } from "@/lib/orderPrivacy";
+import { getOrderPresentationState } from "@/lib/orderPresentation";
 
 export async function GET(
   req: NextRequest,
@@ -32,7 +33,8 @@ export async function GET(
       return NextResponse.json({ error: "Order not found" }, { status: 404 });
     }
 
-    const bankDetails = order.merchant.payoutAccount
+    const presentation = getOrderPresentationState(order);
+    const bankDetails = presentation.showBankDetails && order.merchant.payoutAccount
       ? {
           bankName: order.merchant.payoutAccount.bankName,
           accountNumber: order.merchant.payoutAccount.accountNumber,

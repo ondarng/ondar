@@ -56,15 +56,23 @@ export async function POST(
       );
     }
 
+    const now = new Date();
+    if (order.holdExpiresAt && order.holdExpiresAt <= now) {
+      return NextResponse.json(
+        { error: "The payment hold for this order has expired. Please place a new order." },
+        { status: 409 }
+      );
+    }
+
     // Calculate locked hold from CONFIG.HOLD_HOURS while vendor verifies claimed payment
     const holdUntil = new Date(Date.now() + CONFIG.HOLD_HOURS * 60 * 60 * 1000);
-    const now = new Date();
 
     const updated = await prisma.$transaction(async (tx) => {
       const claim = await tx.order.updateMany({
         where: {
           id,
           orderStatus: "AWAITING_PAYMENT",
+          OR: [{ holdExpiresAt: null }, { holdExpiresAt: { gt: now } }],
         },
         data: {
           orderStatus: "PAYMENT_SENT",

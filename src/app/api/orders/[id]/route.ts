@@ -242,6 +242,33 @@ export async function PATCH(
           throw new OrderConflictError("Cannot confirm payment from this order state.");
         }
 
+        const wasCancelled = txOrder.orderStatus === "CANCELLED";
+        if (wasCancelled) {
+          for (const line of txOrder.lines) {
+            const product = await tx.product.findFirst({
+              where: { id: line.productId, merchantId: merchant.id },
+            });
+            if (product && product.trackStock) {
+              const available = product.stockOnHand - product.stockReserved;
+              if (available < line.quantity) {
+                throw new OrderConflictError(
+                  `Not enough available stock for ${line.name} to confirm this cancelled order.`
+                );
+              }
+              if ((line as any).variantId) {
+                const variant = await tx.productVariant.findUnique({
+                  where: { id: (line as any).variantId },
+                });
+                if (variant && variant.stockOnHand - variant.stockReserved < line.quantity) {
+                  throw new OrderConflictError(
+                    `Not enough available variant stock for ${line.name} to confirm this cancelled order.`
+                  );
+                }
+              }
+            }
+          }
+        }
+
         // Atomically claim AWAITING_PAYMENT -> PAID inside the transaction before touching stock
         const claim = await tx.order.updateMany({
           where: {
@@ -262,7 +289,6 @@ export async function PATCH(
         }
 
         // 1. Commit stock reduction (respecting product.trackStock)
-        const wasCancelled = txOrder.orderStatus === "CANCELLED";
         for (const line of txOrder.lines) {
           const product = await tx.product.findFirst({ where: { id: line.productId, merchantId: merchant.id } });
           if (product && product.trackStock) {

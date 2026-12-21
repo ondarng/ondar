@@ -1314,7 +1314,7 @@ export function OnboardingClient({ initialData }: { initialData?: OnboardingInit
                     Ondar will create your Paystack payout subaccount for this bank account.
                   </p>
                   <p className="text-xs text-neutral-500 leading-relaxed font-normal">
-                    No commission on your sales (founding-member price: ?{CONFIG.FOUNDING_PRICE_NAIRA.toLocaleString("en-NG")}/month after {CONFIG.TRIAL_DAYS} days free, kept for {CONFIG.FOUNDING_LOCK_MONTHS} months). Paystack’s standard processing fees apply only if you enable card/Paystack payments.
+                    No commission on your sales (founding-member price: ₦{CONFIG.FOUNDING_PRICE_NAIRA.toLocaleString("en-NG")}/month after {CONFIG.TRIAL_DAYS} days free, kept for {CONFIG.FOUNDING_LOCK_MONTHS} months). Paystack’s standard processing fees apply only if you enable card/Paystack payments.
                   </p>
                 </div>
 

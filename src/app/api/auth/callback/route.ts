@@ -77,6 +77,12 @@ export async function GET(req: NextRequest) {
     const email = data.user.email.toLowerCase().trim();
     const googleId = data.user.id;
 
+    if (!data.user.email_confirmed_at && !data.user.confirmed_at) {
+      const redirectUrl = new URL(errorBase);
+      redirectUrl.searchParams.set("error", "Email address is not verified.");
+      return NextResponse.redirect(redirectUrl);
+    }
+
     // Check if database URL is configured
     if (!process.env.DATABASE_URL) {
       console.error("DATABASE_URL is missing in environment variables on Vercel!");
@@ -107,6 +113,10 @@ export async function GET(req: NextRequest) {
           onboardingState: "IN_PROGRESS",
         },
       });
+    } else if (merchant.googleId && merchant.googleId !== googleId) {
+      const redirectUrl = new URL(errorBase);
+      redirectUrl.searchParams.set("error", "Account provider mismatch.");
+      return NextResponse.redirect(redirectUrl);
     } else if (!merchant.googleId) {
       merchant = await prisma.merchant.update({
         where: { id: merchant.id },

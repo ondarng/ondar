@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentMerchant } from "@/lib/auth";
 import { validateImageInput } from "@/lib/imageValidation";
 import { prisma } from "@/lib/prisma";
+import { RESERVED_SLUGS } from "@/lib/reservedSlugs";
 import { validateAndNormalizeCustomerPhone } from "@/lib/phone";
 
 const TEMPLATE_IDS = ["default", "fashion", "food", "electronics"] as const;
@@ -133,7 +134,7 @@ export async function POST(req: NextRequest) {
         "help", "login", "ondar", "pay", "payment", "register", "root",
         "settings", "signup", "status", "support", "terms", "privacy", "www",
       ]);
-      if (reserved.has(cleanSlug)) {
+      if (RESERVED_SLUGS.has(cleanSlug)) {
         return NextResponse.json(
           { success: false, error: "This store link is reserved." },
           { status: 400 }

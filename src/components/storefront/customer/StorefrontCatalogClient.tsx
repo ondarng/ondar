@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { handleProductImageError } from "@/lib/productImageUrl";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -957,7 +958,7 @@ function StorefrontCatalogInner({
                 {businessName}
               </b>
               <small className="block text-[11px] font-medium text-[#8B847C] truncate mt-0.5">
-                {[city, state].filter(Boolean).join(", ")} ? @{storeSlug}
+                {[city, state].filter(Boolean).join(", ")} · @{storeSlug}
               </small>
             </div>
           </Link>
@@ -1210,6 +1211,10 @@ function StorefrontCatalogInner({
                           src={imageUrl}
                           alt={p.name}
                           loading="lazy"
+                          width={400}
+                          height={500}
+                          decoding="async"
+                          onError={handleProductImageError}
                           className={`w-full h-full object-cover transition-transform duration-300 group-hover:scale-105 ${
                             isOutOfStock ? "opacity-55 grayscale-[25%]" : ""
                           }`}
@@ -1449,6 +1454,10 @@ function StorefrontCatalogInner({
                     <img
                       src={activeImg}
                       alt={selectedProduct.name}
+                      width={400}
+                      height={500}
+                      decoding="async"
+                      onError={handleProductImageError}
                       className="w-full h-full object-cover"
                     />
                   </div>
@@ -1468,7 +1477,7 @@ function StorefrontCatalogInner({
                         >
                           <img
                             src={url}
-                            alt=""
+                            alt="" width={56} height={56} decoding="async" onError={handleProductImageError}
                             className="w-full h-full object-contain rounded-lg"
                           />
                         </button>
@@ -1647,7 +1656,7 @@ function StorefrontCatalogInner({
                       <div className="w-14 h-14 rounded-[14px] bg-[#F6F1E8] p-1 flex items-center justify-center flex-shrink-0 overflow-hidden">
                         <img
                           src={item.imageUrl || "/sample-product.png"}
-                          alt={item.productName}
+                          alt={item.productName} width={56} height={56} decoding="async" onError={handleProductImageError}
                           className="w-full h-full object-contain rounded-lg"
                         />
                       </div>
@@ -2101,7 +2110,7 @@ function StorefrontCatalogInner({
                   <div className="w-11 h-11 rounded-xl bg-[#F6F1E8] p-1 flex items-center justify-center shrink-0">
                     <img
                       src={it.imageUrl || "/sample-product.png"}
-                      alt={it.productName}
+                      alt={it.productName} width={44} height={44} decoding="async" onError={handleProductImageError}
                       className="w-full h-full object-contain rounded-lg"
                     />
                   </div>

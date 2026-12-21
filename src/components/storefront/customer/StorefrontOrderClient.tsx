@@ -30,6 +30,7 @@ import { StorefrontHeader } from "./StorefrontHeader";
 import { StorefrontFooter } from "./StorefrontFooter";
 import { StorefrontSocialLinks } from "../StorefrontSocialLinks";
 import { getOrderTrackingUrl } from "@/lib/urls";
+import { getOrderPresentationState } from "@/lib/orderPresentation";
 import { captureReceiptElementAsPng } from "@/lib/receiptImage";
 import {
   formatToWhatsappNumber,
@@ -308,14 +309,8 @@ function OrderContent({
     return `₦${val.toLocaleString("en-NG")}`;
   };
 
-  const isPaid = order.paymentStatus === "PAID";
-  const isPaymentSent = order.orderStatus === "PAYMENT_SENT";
-  const isAwaitingPayment = order.paymentStatus === "AWAITING_PAYMENT" && !isPaymentSent;
-  const isPackaging = order.orderStatus === "TO_FULFIL";
-  const isReadyPickup = order.orderStatus === "READY_FOR_PICKUP";
-  const isOutForDelivery = order.orderStatus === "OUT_FOR_DELIVERY";
-  const isCompleted = order.orderStatus === "COMPLETED";
-  const isCancelled = order.orderStatus === "CANCELLED";
+  const presentation = getOrderPresentationState(order);
+  const { isPaid, isPaymentSent, isAwaitingPayment, isPackaging, isReadyPickup, isOutForDelivery, isCompleted, isCancelled, isExpired, showBankDetails, canSubmitPaymentSent } = presentation;
 
   const isPickup = order.deliveryType === "pickup";
 
@@ -425,7 +420,7 @@ function OrderContent({
                 <span className="px-2.5 py-1 rounded-full bg-[#FEF3C7] border border-[#FDE68A] text-[#92400E] text-[11px] font-bold">
                   Payment reported · Confirming
                 </span>
-              ) : isCancelled ? (
+              ) : isCancelled || isExpired ? (
                 <span className="px-2.5 py-1 rounded-full bg-red-50 border border-red-200 text-red-700 text-[11px] font-bold">
                   Order Cancelled
                 </span>
@@ -437,32 +432,27 @@ function OrderContent({
             </div>
 
             <div>
-              <h1 className="text-xl font-black text-neutral-900 tracking-tight">
-                {isCompleted
-                  ? "Order fulfilled successfully"
-                  : isOutForDelivery
-                  ? "Your order is on the way!"
-                  : isReadyPickup
-                  ? "Your order is ready for pickup"
-                  : isPackaging
-                  ? "Payment confirmed! Packing items"
-                  : isPaymentSent
-                  ? "Payment claim under review"
-                  : "Awaiting payment confirmation"}
-              </h1>
-              <p className="text-xs text-neutral-500 mt-1 leading-relaxed">
-                {isCompleted
-                  ? "This order has been completed and received. Thank you for shopping with us!"
-                  : isOutForDelivery
-                  ? "The vendor has handed your order to the dispatch rider. Ensure your phone is reachable."
-                  : isReadyPickup
-                  ? "Your items have been safely prepared. See the pickup instructions below."
-                  : isPackaging
-                  ? "The vendor has confirmed your payment and is currently preparing your order."
-                  : isPaymentSent
-                  ? "Your payment claim was recorded. The seller is verifying their bank account and will advance the tracking immediately."
-                  : "Complete your payment or submit your transfer confirmation below to secure your items."}
-              </p>
+              <h1 className="text-xl font-black text-neutral-900 tracking-tight">{presentation.heading}</h1>
+              <p className="text-xs text-neutral-500 mt-1 leading-relaxed">{presentation.description}</p>
+              {(isCancelled || isExpired) && (
+                <div className="pt-3 flex flex-wrap gap-2">
+                  <Link
+                    href={`/s/${storeSlug}`}
+                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-bold transition-colors"
+                  >
+                    <span>Order again</span>
+                  </Link>
+                  <a
+                    href={whatsappChatUrl || `/s/${storeSlug}`}
+                    target={whatsappChatUrl ? "_blank" : undefined}
+                    rel={whatsappChatUrl ? "noopener noreferrer" : undefined}
+                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-xs font-bold transition-colors"
+                  >
+                    <WhatsAppIcon className="w-3.5 h-3.5 text-[#25D366]" />
+                    <span>Chat with seller</span>
+                  </a>
+                </div>
+              )}
             </div>
 
             {/* Hold Timer or Last Updated Note */}
@@ -477,7 +467,7 @@ function OrderContent({
           {/* ============================================================== */}
           {/* BANK TRANSFER DETAILS CARD (If awaiting payment) */}
           {/* ============================================================== */}
-          {(isAwaitingPayment || isPaymentSent) && order.bankDetails && (
+          {showBankDetails && order.bankDetails && (
             <div className="bg-white border border-neutral-200 rounded-3xl p-5 space-y-3.5 shadow-2xs">
               <div className="flex items-center justify-between pb-2 border-b border-neutral-100">
                 <span className="text-xs font-bold text-neutral-900 flex items-center gap-1.5">
@@ -559,7 +549,7 @@ function OrderContent({
 
               {/* Action Buttons for Bank Transfer */}
               <div className="pt-2 border-t border-neutral-100 space-y-2">
-                {!isPaymentSent ? (
+                {canSubmitPaymentSent ? (
                   <button
                     type="button"
                     onClick={handleMarkPaymentSent}

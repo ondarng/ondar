@@ -9,3 +9,10 @@ export function getPublicProductImageUrl(image: { id?: string | null; url: strin
   }
   return image.url;
 }
+
+export function handleProductImageError(e: { currentTarget: HTMLImageElement }) {
+  const img = e.currentTarget;
+  if (img.dataset.fallbackApplied) return;
+  img.dataset.fallbackApplied = "1";
+  img.src = "/sample-product.png";
+}

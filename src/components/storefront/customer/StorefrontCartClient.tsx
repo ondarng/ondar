@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import { handleProductImageError } from "@/lib/productImageUrl";
 import { ArrowLeft, ArrowRight, ShoppingBag, Truck, Minus, Plus, X } from "lucide-react";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 import { getWhatsappChatUrl } from "@/lib/phone";
@@ -138,7 +139,7 @@ function CartContent({
                       {item.imageUrl ? (
                         <img
                           src={item.imageUrl}
-                          alt={item.productName}
+                          alt={item.productName} width={80} height={80} decoding="async" onError={handleProductImageError}
                           className="w-full h-full object-cover"
                         />
                       ) : (

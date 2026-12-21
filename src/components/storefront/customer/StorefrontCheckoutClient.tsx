@@ -3,6 +3,7 @@
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import * as Sentry from "@sentry/nextjs";
 import Link from "next/link";
+import { handleProductImageError } from "@/lib/productImageUrl";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -438,20 +439,20 @@ function CheckoutContent({
     return [
       {
         name: `${localCity} & Environs`,
-        deliveryName: "Standard Local Delivery",
-        feeKobo: 200000,
-        feeNaira: 2000,
+        deliveryName: "Ask the seller about delivery",
+        feeKobo: 0,
+        feeNaira: 0,
         isFree: false,
-        estimatedDelivery: "1–2 business days",
+        estimatedDelivery: "Ask the seller",
         isFallback: false,
       },
       {
         name: `Other areas in ${localState}`,
-        deliveryName: "State Delivery",
-        feeKobo: 350000,
-        feeNaira: 3500,
+        deliveryName: "Ask the seller about delivery",
+        feeKobo: 0,
+        feeNaira: 0,
         isFree: false,
-        estimatedDelivery: "2–3 business days",
+        estimatedDelivery: "Ask the seller",
         isFallback: true,
       },
     ];
@@ -1238,7 +1239,7 @@ function CheckoutContent({
                     <div className="w-16 h-16 rounded-xl bg-gray-50 overflow-hidden flex-shrink-0 border border-gray-100">
                       <img
                         src={it.imageUrl}
-                        alt={it.productName}
+                        alt={it.productName} width={64} height={64} decoding="async" onError={handleProductImageError}
                         className="w-full h-full object-cover"
                       />
                     </div>
@@ -1462,7 +1463,7 @@ function CheckoutContent({
                                   {it.imageUrl && it.imageUrl !== "/sample-product.png" ? (
                                     <img
                                       src={it.imageUrl}
-                                      alt={it.productName}
+                                      alt={it.productName} width={48} height={48} decoding="async" onError={handleProductImageError}
                                       className="w-full h-full object-cover"
                                     />
                                   ) : (
@@ -1770,9 +1771,9 @@ function CheckoutContent({
                             <div className="p-3.5 rounded-xl bg-neutral-50 border border-neutral-200 flex items-start gap-3">
                               <Info className="w-4 h-4 text-neutral-500 flex-shrink-0 mt-0.5" />
                               <div className="text-xs text-neutral-600 leading-relaxed">
-                                <p className="font-bold text-neutral-800">Your fee will appear here</p>
+                                <p className="font-bold text-neutral-800">{hasRealRates ? "Your fee will appear here" : "Ask the seller about delivery"}</p>
                                 <p className="mt-0.5">
-                                  We calculate your fee from {businessName}&apos;s rates as soon as you pick an area.
+                                  {hasRealRates ? `We calculate your fee from ${businessName}'s rates as soon as you pick an area.` : "Delivery fees are confirmed directly with the seller."}
                                 </p>
                               </div>
                             </div>
@@ -1953,7 +1954,7 @@ function CheckoutContent({
                       </span>
                       <span className="flex items-center gap-2 text-sm font-black text-neutral-900">
                         <span>
-                          ?{selectedArea || deliveryType === "pickup" ? totalFormatted : (discountedSubtotalKobo / 100).toLocaleString("en-NG")}
+                          ₦{selectedArea || deliveryType === "pickup" ? totalFormatted : (discountedSubtotalKobo / 100).toLocaleString("en-NG")}
                         </span>
                         <ChevronDown className={`w-4 h-4 text-neutral-500 transition-transform ${showOrderSummary ? "rotate-180" : ""}`} />
                       </span>
@@ -1963,12 +1964,12 @@ function CheckoutContent({
                       <div className="px-4 pb-4 pt-2 border-t border-neutral-100 space-y-2">
                         <div className="flex items-center justify-between text-xs text-neutral-600">
                           <span>Products subtotal</span>
-                          <span className="font-bold text-neutral-900">?{subtotalNaira}</span>
+                          <span className="font-bold text-neutral-900">₦{subtotalNaira}</span>
                         </div>
                         {discountKobo > 0 && (
                           <div className="flex items-center justify-between text-xs text-emerald-700">
                             <span>Promo discount ({appliedPromo?.code})</span>
-                            <span className="font-bold">-?{discountFormatted}</span>
+                            <span className="font-bold">-₦{discountFormatted}</span>
                           </div>
                         )}
                         <div className="flex items-center justify-between text-xs text-neutral-600">
@@ -1977,8 +1978,8 @@ function CheckoutContent({
                             {deliveryType === "delivery"
                               ? selectedArea
                                 ? deliveryFeeKobo === 0
-                                  ? "Free"
-                                  : `?${deliveryFeeFormatted}`
+                                  ? (!hasRealRates ? "Ask the seller" : "Free")
+                                  : `₦${deliveryFeeFormatted}`
                                 : "Not selected"
                               : "Free"}
                           </span>
@@ -2010,7 +2011,7 @@ function CheckoutContent({
                         <div className="w-16 h-16 rounded-xl bg-gray-50 overflow-hidden flex-shrink-0 border border-gray-100">
                           <img
                             src={it.imageUrl}
-                            alt={it.productName}
+                            alt={it.productName} width={64} height={64} decoding="async" onError={handleProductImageError}
                             className="w-full h-full object-cover"
                           />
                         </div>
@@ -2105,7 +2106,7 @@ function CheckoutContent({
                     <div className="flex items-center justify-between text-gray-600">
                       <span>{deliveryType === "delivery" ? "Delivery" : "Pickup"}</span>
                       <span className="font-semibold text-gray-900">
-                        {deliveryFeeKobo === 0 ? "Free" : `₦${deliveryFeeFormatted}`}
+                        {deliveryFeeKobo === 0 ? (!hasRealRates && deliveryType === "delivery" ? "Ask the seller" : "Free") : `₦${deliveryFeeFormatted}`}
                       </span>
                     </div>
                     {processingFeeKobo > 0 && (

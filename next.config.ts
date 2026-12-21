@@ -67,7 +67,7 @@ const nextConfig: NextConfig = {
       },
       // 3. Merchant Dashboard, Settings, Auth & API routes (Strictly no-store)
       {
-        source: "/((?:api|dashboard|orders|inventory|customers|settings|onboarding|login).*)",
+        source: "/((?:api/(?!images/)|dashboard|orders|inventory|customers|settings|onboarding|login).*)",
         headers: [
           {
             key: "Cache-Control",

@@ -14,16 +14,39 @@ interface MerchantBottomNavProps {
 
 export function MerchantBottomNav({
   active,
-  pendingBadgeCount = 0,
+  pendingBadgeCount,
   onMore,
 }: MerchantBottomNavProps) {
   const [optimisticTab, setOptimisticTab] = useState<MerchantTab | null>(null);
+  const [fetchedBadgeCount, setFetchedBadgeCount] = useState<number>(0);
 
   // Synchronize optimistic tab with authoritative route state
   useEffect(() => {
     setOptimisticTab(null);
   }, [active]);
 
+  useEffect(() => {
+    if (pendingBadgeCount !== undefined) return;
+    let activeFetch = true;
+    fetch("/api/orders/list?limit=1")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!activeFetch || !d) return;
+        const count =
+          typeof d.needsAttention === "number"
+            ? d.needsAttention
+            : typeof d.needsAttentionCount === "number"
+            ? d.needsAttentionCount
+            : 0;
+        setFetchedBadgeCount(count);
+      })
+      .catch(() => {});
+    return () => {
+      activeFetch = false;
+    };
+  }, [pendingBadgeCount]);
+
+  const badgeCount = pendingBadgeCount ?? fetchedBadgeCount;
   const currentTab = optimisticTab || active;
 
   return (
@@ -65,7 +88,7 @@ export function MerchantBottomNav({
         >
           <div className="relative">
             <ShoppingBag className="w-5 h-5" />
-            {pendingBadgeCount > 0 && (
+            {badgeCount > 0 && (
               <span className="absolute -top-1 -right-2 w-4 h-4 rounded-full bg-red-500 text-white text-[9px] font-bold flex items-center justify-center">
                 {pendingBadgeCount}
               </span>

@@ -6,6 +6,8 @@ import { extractIdempotencyKey } from "@/lib/idempotency";
 import { prisma } from "@/lib/prisma";
 import { getCustomCheckoutUrl } from "@/lib/urls";
 
+class CustomCheckoutValidationError extends Error {}
+
 export async function POST(req: NextRequest) {
   try {
     const merchant = await getCurrentMerchant();
@@ -60,6 +62,9 @@ export async function POST(req: NextRequest) {
         });
         if (!product) {
           throw new Error("A selected product does not belong to this store.");
+        }
+        if (product.variants && product.variants.length > 0) {
+          throw new CustomCheckoutValidationError("Custom links aren't available for products with sizes or options yet.");
         }
         const variant = item.variantId
           ? product.variants.find((v) => v.id === item.variantId)
@@ -166,6 +171,9 @@ export async function POST(req: NextRequest) {
       totalKobo: link.totalKobo.toString(),
     });
   } catch (error: unknown) {
+    if (error instanceof CustomCheckoutValidationError) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
     return handleApiError(error, "Custom checkout link creation error", "Failed to create custom checkout link");
   }
 }

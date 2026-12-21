@@ -219,43 +219,6 @@ export async function POST(req: NextRequest) {
           await (tx as any).$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
         }
 
-        const twoMinutesAgo = new Date(Date.now() - 2 * 60 * 1000);
-        const recentDuplicate =
-          typeof tx.order?.findFirst === "function"
-            ? await tx.order.findFirst({
-                where: {
-                  merchantId: profile.merchantId,
-                  customerPhone: customerPhone.trim(),
-                  deliveryAddress:
-                    deliveryType === "delivery"
-                      ? typeof deliveryAddress === "string"
-                        ? deliveryAddress.trim() || null
-                        : null
-                      : null,
-                  paymentRoute: resolvedPaymentRoute,
-                  paymentStatus: "AWAITING_PAYMENT",
-                  orderStatus: { not: "CANCELLED" },
-                  createdAt: { gte: twoMinutesAgo },
-                },
-                include: { lines: true },
-                orderBy: { createdAt: "desc" },
-              })
-            : null;
-        if (recentDuplicate && Array.isArray(recentDuplicate.lines)) {
-          const sameItems =
-            recentDuplicate.lines.length === items.length &&
-            items.every((ol: any) =>
-              recentDuplicate.lines.some(
-                (rl: any) =>
-                rl.productId === ol.productId &&
-                (rl.variantId ?? null) === (ol.variantId ?? null) &&
-                rl.quantity === Number(ol.quantity)
-              )
-            );
-          if (sameItems) {
-            return { order: recentDuplicate, deduplicated: true };
-          }
-        }
         if (idempotencyKey && tx.order?.findFirst) {
           const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000);
           const existingInTx = await tx.order.findFirst({

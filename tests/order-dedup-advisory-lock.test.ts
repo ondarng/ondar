@@ -28,6 +28,7 @@ vi.mock("@/lib/prisma", () => ({
         merchantId: "merch_1",
         slug: "amara",
         businessName: "Amara Studio",
+        deliveryEnabled: true,
         pickupEnabled: true,
         merchant: {
           plan: "PRO",
@@ -40,6 +41,7 @@ vi.mock("@/lib/prisma", () => ({
         merchantId: "merch_1",
         slug: "amara",
         businessName: "Amara Studio",
+        deliveryEnabled: true,
         pickupEnabled: true,
         merchant: {
           plan: "PRO",
@@ -61,7 +63,10 @@ vi.mock("@/lib/prisma", () => ({
           stockReserved: state.stockReserved,
           trackStock: true,
           status: "ACTIVE",
-          variants: [],
+          variants: [
+            { id: "var_1", title: "Red", stockOnHand: 5, stockReserved: 0, priceKobo: null },
+            { id: "var_2", title: "Blue", stockOnHand: 5, stockReserved: 0, priceKobo: null },
+          ],
         },
       ]),
     },
@@ -80,6 +85,8 @@ vi.mock("@/lib/prisma", () => ({
                 (o) =>
                   o.merchantId === where.merchantId &&
                   o.customerPhone === where.customerPhone &&
+                  (where.deliveryAddress === undefined || o.deliveryAddress === where.deliveryAddress) &&
+                  (where.paymentRoute === undefined || o.paymentRoute === where.paymentRoute) &&
                   (where.totalKobo === undefined || o.totalKobo === where.totalKobo) &&
                   o.paymentStatus === "AWAITING_PAYMENT" &&
                   o.createdAt >= where.createdAt.gte
@@ -93,6 +100,8 @@ vi.mock("@/lib/prisma", () => ({
               publicToken: `tok_${state.orders.length + 1}`,
               merchantId: data.merchantId,
               customerPhone: data.customerPhone,
+              deliveryAddress: data.deliveryAddress ?? null,
+              paymentRoute: data.paymentRoute,
               totalKobo: data.totalKobo,
               paymentStatus: data.paymentStatus,
               orderStatus: data.orderStatus,
@@ -193,5 +202,39 @@ describe("Order deduplication with advisory lock (no schema change)", () => {
     expect(state.stockReserved).toBe(2);
     expect(d1.publicToken).toBe(d2.publicToken);
     expect(d1.orderNumber).toBe(d2.orderNumber);
+  });
+
+  it("creates SEPARATE orders for different variant, quantity, delivery address, or buyer phone", async () => {
+    const postOrder = (overrides: Record<string, unknown> = {}) =>
+      ordersPost(
+        new NextRequest("http://localhost/api/orders", {
+          method: "POST",
+          body: JSON.stringify({
+            storeSlug: "amara",
+            customerName: "Ada",
+            customerPhone: "08012345678",
+            customerEmail: "ada@example.com",
+            deliveryType: "delivery",
+            deliveryState: "Enugu",
+            deliveryArea: "Independence Layout",
+            deliveryAddress: "14 Aina Street",
+            items: [{ productId: "prod_1", variantId: "var_1", quantity: 1 }],
+            ...overrides,
+          }),
+        })
+      );
+
+    const r1 = await postOrder();
+    const r2 = await postOrder({ items: [{ productId: "prod_1", variantId: "var_2", quantity: 1 }] }); // different variant
+    const r3 = await postOrder({ items: [{ productId: "prod_1", variantId: "var_1", quantity: 2 }] }); // different quantity
+    const r4 = await postOrder({ deliveryAddress: "99 Market Road" }); // different delivery address
+    const r5 = await postOrder({ customerPhone: "08099998888" }); // different buyer phone
+
+    expect(r1.status).toBeLessThan(300);
+    expect(r2.status).toBeLessThan(300);
+    expect(r3.status).toBeLessThan(300);
+    expect(r4.status).toBeLessThan(300);
+    expect(r5.status).toBeLessThan(300);
+    expect(state.orders.length).toBe(5);
   });
 });

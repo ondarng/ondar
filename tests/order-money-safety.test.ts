@@ -32,6 +32,8 @@ vi.mock("@/lib/prisma", () => {
           if (where?.id && o.id !== where.id) continue;
           if (where?.merchantId && o.merchantId !== where.merchantId) continue;
           if (where?.idempotencyKey && o.idempotencyKey !== where.idempotencyKey) continue;
+        if (where?.paymentRoute && o.paymentRoute !== where.paymentRoute) continue;
+        if (where?.customerPhone && o.customerPhone !== where.customerPhone) continue;
           if (where?.createdAt?.gte && o.createdAt < where.createdAt.gte) continue;
           return o;
         }
@@ -164,6 +166,10 @@ vi.mock("@/lib/prisma", () => {
           for (const o of state.orders.values()) {
             if (where?.merchantId && o.merchantId !== where.merchantId) continue;
             if (where?.idempotencyKey && o.idempotencyKey !== where.idempotencyKey) continue;
+        if (where?.paymentRoute && o.paymentRoute !== where.paymentRoute) continue;
+        if (where?.customerPhone && o.customerPhone !== where.customerPhone) continue;
+            if (where?.paymentRoute && o.paymentRoute !== where.paymentRoute) continue;
+            if (where?.customerPhone && o.customerPhone !== where.customerPhone) continue;
             if (where?.createdAt?.gte && o.createdAt < where.createdAt.gte) continue;
             return o;
           }

@@ -226,6 +226,12 @@ export async function POST(req: NextRequest) {
                 where: {
                   merchantId: profile.merchantId,
                   customerPhone: customerPhone.trim(),
+                  deliveryAddress:
+                    deliveryType === "delivery"
+                      ? typeof deliveryAddress === "string"
+                        ? deliveryAddress.trim() || null
+                        : null
+                      : null,
                   paymentRoute: resolvedPaymentRoute,
                   paymentStatus: "AWAITING_PAYMENT",
                   orderStatus: { not: "CANCELLED" },
@@ -240,7 +246,10 @@ export async function POST(req: NextRequest) {
             recentDuplicate.lines.length === items.length &&
             items.every((ol: any) =>
               recentDuplicate.lines.some(
-                (rl: any) => rl.productId === ol.productId && rl.quantity === Number(ol.quantity)
+                (rl: any) =>
+                rl.productId === ol.productId &&
+                (rl.variantId ?? null) === (ol.variantId ?? null) &&
+                rl.quantity === Number(ol.quantity)
               )
             );
           if (sameItems) {

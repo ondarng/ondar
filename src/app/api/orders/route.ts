@@ -220,17 +220,21 @@ export async function POST(req: NextRequest) {
         }
 
         const twoMinutesAgo = new Date(Date.now() - 2 * 60 * 1000);
-        const recentDuplicate = await tx.order.findFirst({
-          where: {
-            merchantId: profile.merchantId,
-            customerPhone: customerPhone.trim(),
-            paymentStatus: "AWAITING_PAYMENT",
-            orderStatus: { not: "CANCELLED" },
-            createdAt: { gte: twoMinutesAgo },
-          },
-          include: { lines: true },
-          orderBy: { createdAt: "desc" },
-        });
+        const recentDuplicate =
+          typeof tx.order?.findFirst === "function"
+            ? await tx.order.findFirst({
+                where: {
+                  merchantId: profile.merchantId,
+                  customerPhone: customerPhone.trim(),
+                  paymentRoute: resolvedPaymentRoute,
+                  paymentStatus: "AWAITING_PAYMENT",
+                  orderStatus: { not: "CANCELLED" },
+                  createdAt: { gte: twoMinutesAgo },
+                },
+                include: { lines: true },
+                orderBy: { createdAt: "desc" },
+              })
+            : null;
         if (recentDuplicate && Array.isArray(recentDuplicate.lines)) {
           const sameItems =
             recentDuplicate.lines.length === items.length &&
@@ -240,7 +244,7 @@ export async function POST(req: NextRequest) {
               )
             );
           if (sameItems) {
-            return { order: recentDuplicate, isDuplicate: true };
+            return { order: recentDuplicate, deduplicated: true };
           }
         }
         if (idempotencyKey && tx.order?.findFirst) {

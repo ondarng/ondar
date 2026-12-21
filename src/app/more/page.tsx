@@ -5,6 +5,9 @@ import { getStoreUrls } from "@/lib/urls";
 import { prisma } from "@/lib/prisma";
 import { businessInitials } from "@/lib/inventory";
 import { MoreMenuScreen } from "@/components/merchant/MoreMenuScreen";
+import { buildNeedsAttentionOrderOr } from "@/lib/orderAttention";
+
+export const dynamic = "force-dynamic";
 
 export default async function MorePage() {
   const merchant = await getCurrentMerchant();
@@ -27,7 +30,7 @@ export default async function MorePage() {
   const pendingCount = await prisma.order.count({
     where: {
       merchantId: merchant.id,
-      paymentStatus: "AWAITING_PAYMENT",
+      OR: buildNeedsAttentionOrderOr(),
     },
   });
 

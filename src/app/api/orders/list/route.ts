@@ -4,6 +4,7 @@ import { Prisma } from "@prisma/client";
 import { getCurrentMerchant } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { triggerLazyHoldRelease } from "@/lib/holdExpiry";
+import { buildNeedsAttentionOrderOr } from "@/lib/orderAttention";
 
 export async function GET(req: NextRequest) {
   try {
@@ -30,11 +31,12 @@ export async function GET(req: NextRequest) {
       merchantId: merchant.id,
     };
 
-    const needsAttentionOr: Prisma.OrderWhereInput[] = [
-      { flag: { not: null } },
-      { paymentStatus: "AWAITING_PAYMENT", orderStatus: { not: "CANCELLED" } },
-      { orderStatus: "TO_FULFIL" },
-    ];
+    const needsAttentionOr: Prisma.OrderWhereInput[] = buildNeedsAttentionOrderOr();
+
+
+
+
+
 
     // Needs attention filter
     if (tab === "needs_attention") {

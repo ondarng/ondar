@@ -2,6 +2,9 @@ import { redirect } from "next/navigation";
 import { getCurrentMerchant } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { OrdersClient } from "@/components/orders/OrdersClient";
+import { buildNeedsAttentionOrderOr } from "@/lib/orderAttention";
+
+export const dynamic = "force-dynamic";
 
 export default async function OrdersPage() {
   const merchant = await getCurrentMerchant();
@@ -49,11 +52,7 @@ export default async function OrdersPage() {
       prisma.order.count({
         where: {
           merchantId: merchant.id,
-          OR: [
-            { flag: { not: null } },
-            { paymentStatus: "AWAITING_PAYMENT", orderStatus: { not: "CANCELLED" } },
-            { orderStatus: "TO_FULFIL" },
-          ],
+          OR: buildNeedsAttentionOrderOr(),
         },
       }),
       prisma.product.findMany({

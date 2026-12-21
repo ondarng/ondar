@@ -8,7 +8,10 @@ import { ONDAR_SUPPORT_WHATSAPP } from "@/lib/constants";
 import { CONFIG } from "@/lib/config";
 import { prisma } from "@/lib/prisma";
 import { computeDashboardOrderSummary } from "@/lib/dashboardMetrics";
+import { isOrderNeedingAttention } from "@/lib/orderAttention";
 import { DashboardClient } from "./DashboardClient";
+
+export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
   const merchant = await getCurrentMerchant();
@@ -98,6 +101,7 @@ export default async function DashboardPage() {
   } = computeDashboardOrderSummary(orders, products, now);
 
   const newOrdersToday = orders.filter((o: any) => (o.createdAt ? new Date(o.createdAt) >= startOfToday : false));
+  const needsAttentionOrdersCount = orders.filter((o: any) => isOrderNeedingAttention(o)).length;
 
   // 6. Low stock products (stockOnHand <= 2)
   const lowStockProducts = products.filter((p) => (p.stockOnHand ?? 0) <= 2 && p.trackStock);
@@ -273,6 +277,7 @@ export default async function DashboardPage() {
         estProfit: estProfitNaira,
         pendingPayments: pendingNaira,
         pendingOrdersCount: pendingOrders.length,
+        needsAttentionOrdersCount,
         todaySales: todayPaidNaira,
         todayTransactionsCount: periodHistory.today.transactionsCount,
         newOrdersTodayCount: newOrdersToday.length,

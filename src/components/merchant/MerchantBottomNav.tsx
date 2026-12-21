@@ -12,30 +12,57 @@ interface MerchantBottomNavProps {
   onMore?: () => void;
 }
 
+let cachedAttentionCount: number | null = null;
+
+export function resetMerchantNavBadgeCache() {
+  cachedAttentionCount = null;
+}
+
+export function setMerchantNavBadgeCache(count: number) {
+  cachedAttentionCount = count;
+}
+
 export function MerchantBottomNav({
   active,
   pendingBadgeCount,
   onMore,
 }: MerchantBottomNavProps) {
   const [optimisticTab, setOptimisticTab] = useState<MerchantTab | null>(null);
-  const [fetchedBadgeCount, setFetchedBadgeCount] = useState<number | null>(null);
+  const [fetchedBadgeCount, setFetchedBadgeCount] = useState<number | null>(() => {
+    if (active === "orders" && typeof pendingBadgeCount === "number") {
+      cachedAttentionCount = pendingBadgeCount;
+      return pendingBadgeCount;
+    }
+    return cachedAttentionCount;
+  });
 
   // Synchronize optimistic tab with authoritative route state
   useEffect(() => {
     setOptimisticTab(null);
   }, [active]);
 
-  // One source of truth: every tab shows the same server count
-  // (/api/orders/list counts.needsAttention). The per-page prop is only
-  // a first-paint fallback because pages compute it with different queries.
+  // Keep shared cache immediately in sync when OrdersClient updates counts.needsAttention
+  useEffect(() => {
+    if (active === "orders" && typeof pendingBadgeCount === "number") {
+      cachedAttentionCount = pendingBadgeCount;
+      setFetchedBadgeCount(pendingBadgeCount);
+    }
+  }, [active, pendingBadgeCount]);
+
+  // One source of truth: every tab shows the same live server count
+  // (/api/orders/list counts.needsAttention). Module-level cache prevents
+  // Next.js prefetched Router Cache props from flashing a stale badge on tab switch.
   useEffect(() => {
     let activeFetch = true;
-    fetch("/api/orders/list?limit=1")
+    fetch("/api/orders/list?limit=1", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (!activeFetch || !d) return;
         const count = d?.counts?.needsAttention;
-        if (typeof count === "number") setFetchedBadgeCount(count);
+        if (typeof count === "number") {
+          cachedAttentionCount = count;
+          setFetchedBadgeCount(count);
+        }
       })
       .catch(() => {});
     return () => {
@@ -86,8 +113,8 @@ export function MerchantBottomNav({
           <div className="relative">
             <ShoppingBag className="w-5 h-5" />
             {badgeCount > 0 && (
-              <span className="absolute -top-1 -right-2 w-4 h-4 rounded-full bg-red-500 text-white text-[9px] font-bold flex items-center justify-center">
-                {pendingBadgeCount}
+              <span className="absolute -top-1 -right-2 min-w-4 h-4 px-1 rounded-full bg-red-500 text-white text-[9px] font-bold flex items-center justify-center">
+                {badgeCount > 99 ? "99+" : badgeCount}
               </span>
             )}
           </div>

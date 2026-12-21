@@ -5,6 +5,9 @@ import { getStoreUrls } from "@/lib/urls";
 import { prisma } from "@/lib/prisma";
 import { businessInitials } from "@/lib/inventory";
 import { InventoryClient, type InventoryProduct } from "./InventoryClient";
+import { buildNeedsAttentionOrderOr } from "@/lib/orderAttention";
+
+export const dynamic = "force-dynamic";
 
 export default async function InventoryPage() {
   const merchant = await getCurrentMerchant();
@@ -42,7 +45,7 @@ export default async function InventoryPage() {
       prisma.order.count({
         where: {
           merchantId: merchant.id,
-          paymentStatus: "AWAITING_PAYMENT",
+          OR: buildNeedsAttentionOrderOr(),
         },
       }),
     ]);

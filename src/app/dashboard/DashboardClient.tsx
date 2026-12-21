@@ -73,6 +73,7 @@ interface DashboardMetrics {
   estProfit: number;
   pendingPayments: number;
   pendingOrdersCount: number;
+  needsAttentionOrdersCount?: number;
   todaySales: number;
   todayTransactionsCount: number;
   newOrdersTodayCount: number;
@@ -367,7 +368,7 @@ export function DashboardClient({
     }
   };
 
-  const totalPendingBadgeCount = metrics.pendingOrdersCount + metrics.newOrdersTodayCount;
+  const totalPendingBadgeCount = metrics.needsAttentionOrdersCount ?? metrics.pendingOrdersCount;
 
   if (isAddProductOpen) {
     return (

@@ -4,6 +4,9 @@ import { redirect } from "next/navigation";
 import { getStoreUrls } from "@/lib/urls";
 import { prisma } from "@/lib/prisma";
 import { StorefrontHub, type StorefrontProduct } from "@/components/storefront/StorefrontHub";
+import { buildNeedsAttentionOrderOr } from "@/lib/orderAttention";
+
+export const dynamic = "force-dynamic";
 
 interface PageProps {
   searchParams: Promise<{
@@ -58,7 +61,7 @@ export default async function StorefrontPage({ searchParams }: PageProps) {
   const pendingCount = await prisma.order.count({
     where: {
       merchantId: merchant.id,
-      paymentStatus: "AWAITING_PAYMENT",
+      OR: buildNeedsAttentionOrderOr(),
     },
   });
 

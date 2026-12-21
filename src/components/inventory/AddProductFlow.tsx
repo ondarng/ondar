@@ -158,6 +158,11 @@ export function AddProductFlow({
       }
     }
 
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      setError("You appear to be offline. Reconnect and tap Save again to retry.");
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       const res = await fetch("/api/products", {

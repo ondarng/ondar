@@ -6,6 +6,10 @@ export async function compressImageFileToDataUrl(
   file: File,
   options: { maxWidth?: number; maxHeight?: number; quality?: number } = {}
 ): Promise<string> {
+  if (file.type === "image/svg+xml") {
+    throw new Error("SVG images are not supported. Please upload a PNG, JPEG, or WebP photo.");
+  }
+
   const { maxWidth = 800, maxHeight = 800, quality = 0.7 } = options;
 
   // Read raw file first

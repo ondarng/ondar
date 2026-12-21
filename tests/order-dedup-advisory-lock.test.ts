@@ -154,6 +154,10 @@ vi.mock("@/lib/prisma", () => ({
           }),
         },
         stockAudit: { create: vi.fn() },
+        productVariant: {
+          findUnique: vi.fn(async () => ({ id: "var_1", stockOnHand: 5, stockReserved: 0 })),
+          update: vi.fn(),
+        },
         customer: { upsert: vi.fn() },
         orderEvent: { create: vi.fn() },
       };

@@ -33,10 +33,10 @@ export function MerchantBottomNav({
       .then((d) => {
         if (!activeFetch || !d) return;
         const count =
-          typeof d.needsAttention === "number"
+          typeof d?.counts?.needsAttention === "number"
+            ? d.counts.needsAttention
+            : typeof d?.needsAttention === "number"
             ? d.needsAttention
-            : typeof d.needsAttentionCount === "number"
-            ? d.needsAttentionCount
             : 0;
         setFetchedBadgeCount(count);
       })

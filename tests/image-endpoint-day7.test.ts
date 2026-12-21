@@ -72,7 +72,7 @@ describe("Day 7 /api/images/product/[id] & SSR HTML payload", () => {
 
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("image/png");
-    expect(res.headers.get("cache-control")).toBe("public, max-age=31536000, immutable");
+    expect(res.headers.get("cache-control")).toBe("public, max-age=31536000, s-maxage=31536000, immutable");
     const etag = res.headers.get("etag");
     expect(etag).toBeTruthy();
 

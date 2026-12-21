@@ -223,7 +223,7 @@ describe("Day 8 Fix 2: Serializable isolation & variant reservation", () => {
     ]);
   });
 
-  it("reserves variant stock and uses Serializable isolation in POST /api/custom-checkout", async () => {
+  it("blocks variant products in POST /api/custom-checkout (STK-02 mitigation)", async () => {
     const req = new NextRequest("http://localhost/api/custom-checkout", {
       method: "POST",
       body: JSON.stringify({
@@ -240,9 +240,9 @@ describe("Day 8 Fix 2: Serializable isolation & variant reservation", () => {
     });
 
     const res = await postCustomCheckout(req);
-    expect(res.status).toBe(200);
-    expect(state.variantReserved).toBe(1);
-    expect(state.stockReserved).toBe(1);
+    expect(res.status).toBe(400);
+    expect(state.variantReserved).toBe(0);
+    expect(state.stockReserved).toBe(0);
     expect(state.isolationLevels).toContain(Prisma.TransactionIsolationLevel.Serializable);
   });
 });

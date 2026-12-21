@@ -1,4 +1,5 @@
 import * as Sentry from "@sentry/nextjs";
+import { scrubSentryEvent } from "@/lib/sentryScrub";
 
 export async function register() {
   const dsn = process.env.SENTRY_DSN || process.env.NEXT_PUBLIC_SENTRY_DSN;
@@ -7,6 +8,7 @@ export async function register() {
     Sentry.init({
       dsn: dsn || undefined,
       enabled: Boolean(dsn),
+      beforeSend: scrubSentryEvent,
       tracesSampleRate: 0.1,
     });
   }

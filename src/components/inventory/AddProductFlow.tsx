@@ -1,4 +1,5 @@
 "use client";
+import * as Sentry from "@sentry/nextjs";
 
 import React, { useMemo, useState } from "react";
 import {
@@ -102,7 +103,8 @@ export function AddProductFlow({
         if (compressed) {
           setImages((prev) => (prev.length < 8 ? [...prev, compressed] : prev));
         }
-      } catch {
+      } catch (err) {
+      Sentry.captureException(err);
         setError("Could not process one of the selected images. Please try another photo.");
       }
     }
@@ -191,7 +193,8 @@ export function AddProductFlow({
       } else {
         onSuccess(data.product);
       }
-    } catch {
+    } catch (err) {
+      Sentry.captureException(err);
       setError("Network error. Please try again.");
     } finally {
       setIsSubmitting(false);

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentMerchant } from "@/lib/auth";
 import { validateImageInput } from "@/lib/imageValidation";
 import { prisma } from "@/lib/prisma";
+import { handleApiError } from "@/lib/apiError";
 
 export async function GET() {
   const merchant = await getCurrentMerchant();
@@ -234,7 +235,8 @@ export async function POST(req: NextRequest) {
       },
     });
   } catch (error: unknown) {
-    console.error("Error creating product:", error);
+    return handleApiError(error, "Error creating product", "Failed to create product");
+    if (false) console.error("Error creating product:", error);
     return NextResponse.json(
       { success: false, error: "Failed to create product." },
       { status: 500 }

@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { detectInAppBrowser } from "@/lib/inAppBrowser";
+import { InAppBrowserBanner } from "@/components/auth/InAppBrowserBanner";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { HelpCircle, Eye, EyeOff, ArrowRight, Loader2 } from "lucide-react";
@@ -17,6 +19,9 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const [inApp] = useState(() =>
+    detectInAppBrowser(typeof navigator !== "undefined" ? navigator.userAgent : "")
+  );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [otpToken, setOtpToken] = useState<string | null>(null);
@@ -215,6 +220,8 @@ export default function RegisterPage() {
           </p>
         </section>
 
+        {inApp.isInApp && <InAppBrowserBanner />}
+
         {/* Error Alert */}
         {errorMessage && (
           <div className="mt-4 p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl font-medium animate-in fade-in duration-200">
@@ -352,7 +359,9 @@ export default function RegisterPage() {
             </p>
           </div>
 
-          {/* Google Sign-In Button */}
+          {!inApp.hideGoogle && (
+            <>
+              {/* Google Sign-In Button */}
           <button
             type="button"
             onClick={handleGoogleSignIn}
@@ -366,6 +375,9 @@ export default function RegisterPage() {
             )}
             <span>Continue with Google</span>
           </button>
+
+            </>
+          )}
 
           {/* Age & Terms Checkbox */}
           <label className="flex items-start gap-2.5 cursor-pointer mt-1 select-none">

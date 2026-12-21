@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
+import { detectInAppBrowser } from "@/lib/inAppBrowser";
+import { InAppBrowserBanner } from "@/components/auth/InAppBrowserBanner";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { HelpCircle, Eye, EyeOff, ArrowRight, Loader2, ShieldCheck, AlertTriangle } from "lucide-react";
@@ -15,6 +17,9 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const [inApp] = useState(() =>
+    detectInAppBrowser(typeof navigator !== "undefined" ? navigator.userAgent : "")
+  );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   React.useEffect(() => {
@@ -229,6 +234,8 @@ export default function LoginPage() {
           </p>
         </section>
 
+        {inApp.isInApp && <InAppBrowserBanner />}
+
         {/* Error Alert with helpful Forgot Password link */}
         {errorMessage && (
           <div className="mb-4 p-3.5 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl font-medium animate-in fade-in duration-200 flex items-start gap-2.5">
@@ -332,7 +339,9 @@ export default function LoginPage() {
               )}
             </button>
 
-            <p className="text-xs text-neutral-500 text-center font-normal mt-1">
+          {!inApp.hideGoogle && (
+            <>
+              <p className="text-xs text-neutral-500 text-center font-normal mt-1">
               Or use your Google account
             </p>
 
@@ -350,6 +359,9 @@ export default function LoginPage() {
             )}
             <span>Continue with Google</span>
           </button>
+
+            </>
+          )}
 
           {/* Security Cookie Note */}
           <div className="flex items-start gap-2.5 mt-2 px-1">

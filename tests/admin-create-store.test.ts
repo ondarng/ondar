@@ -21,6 +21,14 @@ const {
   mockSetSessionCookie: vi.fn(),
 }));
 
+vi.mock("@/lib/supabase", () => ({
+  supabase: {
+    auth: {
+      getUser: vi.fn(),
+    },
+  },
+}));
+
 vi.mock("@/lib/adminAuth", () => ({
   isAdminAuthenticated: mockIsAdminAuth,
 }));

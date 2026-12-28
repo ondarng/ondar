@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
+import { parseWhatsappProductList } from "@/lib/whatsappImport";
+import { formatToWhatsappNumber, getWhatsappChatUrl } from "@/lib/phone";
 import {
   ShieldCheck,
   Store,
@@ -24,6 +26,8 @@ import {
   ChevronDown,
   ChevronUp,
   AlertCircle,
+  Plus,
+  X,
   Sparkles,
   Trash2,
   Mail,
@@ -128,6 +132,76 @@ export function AdminDashboardClient({ initialAuthenticated }: { initialAuthenti
   const [savingBillingId, setSavingBillingId] = useState<string | null>(null);
   const [generatingClaimId, setGeneratingClaimId] = useState<string | null>(null);
   const [claimUrls, setClaimUrls] = useState<Record<string, string>>({});
+
+  // Create Store Modal State
+  const [isCreateStoreOpen, setIsCreateStoreOpen] = useState(false);
+  const [csBusinessName, setCsBusinessName] = useState("");
+  const [csSlug, setCsSlug] = useState("");
+  const [csSlugTouched, setCsSlugTouched] = useState(false);
+  const [csWhatsapp, setCsWhatsapp] = useState("");
+  const [csCity, setCsCity] = useState("Lagos");
+  const [csState, setCsState] = useState("Lagos");
+  const [csBrandColor, setCsBrandColor] = useState("#14110F");
+  const [csProductsText, setCsProductsText] = useState("");
+  const [csSubmitting, setCsSubmitting] = useState(false);
+  const [csError, setCsError] = useState<string | null>(null);
+  const [csResult, setCsResult] = useState<{
+    businessName: string;
+    slug: string;
+    productCount: number;
+    claimUrl: string;
+    storeUrl: string;
+    whatsappShareUrl: string | null;
+  } | null>(null);
+
+  const csParsedProducts = useMemo(() => parseWhatsappProductList(csProductsText), [csProductsText]);
+
+  const handleCreateStore = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (csSubmitting) return;
+    setCsSubmitting(true);
+    setCsError(null);
+    try {
+      const res = await fetch("/api/admin/merchants/create-store", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          businessName: csBusinessName.trim(),
+          slug: csSlug.trim() || csBusinessName.trim(),
+          whatsappNumber: csWhatsapp.trim(),
+          city: csCity.trim() || "Lagos",
+          state: csState.trim() || "Lagos",
+          brandColor: csBrandColor,
+          productsText: csProductsText,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setCsResult(data);
+        fetchMerchants();
+      } else {
+        setCsError(data.error || "Could not create store.");
+      }
+    } catch {
+      setCsError("Network error creating store.");
+    } finally {
+      setCsSubmitting(false);
+    }
+  };
+
+  const resetCreateStoreModal = () => {
+    setIsCreateStoreOpen(false);
+    setCsBusinessName("");
+    setCsSlug("");
+    setCsSlugTouched(false);
+    setCsWhatsapp("");
+    setCsCity("Lagos");
+    setCsState("Lagos");
+    setCsBrandColor("#14110F");
+    setCsProductsText("");
+    setCsError(null);
+    setCsResult(null);
+  };
 
   const handleGenerateClaimLink = async (m: MerchantItem) => {
     setGeneratingClaimId(m.id);
@@ -456,6 +530,15 @@ export function AdminDashboardClient({ initialAuthenticated }: { initialAuthenti
           </div>
 
           <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setIsCreateStoreOpen(true)}
+              className="px-3 py-2 rounded-xl text-xs font-bold text-white bg-[#00A859] hover:bg-[#008f4c] transition-colors flex items-center gap-1.5 cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Create Store</span>
+            </button>
+
             <Link
               href="/admin/email"
               title="Open Email Studio"
@@ -774,6 +857,21 @@ export function AdminDashboardClient({ initialAuthenticated }: { initialAuthenti
                         </span>
                       </button>
 
+                      {claimUrls[m.id] && m.business?.whatsappNumber && (
+                        <a
+                          href={getWhatsappChatUrl(
+                            formatToWhatsappNumber(m.business.whatsappNumber),
+                            `Hi ${m.business.name}! Your Ondar store (${m.business.storeUrl}) is live. Tap here to set your email & password and take over: ${claimUrls[m.id]}`
+                          )}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="h-9 px-3 rounded-xl bg-[#25D366]/15 hover:bg-[#25D366]/25 border border-[#25D366]/35 text-[#25D366] text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+                        >
+                          <MessageCircle className="w-3.5 h-3.5" />
+                          <span>Send Claim</span>
+                        </a>
+                      )}
+
                       <button
                         type="button"
                         disabled={savingBillingId === m.id}
@@ -1055,6 +1153,195 @@ export function AdminDashboardClient({ initialAuthenticated }: { initialAuthenti
           </div>
         )}
       </main>
+
+      {/* Create Merchant Store Modal */}
+      {isCreateStoreOpen && (
+        <div
+          onClick={resetCreateStoreModal}
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-neutral-900 border border-neutral-800 rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 space-y-5 shadow-2xl"
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-base font-bold text-white">Create Merchant Store</h3>
+                <p className="text-xs text-neutral-400 mt-0.5">
+                  Pre-build a store in 30 seconds and send the Claim Link on WhatsApp.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={resetCreateStoreModal}
+                className="w-8 h-8 rounded-full bg-neutral-800 hover:bg-neutral-700 text-neutral-400 hover:text-white flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {csResult ? (
+              <div className="space-y-4">
+                <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 space-y-1">
+                  <div className="text-sm font-bold text-emerald-300">
+                    {csResult.businessName} is live!
+                  </div>
+                  <div className="text-xs text-neutral-300">
+                    {csResult.storeUrl} · {csResult.productCount} {csResult.productCount === 1 ? "product" : "products"} added
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-xl bg-neutral-950 border border-neutral-800 space-y-1">
+                  <div className="text-[11px] font-bold text-neutral-400 uppercase">Claim Link</div>
+                  <div className="text-xs font-mono text-emerald-300 break-all">{csResult.claimUrl}</div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => handleCopy(csResult.claimUrl, "modal-claim")}
+                    className="h-11 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    {copiedText === "modal-claim" ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                    <span>{copiedText === "modal-claim" ? "Copied ✓" : "Copy Claim Link"}</span>
+                  </button>
+
+                  {csResult.whatsappShareUrl && (
+                    <a
+                      href={csResult.whatsappShareUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="h-11 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs font-bold flex items-center justify-center gap-2"
+                    >
+                      <MessageCircle className="w-4 h-4" />
+                      <span>Send on WhatsApp</span>
+                    </a>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={resetCreateStoreModal}
+                  className="w-full h-10 rounded-xl border border-neutral-700 text-neutral-300 text-xs font-bold hover:bg-neutral-800 cursor-pointer"
+                >
+                  Done
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleCreateStore} className="space-y-3.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-300 mb-1">Business name *</label>
+                    <input
+                      type="text"
+                      required
+                      value={csBusinessName}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setCsBusinessName(val);
+                        if (!csSlugTouched) {
+                          setCsSlug(
+                            val
+                              .toLowerCase()
+                              .replace(/[^a-z0-9]+/g, "-")
+                              .replace(/^-|-$/g, "")
+                              .slice(0, 30)
+                          );
+                        }
+                      }}
+                      placeholder="e.g. Amara Studio"
+                      className="w-full h-10 px-3 rounded-xl bg-neutral-950 border border-neutral-800 text-sm text-white focus:outline-none focus:border-emerald-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-300 mb-1">Store link (.ondar.ng) *</label>
+                    <input
+                      type="text"
+                      required
+                      value={csSlug}
+                      onChange={(e) => {
+                        setCsSlugTouched(true);
+                        setCsSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""));
+                      }}
+                      placeholder="amara-studio"
+                      className="w-full h-10 px-3 rounded-xl bg-neutral-950 border border-neutral-800 text-sm text-white focus:outline-none focus:border-emerald-500"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-300 mb-1">WhatsApp number *</label>
+                    <input
+                      type="tel"
+                      required
+                      value={csWhatsapp}
+                      onChange={(e) => setCsWhatsapp(e.target.value)}
+                      placeholder="0803 000 0000"
+                      className="w-full h-10 px-3 rounded-xl bg-neutral-950 border border-neutral-800 text-sm text-white focus:outline-none focus:border-emerald-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-300 mb-1">City</label>
+                    <input
+                      type="text"
+                      value={csCity}
+                      onChange={(e) => setCsCity(e.target.value)}
+                      className="w-full h-10 px-3 rounded-xl bg-neutral-950 border border-neutral-800 text-sm text-white focus:outline-none focus:border-emerald-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-300 mb-1">Brand color</label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="color"
+                        value={csBrandColor}
+                        onChange={(e) => setCsBrandColor(e.target.value.toUpperCase())}
+                        className="w-10 h-10 rounded-lg border border-neutral-800 bg-neutral-950 cursor-pointer p-0.5"
+                      />
+                      <span className="text-xs font-mono text-neutral-300">{csBrandColor}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-xs font-semibold text-neutral-300">
+                      Paste WhatsApp product list <span className="text-neutral-500">(optional)</span>
+                    </label>
+                    {csParsedProducts.length > 0 && (
+                      <span className="text-[11px] font-bold text-emerald-400">
+                        {csParsedProducts.length} detected
+                      </span>
+                    )}
+                  </div>
+                  <textarea
+                    rows={4}
+                    value={csProductsText}
+                    onChange={(e) => setCsProductsText(e.target.value)}
+                    placeholder={"Canvas Tote Bag - ₦12,500 (5)\nLeather Slides - 18000"}
+                    className="w-full p-3 rounded-xl bg-neutral-950 border border-neutral-800 text-xs text-white placeholder:text-neutral-500 focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+
+                {csError && (
+                  <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-semibold">
+                    {csError}
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={csSubmitting}
+                  className="w-full h-11 rounded-xl bg-[#00A859] hover:bg-[#008f4c] disabled:opacity-60 text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  {csSubmitting ? "Creating store..." : "Create Store & Generate Claim Link"}
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Delete Confirmation Modal */}
       {merchantToDelete && (

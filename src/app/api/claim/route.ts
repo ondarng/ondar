@@ -49,7 +49,11 @@ export async function POST(req: NextRequest) {
 
     const merchant = await prisma.merchant.findUnique({
       where: { id: merchantId },
-      select: { id: true, email: true },
+      select: {
+        id: true,
+        email: true,
+        payoutAccount: { select: { id: true } },
+      },
     });
 
     if (!merchant || !verifyStoreClaimToken(token, merchant.email)) {
@@ -98,7 +102,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      redirectTo: "/dashboard",
+      redirectTo: merchant.payoutAccount ? "/dashboard" : "/settings/payouts?claimed=1",
     });
   } catch (err) {
     return handleApiError(err, "Store claim error:", "Could not claim store. Please try again.", {

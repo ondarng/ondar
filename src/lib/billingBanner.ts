@@ -42,7 +42,7 @@ export function computeBillingBannerState(
       expired: true,
       inGrace,
       graceDaysLeft,
-      storefrontBlocked: !inGrace,
+      storefrontBlocked: false,
       label: inGrace
         ? `${prefix} · ${graceDaysLeft} ${graceDaysLeft === 1 ? "day" : "days"} grace left`
         : `${prefix} · Storefront paused (data & exports stay open)`,

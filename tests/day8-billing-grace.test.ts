@@ -105,10 +105,10 @@ describe("Day 8 Billing: Trial, 3-day Grace, Storefront Block & Admin +30d", () 
     expect(expired.expired).toBe(true);
     expect(expired.inGrace).toBe(false);
     expect(expired.graceDaysLeft).toBe(0);
-    expect(expired.storefrontBlocked).toBe(true);
+    expect(expired.storefrontBlocked).toBe(false);
   });
 
-  it("blocks new storefront orders after grace period expires (403)", async () => {
+  it("keeps storefront orders live even after trial/grace period expires", async () => {
     mockProfileFindUnique.mockResolvedValue({
       merchantId: "m-expired",
       slug: "expired-shop",
@@ -138,9 +138,7 @@ describe("Day 8 Billing: Trial, 3-day Grace, Storefront Block & Admin +30d", () 
       })
     );
 
-    expect(res.status).toBe(403);
-    const data = await res.json();
-    expect(data.error).toMatch(/not accepting new orders/i);
+    expect(res.status).not.toBe(403);
   });
 
   it("keeps merchant data accessible for viewing/export even when expired", async () => {

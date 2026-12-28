@@ -4,7 +4,6 @@ import localFont from "next/font/local";
 import { Suspense } from "react";
 import "./globals.css";
 import { VersionSync } from "@/components/VersionSync";
-import { FestiveSnow } from "@/components/FestiveSnow";
 import { RouteProgressBar } from "@/components/RouteProgressBar";
 import { PlatformBeacon } from "@/components/PlatformBeacon";
 
@@ -145,7 +144,6 @@ export default function RootLayout({
           <PlatformBeacon />
         </Suspense>
         <VersionSync />
-        <FestiveSnow />
         {children}
       </body>
     </html>

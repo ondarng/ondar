@@ -1,0 +1,108 @@
+import { NextRequest, NextResponse } from "next/server";
+import { handleApiError } from "@/lib/apiError";
+import { hashPassword, setSessionCookie } from "@/lib/auth";
+import { extractClaimMerchantId, verifyStoreClaimToken } from "@/lib/claimToken";
+import { validateAndNormalizeCustomerPhone } from "@/lib/phone";
+import { prisma } from "@/lib/prisma";
+
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json().catch(() => ({}));
+    const token = typeof body.token === "string" ? body.token.trim() : "";
+    const rawEmail = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    const password = typeof body.password === "string" ? body.password : "";
+    const rawWhatsapp = typeof body.whatsappNumber === "string" ? body.whatsappNumber.trim() : "";
+
+    const merchantId = extractClaimMerchantId(token);
+    if (!merchantId) {
+      return NextResponse.json(
+        { success: false, error: "This claim link is invalid or has expired." },
+        { status: 400 }
+      );
+    }
+
+    if (!rawEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)) {
+      return NextResponse.json(
+        { success: false, error: "Please enter a valid email address." },
+        { status: 400 }
+      );
+    }
+
+    if (password.length < 6) {
+      return NextResponse.json(
+        { success: false, error: "Password must be at least 6 characters." },
+        { status: 400 }
+      );
+    }
+
+    let normalizedWhatsapp: string | undefined;
+    if (rawWhatsapp) {
+      const check = validateAndNormalizeCustomerPhone(rawWhatsapp);
+      if (!check.isValid) {
+        return NextResponse.json(
+          { success: false, error: check.error || "Please enter a valid WhatsApp number." },
+          { status: 400 }
+        );
+      }
+      normalizedWhatsapp = check.normalized;
+    }
+
+    const merchant = await prisma.merchant.findUnique({
+      where: { id: merchantId },
+      select: { id: true, email: true },
+    });
+
+    if (!merchant || !verifyStoreClaimToken(token, merchant.email)) {
+      return NextResponse.json(
+        { success: false, error: "This store has already been claimed or the link expired." },
+        { status: 400 }
+      );
+    }
+
+    if (rawEmail !== merchant.email.toLowerCase()) {
+      const existing = await prisma.merchant.findFirst({
+        where: {
+          email: { equals: rawEmail, mode: "insensitive" },
+          id: { not: merchant.id },
+        },
+        select: { id: true },
+      });
+      if (existing) {
+        return NextResponse.json(
+          { success: false, error: "That email is already linked to another Ondar account." },
+          { status: 409 }
+        );
+      }
+    }
+
+    const passwordHash = await hashPassword(password);
+
+    await prisma.merchant.update({
+      where: { id: merchant.id },
+      data: {
+        email: rawEmail,
+        passwordHash,
+        onboardingState: "COMPLETED",
+        onboardingStep: 5,
+        ...(normalizedWhatsapp
+          ? {
+              businessProfile: {
+                update: { whatsappNumber: normalizedWhatsapp },
+              },
+            }
+          : {}),
+      },
+    });
+
+    await setSessionCookie(merchant.id);
+
+    return NextResponse.json({
+      success: true,
+      redirectTo: "/dashboard",
+    });
+  } catch (err) {
+    return handleApiError(err, "Store claim error:", "Could not claim store. Please try again.", {
+      success: false,
+    });
+  }
+}

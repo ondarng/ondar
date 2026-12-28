@@ -19,6 +19,7 @@ import {
   RotateCw,
   MessageCircle,
   Building2,
+  Key,
   Lock,
   ChevronDown,
   ChevronUp,
@@ -125,6 +126,34 @@ export function AdminDashboardClient({ initialAuthenticated }: { initialAuthenti
     Record<string, { plan: string; paidUntil: string }>
   >({});
   const [savingBillingId, setSavingBillingId] = useState<string | null>(null);
+  const [generatingClaimId, setGeneratingClaimId] = useState<string | null>(null);
+  const [claimUrls, setClaimUrls] = useState<Record<string, string>>({});
+
+  const handleGenerateClaimLink = async (m: MerchantItem) => {
+    setGeneratingClaimId(m.id);
+    try {
+      const res = await fetch(`/api/admin/merchants/${m.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "GENERATE_CLAIM_LINK" }),
+      });
+      const data = await res.json();
+      if (res.ok && data.claimUrl) {
+        setClaimUrls((prev) => ({ ...prev, [m.id]: data.claimUrl }));
+        try {
+          await navigator.clipboard.writeText(data.claimUrl);
+          setCopiedText(`claim-${m.id}`);
+          setTimeout(() => setCopiedText(null), 2500);
+        } catch {}
+      } else {
+        setFetchError(data.error || "Failed to generate claim link");
+      }
+    } catch {
+      setFetchError("Network error generating claim link");
+    } finally {
+      setGeneratingClaimId(null);
+    }
+  };
 
   const handleSaveBilling = async (m: MerchantItem) => {
     const draft = billingDrafts[m.id] || {
@@ -727,6 +756,23 @@ export function AdminDashboardClient({ initialAuthenticated }: { initialAuthenti
                           <span>WhatsApp</span>
                         </a>
                       )}
+
+                      <button
+                        type="button"
+                        disabled={generatingClaimId === m.id}
+                        onClick={() => handleGenerateClaimLink(m)}
+                        title="Generate 1-click store claim link for this merchant"
+                        className="h-9 px-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-300 text-xs font-bold inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer"
+                      >
+                        <Key className="w-3.5 h-3.5" />
+                        <span>
+                          {copiedText === `claim-${m.id}`
+                            ? "Claim Link Copied ✓"
+                            : generatingClaimId === m.id
+                            ? "Generating..."
+                            : "Claim Link"}
+                        </span>
+                      </button>
 
                       <button
                         type="button"

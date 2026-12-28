@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { handleApiError } from "@/lib/apiError";
 import { isAdminAuthenticated } from "@/lib/adminAuth";
+import { createStoreClaimToken } from "@/lib/claimToken";
 import { prisma } from "@/lib/prisma";
 
 export async function PATCH(
@@ -19,6 +20,32 @@ export async function PATCH(
     }
 
     const body = await req.json().catch(() => ({}));
+
+    if (body.action === "GENERATE_CLAIM_LINK") {
+      const merchant = await prisma.merchant.findUnique({
+        where: { id },
+        select: {
+          id: true,
+          email: true,
+          businessProfile: { select: { businessName: true, slug: true } },
+        },
+      });
+      if (!merchant) {
+        return NextResponse.json({ success: false, error: "Merchant not found" }, { status: 404 });
+      }
+      const claimToken = createStoreClaimToken(merchant.id, merchant.email, 14);
+      const baseUrl =
+        process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") || "https://ondar.ng";
+      const claimUrl = `${baseUrl}/claim?token=${encodeURIComponent(claimToken)}`;
+      return NextResponse.json({
+        success: true,
+        claimToken,
+        claimUrl,
+        businessName: merchant.businessProfile?.businessName || "Your Store",
+        slug: merchant.businessProfile?.slug || null,
+      });
+    }
+
     const updateData: { plan?: string; paidUntil?: Date | null } = {};
 
     if (body.action === "MARK_PAID_30_DAYS") {

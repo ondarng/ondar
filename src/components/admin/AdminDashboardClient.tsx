@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { parseWhatsappProductList } from "@/lib/whatsappImport";
+import { compressImageFileToDataUrl } from "@/lib/imageCompress";
 import { formatToWhatsappNumber, getWhatsappChatUrl } from "@/lib/phone";
 import {
   ShieldCheck,
@@ -26,6 +27,7 @@ import {
   ChevronDown,
   ChevronUp,
   AlertCircle,
+  Image as ImageIcon,
   Plus,
   X,
   Sparkles,
@@ -143,6 +145,9 @@ export function AdminDashboardClient({ initialAuthenticated }: { initialAuthenti
   const [csState, setCsState] = useState("Lagos");
   const [csBrandColor, setCsBrandColor] = useState("#14110F");
   const [csProductsText, setCsProductsText] = useState("");
+  const [csProducts, setCsProducts] = useState<
+    Array<{ name: string; priceNaira: string; stockOnHand: string; imageUrl: string | null }>
+  >([]);
   const [csSubmitting, setCsSubmitting] = useState(false);
   const [csError, setCsError] = useState<string | null>(null);
   const [csResult, setCsResult] = useState<{
@@ -156,12 +161,55 @@ export function AdminDashboardClient({ initialAuthenticated }: { initialAuthenti
 
   const csParsedProducts = useMemo(() => parseWhatsappProductList(csProductsText), [csProductsText]);
 
+  const handleParseTextIntoRows = () => {
+    const parsed = parseWhatsappProductList(csProductsText);
+    if (parsed.length === 0) return;
+    setCsProducts((prev) => [
+      ...prev,
+      ...parsed.map((p) => ({
+        name: p.name,
+        priceNaira: String(p.priceNaira),
+        stockOnHand: String(p.stockOnHand),
+        imageUrl: null,
+      })),
+    ]);
+    setCsProductsText("");
+  };
+
+  const handleAddEmptyProductRow = () => {
+    setCsProducts((prev) => [...prev, { name: "", priceNaira: "", stockOnHand: "10", imageUrl: null }]);
+  };
+
+  const handleProductPhotoUpload = async (idx: number, file: File) => {
+    try {
+      const compressed = await compressImageFileToDataUrl(file, {
+        maxWidth: 1000,
+        maxHeight: 1000,
+        quality: 0.82,
+      });
+      setCsProducts((prev) =>
+        prev.map((item, i) => (i === idx ? { ...item, imageUrl: compressed } : item))
+      );
+    } catch (err: any) {
+      setCsError(err?.message || "Could not process product photo.");
+    }
+  };
+
   const handleCreateStore = async (e: React.FormEvent) => {
     e.preventDefault();
     if (csSubmitting) return;
     setCsSubmitting(true);
     setCsError(null);
     try {
+      const structuredProducts = csProducts
+        .filter((p) => p.name.trim() && Number(p.priceNaira) > 0)
+        .map((p) => ({
+          name: p.name.trim(),
+          priceNaira: Math.round(Number(p.priceNaira)),
+          stockOnHand: Math.max(0, Math.round(Number(p.stockOnHand) || 10)),
+          imageUrl: p.imageUrl,
+        }));
+
       const res = await fetch("/api/admin/merchants/create-store", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -172,7 +220,8 @@ export function AdminDashboardClient({ initialAuthenticated }: { initialAuthenti
           city: csCity.trim() || "Lagos",
           state: csState.trim() || "Lagos",
           brandColor: csBrandColor,
-          productsText: csProductsText,
+          products: structuredProducts.length > 0 ? structuredProducts : undefined,
+          productsText: structuredProducts.length === 0 ? csProductsText : "",
         }),
       });
       const data = await res.json();
@@ -199,6 +248,7 @@ export function AdminDashboardClient({ initialAuthenticated }: { initialAuthenti
     setCsState("Lagos");
     setCsBrandColor("#14110F");
     setCsProductsText("");
+    setCsProducts([]);
     setCsError(null);
     setCsResult(null);
   };
@@ -1304,24 +1354,119 @@ export function AdminDashboardClient({ initialAuthenticated }: { initialAuthenti
                   </div>
                 </div>
 
-                <div>
-                  <div className="flex items-center justify-between mb-1">
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
                     <label className="text-xs font-semibold text-neutral-300">
-                      Paste WhatsApp product list <span className="text-neutral-500">(optional)</span>
+                      Products &amp; Photos
                     </label>
-                    {csParsedProducts.length > 0 && (
-                      <span className="text-[11px] font-bold text-emerald-400">
-                        {csParsedProducts.length} detected
-                      </span>
-                    )}
+                    <button
+                      type="button"
+                      onClick={handleAddEmptyProductRow}
+                      className="px-2.5 py-1 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-emerald-400 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <Plus className="w-3 h-3" />
+                      <span>Add product</span>
+                    </button>
                   </div>
-                  <textarea
-                    rows={4}
-                    value={csProductsText}
-                    onChange={(e) => setCsProductsText(e.target.value)}
-                    placeholder={"Canvas Tote Bag - ₦12,500 (5)\nLeather Slides - 18000"}
-                    className="w-full p-3 rounded-xl bg-neutral-950 border border-neutral-800 text-xs text-white placeholder:text-neutral-500 focus:outline-none focus:border-emerald-500"
-                  />
+
+                  {csProducts.length > 0 && (
+                    <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                      {csProducts.map((prod, idx) => (
+                        <div
+                          key={idx}
+                          className="p-2.5 rounded-xl bg-neutral-950 border border-neutral-800 flex items-center gap-2.5"
+                        >
+                          <label className="w-12 h-12 rounded-lg bg-neutral-900 border border-neutral-700 hover:border-emerald-500 flex items-center justify-center overflow-hidden shrink-0 cursor-pointer relative">
+                            <input
+                              type="file"
+                              accept="image/png,image/jpeg,image/webp"
+                              className="hidden"
+                              onChange={(e) => {
+                                const f = e.target.files?.[0];
+                                if (f) handleProductPhotoUpload(idx, f);
+                                e.target.value = "";
+                              }}
+                            />
+                            {prod.imageUrl ? (
+                              <img src={prod.imageUrl} alt="Product" className="w-full h-full object-cover" />
+                            ) : (
+                              <ImageIcon className="w-4 h-4 text-neutral-500" />
+                            )}
+                          </label>
+
+                          <div className="flex-1 min-w-0 grid grid-cols-12 gap-1.5">
+                            <input
+                              type="text"
+                              value={prod.name}
+                              onChange={(e) =>
+                                setCsProducts((prev) =>
+                                  prev.map((it, i) => (i === idx ? { ...it, name: e.target.value } : it))
+                                )
+                              }
+                              placeholder="Product name"
+                              className="col-span-6 h-9 px-2.5 rounded-lg bg-neutral-900 border border-neutral-800 text-xs text-white focus:outline-none focus:border-emerald-500"
+                            />
+                            <input
+                              type="number"
+                              value={prod.priceNaira}
+                              onChange={(e) =>
+                                setCsProducts((prev) =>
+                                  prev.map((it, i) => (i === idx ? { ...it, priceNaira: e.target.value } : it))
+                                )
+                              }
+                              placeholder="₦ Price"
+                              className="col-span-4 h-9 px-2 rounded-lg bg-neutral-900 border border-neutral-800 text-xs text-white focus:outline-none focus:border-emerald-500"
+                            />
+                            <input
+                              type="number"
+                              value={prod.stockOnHand}
+                              onChange={(e) =>
+                                setCsProducts((prev) =>
+                                  prev.map((it, i) => (i === idx ? { ...it, stockOnHand: e.target.value } : it))
+                                )
+                              }
+                              placeholder="Qty"
+                              title="Stock"
+                              className="col-span-2 h-9 px-1.5 rounded-lg bg-neutral-900 border border-neutral-800 text-xs text-neutral-300 focus:outline-none focus:border-emerald-500"
+                            />
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => setCsProducts((prev) => prev.filter((_, i) => i !== idx))}
+                            aria-label="Remove product"
+                            className="p-1 text-neutral-500 hover:text-rose-400 cursor-pointer shrink-0"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-[11px] text-neutral-400">
+                        Or paste WhatsApp list to auto-fill rows:
+                      </span>
+                      {csParsedProducts.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={handleParseTextIntoRows}
+                          className="text-[11px] font-bold text-emerald-400 hover:underline cursor-pointer"
+                        >
+                          + Add {csParsedProducts.length} parsed items above
+                        </button>
+                      )}
+                    </div>
+                    <textarea
+                      rows={3}
+                      value={csProductsText}
+                      onChange={(e) => setCsProductsText(e.target.value)}
+                      placeholder={"Canvas Tote Bag - ₦12,500 (5)\nLeather Slides - 18000"}
+                      className="w-full p-2.5 rounded-xl bg-neutral-950 border border-neutral-800 text-xs text-white placeholder:text-neutral-500 focus:outline-none focus:border-emerald-500"
+                    />
+                  </div>
                 </div>
 
                 {csError && (

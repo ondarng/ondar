@@ -115,6 +115,63 @@ describe("Admin 1-click Create Store & Claim payout redirect", () => {
     expect(mockProductCreate).toHaveBeenCalledTimes(2);
   });
 
+  it("supports structured products with uploaded imageUrl and rejects invalid SVG images", async () => {
+    mockProfileFindFirst.mockResolvedValueOnce(null);
+    const svgRes = await createStorePost(
+      new NextRequest("http://localhost/api/admin/merchants/create-store", {
+        method: "POST",
+        body: JSON.stringify({
+          businessName: "Amara Studio",
+          slug: "amara-studio",
+          whatsappNumber: "08031234567",
+          products: [
+            {
+              name: "Tote Bag",
+              priceNaira: 15000,
+              stockOnHand: 4,
+              imageUrl: "data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=",
+            },
+          ],
+        }),
+      })
+    );
+    expect(svgRes.status).toBe(400);
+
+    mockProfileFindFirst.mockResolvedValueOnce(null);
+    mockMerchantCreate.mockResolvedValueOnce({
+      id: "m_new_2",
+      email: "pending-amara2@claim.ondar.ng",
+    });
+    mockProductCreate.mockResolvedValue({});
+
+    const okRes = await createStorePost(
+      new NextRequest("http://localhost/api/admin/merchants/create-store", {
+        method: "POST",
+        body: JSON.stringify({
+          businessName: "Amara Studio",
+          slug: "amara-two",
+          whatsappNumber: "08031234567",
+          products: [
+            {
+              name: "Tote Bag",
+              priceNaira: 15000,
+              stockOnHand: 4,
+              imageUrl: "data:image/png;base64,AAAA",
+            },
+          ],
+        }),
+      })
+    );
+    expect(okRes.status).toBe(200);
+    expect(mockProductCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          images: { create: [{ url: "data:image/png;base64,AAAA", position: 0 }] },
+        }),
+      })
+    );
+  });
+
   it("POST /api/claim redirects to /settings/payouts?claimed=1 when no payoutAccount exists", async () => {
     const token = createStoreClaimToken("m_new_1", "pending-amara@claim.ondar.ng", 14);
     mockMerchantFindUnique.mockResolvedValueOnce({

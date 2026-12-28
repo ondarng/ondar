@@ -4,6 +4,7 @@ import { handleApiError } from "@/lib/apiError";
 import { isAdminAuthenticated } from "@/lib/adminAuth";
 import { createStoreClaimToken } from "@/lib/claimToken";
 import { validateAndNormalizeCustomerPhone, formatToWhatsappNumber, getWhatsappChatUrl } from "@/lib/phone";
+import { validateImageInput } from "@/lib/imageValidation";
 import { RESERVED_SLUGS } from "@/lib/reservedSlugs";
 import { parseWhatsappProductList } from "@/lib/whatsappImport";
 import { prisma } from "@/lib/prisma";
@@ -27,6 +28,7 @@ export async function POST(req: NextRequest) {
         ? body.brandColor.trim().toUpperCase()
         : null;
     const productsText = typeof body.productsText === "string" ? body.productsText : "";
+    const rawProductsArray = Array.isArray(body.products) ? body.products : null;
 
     if (!businessName) {
       return NextResponse.json({ success: false, error: "Business name is required." }, { status: 400 });
@@ -66,7 +68,45 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: "That store link is already taken." }, { status: 409 });
     }
 
-    const parsedProducts = parseWhatsappProductList(productsText);
+    const parsedProducts: Array<{
+      name: string;
+      priceNaira: number;
+      stockOnHand: number;
+      imageUrl: string | null;
+    }> = [];
+
+    if (rawProductsArray && rawProductsArray.length > 0) {
+      for (const item of rawProductsArray.slice(0, 50)) {
+        const name = typeof item?.name === "string" ? item.name.trim() : "";
+        const priceNaira = Math.round(Number(item?.priceNaira || 0));
+        const stockOnHand = Math.max(0, Math.round(Number(item?.stockOnHand ?? 10)));
+        if (!name || !Number.isFinite(priceNaira) || priceNaira <= 0) {
+          return NextResponse.json(
+            { success: false, error: `Invalid product "${name || "Untitled"}": name and price > 0 required.` },
+            { status: 400 }
+          );
+        }
+        const imgCheck = validateImageInput(item?.imageUrl, `${name} image`);
+        if (!imgCheck.ok) {
+          return NextResponse.json({ success: false, error: imgCheck.error }, { status: imgCheck.status });
+        }
+        parsedProducts.push({
+          name,
+          priceNaira,
+          stockOnHand,
+          imageUrl: imgCheck.value,
+        });
+      }
+    } else {
+      for (const p of parseWhatsappProductList(productsText)) {
+        parsedProducts.push({
+          name: p.name,
+          priceNaira: p.priceNaira,
+          stockOnHand: p.stockOnHand,
+          imageUrl: null,
+        });
+      }
+    }
     const placeholderEmail = `pending-${cleanSlug}-${randomBytes(3).toString("hex")}@claim.ondar.ng`;
 
     const created = await prisma.$transaction(async (tx) => {
@@ -110,6 +150,13 @@ export async function POST(req: NextRequest) {
             stockOnHand: p.stockOnHand,
             status: "ACTIVE",
             trackStock: true,
+            ...(p.imageUrl
+              ? {
+                  images: {
+                    create: [{ url: p.imageUrl, position: 0 }],
+                  },
+                }
+              : {}),
           },
         });
       }

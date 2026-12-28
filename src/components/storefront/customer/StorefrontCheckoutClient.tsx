@@ -28,6 +28,7 @@ import {
   User,
 } from "lucide-react";
 import { StorefrontHeader } from "./StorefrontHeader";
+import { StorefrontFooter } from "./StorefrontFooter";
 import { resolveStorefrontAccent } from "@/lib/storefrontTheme";
 import { CONFIG } from "@/lib/config";
 import { CartProvider, useCart } from "@/context/StorefrontCartContext";
@@ -88,6 +89,10 @@ interface StorefrontCheckoutProps {
   pickupAddress?: string | null;
   whatsappNumber?: string;
   phoneNumber?: string;
+  instagram?: string | null;
+  tiktok?: string | null;
+  twitter?: string | null;
+  returnPolicy?: string | null;
   deliveryEnabled?: boolean;
   pickupEnabled?: boolean;
   shippingRates?: ShippingStateRate[];
@@ -134,6 +139,10 @@ function CheckoutContent({
   pickupAddress,
   whatsappNumber,
   phoneNumber,
+  instagram,
+  tiktok,
+  twitter,
+  returnPolicy,
   deliveryEnabled = true,
   pickupEnabled = false,
   shippingRates = [],
@@ -959,20 +968,21 @@ function CheckoutContent({
   };
 
   return (
-    <div className="min-h-screen bg-[#E9E4DA] antialiased text-[#14110F] flex justify-center selection:bg-[#0B6B4B]/20 selection:text-[#0B6B4B]">
-      <div className="w-full max-w-[440px] bg-[#FBF8F3] min-h-screen flex flex-col justify-between shadow-[0_0_80px_rgba(0,0,0,0.1)]">
+    <div className="min-h-screen bg-white antialiased text-neutral-950 flex flex-col justify-between">
+      <div className="w-full flex-1 flex flex-col justify-between">
       <div>
         {/* Storefront Header */}
         <StorefrontHeader
           businessName={businessName}
           storeSlug={storeSlug}
           city={city}
+          state={state}
           logoUrl={logoUrl}
           brandColor={brandColor}
           subtitle={tagline || "Everyday pieces, thoughtfully chosen"}
         />
 
-        <main className="w-full px-4 pt-3 pb-8">
+        <main className="w-full max-w-xl mx-auto px-4 pt-4 pb-10">
           {/* Back Navigation Button at Every Checkout Step */}
           <div className="mb-2">
             {currentStep === 1 ? (
@@ -1540,14 +1550,14 @@ function CheckoutContent({
 
                   {/* Delivery vs Pickup Toggle */}
                   {isDeliveryAvailable && isPickupAvailable ? (
-                    <div className="grid grid-cols-2 p-1 bg-[#EFE9DE] rounded-[14px] gap-1">
+                    <div className="grid grid-cols-2 p-1 bg-neutral-100 rounded-xl gap-1">
                       <button
                         type="button"
                         onClick={() => setDeliveryType("delivery")}
-                        className={`py-2.5 rounded-[11px] text-xs font-extrabold flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                        className={`h-10 rounded-lg text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
                           deliveryType === "delivery"
-                            ? "bg-white text-[#14110F] shadow-xs"
-                            : "text-[#4A4540] hover:text-[#14110F]"
+                            ? "bg-white text-neutral-950 shadow-xs"
+                            : "text-neutral-600 hover:text-neutral-950"
                         }`}
                       >
                         <Truck className="w-4 h-4" />
@@ -1556,10 +1566,10 @@ function CheckoutContent({
                       <button
                         type="button"
                         onClick={() => setDeliveryType("pickup")}
-                        className={`py-2.5 rounded-[11px] text-xs font-extrabold flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                        className={`h-10 rounded-lg text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
                           deliveryType === "pickup"
-                            ? "bg-white text-[#14110F] shadow-xs"
-                            : "text-[#4A4540] hover:text-[#14110F]"
+                            ? "bg-white text-neutral-950 shadow-xs"
+                            : "text-neutral-600 hover:text-neutral-950"
                         }`}
                       >
                         <Store className="w-4 h-4" />
@@ -1637,7 +1647,7 @@ function CheckoutContent({
                                 }`}
                               >
                                 {!isExplicitIntl && (
-                                  <span className="px-3 py-3 text-xs font-extrabold text-[#4A4540] bg-[#F6F1E8] border-r border-[#ECE6DC] select-none">
+                                  <span className="px-3 py-3 text-xs font-bold text-neutral-700 bg-neutral-50 border-r border-neutral-200 select-none">
                                     +234
                                   </span>
                                 )}
@@ -1669,7 +1679,7 @@ function CheckoutContent({
                                     }
                                   }}
                                   placeholder="803 123 4567"
-                                  className="flex-1 px-4 py-3 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none bg-transparent"
+                                  className="flex-1 px-4 py-3 text-sm text-neutral-950 placeholder:text-neutral-400 focus:outline-none bg-white"
                                 />
                               </div>
                               <p className="text-[11px] text-[#8B847C] mt-1">
@@ -1685,13 +1695,13 @@ function CheckoutContent({
                           );
                         })()}
 
-                        {/* Email (always visible so customers can receive digital receipts) */}
+                        {/* Email (optional — to send order tracking link) */}
                         <div>
                           <div className="flex items-center justify-between mb-1.5">
-                            <label htmlFor="customer-email-input" className="text-xs font-bold text-[#14110F]">
-                              Email address
+                            <label htmlFor="customer-email-input" className="text-xs font-bold text-neutral-900">
+                              Email <span className="font-normal text-neutral-500">(optional — to send your order tracking link)</span>
                             </label>
-                            <span className="text-[11px] text-[#8B847C] font-medium">Optional</span>
+                            <span className="text-[11px] text-neutral-400 font-medium">Optional</span>
                           </div>
                           <input
                             id="customer-email-input"
@@ -1699,7 +1709,7 @@ function CheckoutContent({
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
                             placeholder="you@example.com"
-                            className="w-full border border-[#ECE6DC] rounded-[14px] px-4 py-3 text-sm text-[#14110F] placeholder:text-[#8B847C] focus:outline-none focus:border-[#0B6B4B] bg-white"
+                            className="w-full border border-neutral-200 rounded-xl px-4 py-3 text-sm text-neutral-950 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900 bg-white"
                           />
                         </div>
                       </div>
@@ -1825,6 +1835,21 @@ function CheckoutContent({
                             )}
                           </div>
 
+                          {/* Delivery Note (always visible under delivery address, NOT hidden alongside promo code) */}
+                          <div>
+                            <label htmlFor="customer-delivery-note-input" className="text-xs font-bold text-neutral-900 block mb-1.5">
+                              Delivery note <span className="font-normal text-neutral-500">(optional)</span>
+                            </label>
+                            <input
+                              id="customer-delivery-note-input"
+                              type="text"
+                              value={deliveryInstructions}
+                              onChange={(e) => setDeliveryInstructions(e.target.value)}
+                              placeholder="Gate code, call on arrival, landmark..."
+                              className="w-full border border-neutral-200 rounded-xl px-4 py-3 text-sm text-neutral-950 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900 bg-white"
+                            />
+                          </div>
+
                         </div>
                       ) : (
                         /* PICKUP DETAILS */
@@ -1853,22 +1878,7 @@ function CheckoutContent({
                         </button>
 
                         {showNoteOrPromo && (
-                          <div className="px-4 pb-4 pt-2 border-t border-neutral-100 space-y-3">
-                            {deliveryType === "delivery" && (
-                              <div>
-                                <label className="text-xs font-bold text-neutral-900 block mb-1">
-                                  Delivery instructions <span className="font-normal text-neutral-400">(optional)</span>
-                                </label>
-                                <input
-                                  type="text"
-                                  value={deliveryInstructions}
-                                  onChange={(e) => setDeliveryInstructions(e.target.value)}
-                                  placeholder="e.g. Call when outside, leave at security"
-                                  className="w-full border border-neutral-200 rounded-xl px-3.5 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:border-[#14110F] bg-white"
-                                />
-                              </div>
-                            )}
-
+                          <div className="px-4 pb-4 pt-2 border-t border-neutral-100 space-y-3 bg-white">
                             <div>
                               <label className="text-xs font-bold text-neutral-900 block mb-1">
                                 Order note <span className="font-normal text-neutral-400">(optional)</span>
@@ -1878,7 +1888,7 @@ function CheckoutContent({
                                 value={orderNote}
                                 onChange={(e) => setOrderNote(e.target.value)}
                                 placeholder={`Anything you'd like ${businessName} to know?`}
-                                className="w-full border border-neutral-200 rounded-xl px-3.5 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:border-[#14110F] bg-white"
+                                className="w-full border border-neutral-200 rounded-xl px-3.5 py-2.5 text-sm text-neutral-950 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900 bg-white"
                               />
                             </div>
 
@@ -1890,7 +1900,7 @@ function CheckoutContent({
                                 {appliedPromo ? (
                                   <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-neutral-100 border border-neutral-200">
                                     <div className="text-xs">
-                                      <span className="font-mono font-black text-[#14110F]">{appliedPromo.code}</span>
+                                      <span className="font-mono font-black text-neutral-950">{appliedPromo.code}</span>
                                       <span className="text-neutral-600 font-semibold ml-2">({appliedPromo.label})</span>
                                     </div>
                                     <button
@@ -1918,7 +1928,7 @@ function CheckoutContent({
                                           if (promoError) setPromoError(null);
                                         }}
                                         placeholder="Enter promo code"
-                                        className="flex-1 min-w-0 border border-[#ECE6DC] rounded-xl px-3 py-2 text-xs font-mono font-bold uppercase text-[#14110F] placeholder:font-sans placeholder:normal-case placeholder:font-normal placeholder:text-[#8B847C] focus:outline-none focus:border-[#14110F]"
+                                        className="flex-1 min-w-0 border border-neutral-300 bg-white rounded-xl px-3 py-2.5 text-xs font-mono font-bold uppercase text-neutral-950 placeholder:font-sans placeholder:normal-case placeholder:font-normal placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900"
                                       />
                                       <button
                                         type="button"
@@ -2147,16 +2157,17 @@ function CheckoutContent({
       {/* ============================================================== */}
       {/* STICKY BOTTOM BARS FOR ALL STEPS */}
       {/* ============================================================== */}
-      <div className="sticky bottom-0 left-0 right-0 z-20 bg-[#FBF8F3]/95 backdrop-blur-md border-t border-[#ECE6DC] shadow-[0_-4px_16px_rgba(20,17,15,0.06)]">
-        <div className="w-full p-4">
-          {/* Step 1 Bottom Bar (Screen C02) */}
+      <div className="sticky bottom-0 left-0 right-0 z-20 bg-white/95 backdrop-blur-md border-t border-neutral-200">
+        <div className="w-full max-w-xl mx-auto p-4">
+          {/* Step 1 Bottom Bar */}
           {currentStep === 1 && (
             <div>
               <button
                 type="button"
                 onClick={handleProceedToReview}
                 disabled={isBagEmpty}
-                className="w-full bg-[#0B6B4B] hover:bg-[#09593E] disabled:bg-neutral-300 disabled:cursor-not-allowed text-white font-extrabold rounded-[17px] py-3.5 flex items-center justify-center text-center cursor-pointer transition-colors shadow-[0_10px_22px_-10px_rgba(11,107,75,0.65)] active:scale-[0.99]"
+                style={!isBagEmpty ? { backgroundColor: theme.accentHex, color: theme.accentTextHex } : undefined}
+                className="w-full disabled:bg-neutral-300 disabled:text-neutral-500 disabled:cursor-not-allowed font-bold rounded-2xl py-3.5 flex items-center justify-center text-center cursor-pointer transition-opacity hover:opacity-95 active:scale-[0.99]"
               >
                 {isBagEmpty
                   ? "Your bag is empty · ₦0"
@@ -2164,10 +2175,10 @@ function CheckoutContent({
                   ? `Review pickup order · ₦${subtotalNaira}`
                   : `Continue to review · ₦${totalFormatted}`}
               </button>
-              <div className="text-center mt-2.5">
+              <div className="text-center mt-2">
                 <Link
                   href={`/s/${storeSlug}/cart`}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#4A4540] hover:text-[#14110F] transition-colors"
+                  className="min-h-[44px] inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-600 hover:text-neutral-950 transition-colors"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   <span>Back to bag</span>
@@ -2179,7 +2190,7 @@ function CheckoutContent({
           {/* Step 3 Bottom Bar ("One last look") */}
           {currentStep === 3 && (
             <>
-              <p className="text-sm font-black text-[#14110F] mb-2">
+              <p className="text-sm font-bold text-neutral-950 mb-2">
                 You&apos;ll pay exactly ₦{totalFormatted}
               </p>
               {paymentError && (
@@ -2191,9 +2202,10 @@ function CheckoutContent({
                 type="button"
                 onClick={handlePlaceOrder}
                 disabled={isSubmitting}
-                className="w-full bg-[#0B6B4B] hover:bg-[#09593E] disabled:bg-gray-300 text-white font-extrabold rounded-[17px] py-3.5 flex items-center justify-center text-center cursor-pointer transition-colors shadow-[0_10px_22px_-10px_rgba(11,107,75,0.65)]"
+                style={!isSubmitting ? { backgroundColor: theme.accentHex, color: theme.accentTextHex } : undefined}
+                className="w-full disabled:bg-neutral-300 disabled:text-neutral-500 font-bold rounded-2xl py-3.5 flex items-center justify-center text-center cursor-pointer transition-opacity hover:opacity-95"
               >
-                {isSubmitting ? "Placing order..." : "Place order"}
+                {isSubmitting ? "Placing order..." : `Pay ₦${totalFormatted} by bank transfer`}
               </button>
               <button
                 type="button"
@@ -2201,13 +2213,13 @@ function CheckoutContent({
                   setCurrentStep(1);
                   window.scrollTo({ top: 0, behavior: "smooth" });
                 }}
-                className="w-full mt-2 py-2.5 rounded-[14px] border border-[#ECE6DC] bg-white hover:bg-[#F6F2EA] text-[#14110F] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                className="w-full mt-2 h-11 rounded-xl border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-900 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Back to edit details</span>
               </button>
-              <p className="text-xs text-gray-400 text-center mt-2.5 leading-snug">
-                Next: pay securely on Paystack. Placing the order does not mean payment is complete.
+              <p className="text-xs text-neutral-500 text-center mt-2.5 leading-snug">
+                Reserves your items for {CONFIG.HOLD_HOURS} hours · Pay directly to {businessName}
               </p>
             </>
           )}
@@ -2365,6 +2377,17 @@ function CheckoutContent({
         }}
       />
       </div>
+
+      <StorefrontFooter
+        businessName={businessName}
+        storeSlug={storeSlug}
+        city={city}
+        state={state}
+        instagram={instagram}
+        tiktok={tiktok}
+        twitter={twitter}
+        returnPolicy={returnPolicy}
+      />
     </div>
   );
 }

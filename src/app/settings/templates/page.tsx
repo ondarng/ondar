@@ -16,7 +16,10 @@ export default async function TemplatesPage() {
       slug: true,
       businessName: true,
       description: true,
+      announcementText: true,
       logoUrl: true,
+      brandColor: true,
+      bannerImageUrl: true,
       city: true,
       state: true,
     },
@@ -28,7 +31,10 @@ export default async function TemplatesPage() {
       storeSlug={profile?.slug || "shop"}
       businessName={profile?.businessName || "My Store"}
       description={profile?.description}
+      announcementText={profile?.announcementText}
       logoUrl={profile?.logoUrl}
+      brandColor={profile?.brandColor}
+      bannerImageUrl={profile?.bannerImageUrl}
       city={profile?.city}
       state={profile?.state}
     />

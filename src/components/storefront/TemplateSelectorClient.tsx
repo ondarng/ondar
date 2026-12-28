@@ -1,57 +1,18 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Check, Loader2, Palette, Sparkles, Store, Zap } from "lucide-react";
-import { StorefrontCanvasModal } from "@/components/storefront/StorefrontCanvasModal";
+import { ArrowLeft, Check, ExternalLink, Image as ImageIcon, Loader2, Palette, Trash2, Upload } from "lucide-react";
+import { compressImageFileToDataUrl } from "@/lib/imageCompress";
+import { resolveStorefrontAccent } from "@/lib/storefrontTheme";
 
-interface TemplateOption {
-  id: string;
-  name: string;
-  tagline: string;
-  description: string;
-  badge: string;
-  idealFor: string;
-  previewColor: string;
-}
-
-const TEMPLATES: TemplateOption[] = [
-  {
-    id: "default",
-    name: "Ondar Minimal",
-    tagline: "Clean, light & universal",
-    description: "Universal clean layout with category chips, vertical feed, and swift cart drawer. Perfect for fashion, thrift, beauty and lifestyle.",
-    badge: "Free · Default",
-    idealFor: "Fashion, Accessories, Bags, Beauty",
-    previewColor: "bg-[#00A859]",
-  },
-  {
-    id: "fashion",
-    name: "Zuri Luxe Fashion",
-    tagline: "Editorial portrait grid & refined styling",
-    description: "Editorial serif typography, 2-column portrait imagery, circular category stories, in-stock/sold-out badges, and high-fashion boutique aesthetics.",
-    badge: "Free · Designer",
-    idealFor: "Ready-to-wear, Made-to-order, Nigerian Designers & Tailors",
-    previewColor: "bg-neutral-900",
-  },
-  {
-    id: "food",
-    name: "Mama's Kitchen & Dining",
-    tagline: "Appetizing food menu & culinary styling",
-    description: "Warm peach & terracotta theme (#FCE7D2), 1-tap quick add actions, category tabs, quantity steppers, and appetizing culinary presentation.",
-    badge: "Free · Kitchen",
-    idealFor: "Restaurants, Cloud Kitchens, Caterers, Bakeries & Food Vendors",
-    previewColor: "bg-[#BA3C1D]",
-  },
-  {
-    id: "electronics",
-    name: "Cyber Tech & Gadgets",
-    tagline: "High-density dark grid & spec chips",
-    description: "Futuristic dark slate theme (#0F172A) with 2-column tech grid, specification chips, monospace pricing, and dark-mode product detail page.",
-    badge: "Free · New",
-    idealFor: "Smartphones, Laptops, Audio, Computer Village Vendors",
-    previewColor: "bg-[#38BDF8]",
-  },
+const BRAND_PRESETS = [
+  { hex: "#14110F", label: "Obsidian" },
+  { hex: "#008751", label: "Ondar Green" },
+  { hex: "#9A3412", label: "Terracotta" },
+  { hex: "#1E3A8A", label: "Royal Navy" },
+  { hex: "#581C87", label: "Plum" },
+  { hex: "#115E59", label: "Deep Teal" },
 ];
 
 interface TemplateSelectorProps {
@@ -59,202 +20,327 @@ interface TemplateSelectorProps {
   storeSlug: string;
   businessName?: string;
   description?: string | null;
+  announcementText?: string | null;
   logoUrl?: string | null;
+  brandColor?: string | null;
+  bannerImageUrl?: string | null;
   city?: string;
   state?: string;
 }
 
 export function TemplateSelectorClient({
-  currentTemplateId,
   storeSlug,
-  businessName: initialBusinessName = "My Store",
-  description: initialDescription,
-  logoUrl: initialLogoUrl,
+  businessName = "My Store",
+  description,
+  announcementText: initialAnnouncement,
+  logoUrl,
+  brandColor: initialBrandColor,
+  bannerImageUrl: initialBannerImageUrl,
   city = "Lagos",
   state = "Nigeria",
 }: TemplateSelectorProps) {
-  const [selected, setSelected] = useState(currentTemplateId);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const [brandColor, setBrandColor] = useState<string>(initialBrandColor || "#14110F");
+  const [bannerImageUrl, setBannerImageUrl] = useState<string | null>(initialBannerImageUrl || null);
+  const [bannerHeadline, setBannerHeadline] = useState<string>(
+    initialAnnouncement || description || ""
+  );
+
+  const [isCompressing, setIsCompressing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
-  // Storefront Canvas Modal State
-  const [isCanvasOpen, setIsCanvasOpen] = useState(false);
-  const [businessName, setBusinessName] = useState(initialBusinessName);
-  const [description, setDescription] = useState(initialDescription || "");
-  const [bannerUrl, setBannerUrl] = useState(initialLogoUrl || null);
+  const theme = resolveStorefrontAccent(brandColor);
 
-  const handleSelectTemplate = async (templateId: string) => {
-    if (isSaving || templateId === selected) return;
+  const handleBannerUpload = async (file: File) => {
+    setSaveError(null);
+    setIsCompressing(true);
+    try {
+      const compressed = await compressImageFileToDataUrl(file, {
+        maxWidth: 1200,
+        maxHeight: 1200,
+        quality: 0.82,
+      });
+      setBannerImageUrl(compressed);
+    } catch (err: any) {
+      setSaveError(err?.message || "Could not process that image. Please choose a JPG, PNG, or WebP photo.");
+    } finally {
+      setIsCompressing(false);
+    }
+  };
+
+  const handleSaveAppearance = async () => {
+    if (isSaving) return;
     setIsSaving(true);
     setSavedSuccess(false);
     setSaveError(null);
 
     try {
       const res = await fetch("/api/settings/profile", {
-        method: "PATCH",
+        method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ templateId }),
+        body: JSON.stringify({
+          brandColor,
+          bannerImageUrl,
+          announcementText: bannerHeadline.trim() || null,
+        }),
       });
       const data = await res.json();
-      if (res.ok) {
-        setSelected(data.profile.templateId);
+      if (res.ok && data.success) {
         setSavedSuccess(true);
-        setTimeout(() => setSavedSuccess(false), 3000);
+        setTimeout(() => setSavedSuccess(false), 3500);
       } else {
-        setSaveError(data.error || "Template selection could not be saved.");
+        setSaveError(data.error || "Could not save storefront appearance.");
       }
     } catch {
-      setSaveError("Template selection could not be saved. Check your connection and try again.");
+      setSaveError("Network error saving appearance. Check your connection and try again.");
     } finally {
       setIsSaving(false);
     }
   };
 
+  const initials = businessName
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join("")
+    .toUpperCase() || "ST";
+
   return (
-    <div className="min-h-screen bg-neutral-50 pb-20 text-neutral-900">
-      <div className="sticky top-0 z-30 bg-white border-b border-neutral-200 px-4 py-3 flex items-center justify-between">
+    <div className="min-h-screen bg-neutral-50 pb-24 text-neutral-950 antialiased">
+      <div className="sticky top-0 z-30 bg-white border-b border-neutral-200 px-4 h-14 flex items-center justify-between">
         <Link
           href="/more"
-          className="w-9 h-9 rounded-full bg-neutral-100 flex items-center justify-center text-neutral-700 hover:bg-neutral-200 transition-colors"
+          aria-label="Back"
+          className="w-10 h-10 rounded-full bg-neutral-100 flex items-center justify-center text-neutral-700 hover:bg-neutral-200 transition-colors"
         >
           <ArrowLeft className="w-5 h-5" />
         </Link>
-        <span className="text-[14px] font-bold text-neutral-900">Storefront Templates</span>
-        <div className="w-9"></div>
+        <span className="text-sm font-bold text-neutral-950">Storefront Appearance</span>
+        <Link
+          href={`/s/${storeSlug}`}
+          target="_blank"
+          className="h-10 px-3 rounded-full border border-neutral-200 text-xs font-semibold text-neutral-700 hover:text-neutral-950 inline-flex items-center gap-1"
+        >
+          <span>View</span>
+          <ExternalLink className="w-3.5 h-3.5" />
+        </Link>
       </div>
 
-      <div className="max-w-[430px] mx-auto px-4 py-4 space-y-4">
-        <div className="bg-white rounded-2xl p-5 border border-neutral-200/80 shadow-sm space-y-2">
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-[#00A859]" />
-            <h2 className="text-[17px] font-bold text-neutral-900">Choose your store vibe</h2>
+      <div className="max-w-md mx-auto px-4 py-5 space-y-5">
+        {/* Live Mini Storefront Preview */}
+        <div className="rounded-2xl border border-neutral-200 bg-white overflow-hidden shadow-xs">
+          <div className="px-3.5 py-2 bg-neutral-50 border-b border-neutral-100 text-[11px] font-semibold text-neutral-500">
+            Live Storefront Preview
           </div>
-          <p className="text-[12px] text-neutral-600 leading-relaxed">
-            Switching templates instantly updates your storefront layout. Your products, inventory, prices, and orders remain 100% untouched.
-          </p>
+          <div className="p-3.5 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                {logoUrl ? (
+                  <img
+                    src={logoUrl}
+                    alt={businessName}
+                    className="w-8 h-8 rounded-full object-cover border border-neutral-200"
+                  />
+                ) : (
+                  <div
+                    style={{ backgroundColor: theme.accentHex, color: theme.accentTextHex }}
+                    className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold"
+                  >
+                    {initials}
+                  </div>
+                )}
+                <div>
+                  <div className="text-xs font-bold text-neutral-950 leading-tight">{businessName}</div>
+                  <div className="text-[11px] text-neutral-500 leading-tight">
+                    {city}, {state}
+                  </div>
+                </div>
+              </div>
+              <div className="h-8 px-2.5 rounded-full border border-neutral-200 text-[11px] font-bold flex items-center gap-1">
+                <span>Bag</span>
+                <span
+                  style={{ backgroundColor: theme.accentHex, color: theme.accentTextHex }}
+                  className="px-1.5 py-0.5 rounded-full text-[10px]"
+                >
+                  2
+                </span>
+              </div>
+            </div>
+
+            {/* Banner Preview */}
+            <div
+              style={{ backgroundColor: theme.accentHex, color: theme.accentTextHex }}
+              className="rounded-xl overflow-hidden flex items-stretch justify-between min-h-[96px]"
+            >
+              <div className="p-3.5 flex-1 min-w-0 flex flex-col justify-center">
+                <div className="text-[10px] font-semibold uppercase tracking-wider opacity-80">
+                  {bannerHeadline.trim() ? "Highlight" : businessName}
+                </div>
+                <p className="text-xs font-bold leading-snug mt-0.5 line-clamp-2">
+                  {bannerHeadline.trim() || description || `Browse and order directly from ${businessName}.`}
+                </p>
+              </div>
+              <div className="w-24 shrink-0 bg-black/15 flex items-center justify-center overflow-hidden">
+                {bannerImageUrl ? (
+                  <img src={bannerImageUrl} alt="Banner" className="w-full h-full object-cover" />
+                ) : (
+                  <ImageIcon className="w-5 h-5 opacity-60" />
+                )}
+              </div>
+            </div>
+          </div>
         </div>
 
-        {/* Store Banner & Highlights Canvas Button Card */}
-        <div className="bg-white rounded-2xl p-4 border border-neutral-200/80 shadow-sm flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#E8F8EF] text-[#00A859] flex items-center justify-center flex-shrink-0">
-              <Palette className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="text-xs font-bold text-neutral-900">Banner & Highlights Canvas</h3>
-              <p className="text-[11px] text-neutral-500">Live preview window for store imagery & text</p>
-            </div>
+        {/* 1. Brand Color Picker */}
+        <div className="rounded-2xl border border-neutral-200 bg-white p-4 space-y-3">
+          <div className="flex items-center gap-2">
+            <Palette className="w-4 h-4 text-[#00A859]" />
+            <h2 className="text-sm font-bold text-neutral-950">Brand color</h2>
           </div>
+          <p className="text-xs text-neutral-500">
+            Used on your storefront banner, active category pills, and checkout buttons. Text contrast adjusts automatically.
+          </p>
+
+          <div className="grid grid-cols-3 gap-2">
+            {BRAND_PRESETS.map((preset) => {
+              const active = brandColor.toUpperCase() === preset.hex.toUpperCase();
+              return (
+                <button
+                  key={preset.hex}
+                  type="button"
+                  onClick={() => setBrandColor(preset.hex)}
+                  className={`h-11 px-2.5 rounded-xl border text-xs font-semibold flex items-center gap-2 cursor-pointer transition-colors ${
+                    active
+                      ? "border-neutral-950 bg-neutral-50 text-neutral-950"
+                      : "border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50"
+                  }`}
+                >
+                  <span
+                    className="w-4 h-4 rounded-full shrink-0 border border-black/10"
+                    style={{ backgroundColor: preset.hex }}
+                  />
+                  <span className="truncate">{preset.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex items-center gap-2 pt-1">
+            <label className="text-xs font-semibold text-neutral-600">Custom hex:</label>
+            <input
+              type="color"
+              value={/^#[0-9a-fA-F]{6}$/.test(brandColor) ? brandColor : "#14110F"}
+              onChange={(e) => setBrandColor(e.target.value.toUpperCase())}
+              className="w-10 h-10 rounded-lg border border-neutral-200 cursor-pointer bg-white p-0.5"
+            />
+            <input
+              type="text"
+              value={brandColor}
+              onChange={(e) => setBrandColor(e.target.value)}
+              placeholder="#14110F"
+              className="w-28 h-10 px-3 rounded-xl border border-neutral-200 bg-white text-xs font-mono font-bold text-neutral-950 uppercase focus:outline-none focus:border-neutral-900"
+            />
+          </div>
+        </div>
+
+        {/* 2. Banner Image & Headline */}
+        <div className="rounded-2xl border border-neutral-200 bg-white p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-bold text-neutral-950">Storefront banner</h2>
+            {bannerImageUrl && (
+              <button
+                type="button"
+                onClick={() => setBannerImageUrl(null)}
+                className="text-xs font-semibold text-red-600 hover:underline inline-flex items-center gap-1 cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Remove photo</span>
+              </button>
+            )}
+          </div>
+          <p className="text-xs text-neutral-500">
+            Upload a featured banner image. If left empty, your store automatically shows your first active product photo.
+          </p>
+
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) handleBannerUpload(f);
+              e.target.value = "";
+            }}
+            className="hidden"
+          />
+
           <button
             type="button"
-            onClick={() => setIsCanvasOpen(true)}
-            className="px-3.5 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-bold transition-all cursor-pointer flex-shrink-0 shadow-2xs"
+            disabled={isCompressing}
+            onClick={() => fileInputRef.current?.click()}
+            className="w-full h-11 rounded-xl border border-dashed border-neutral-300 bg-neutral-50 hover:bg-neutral-100 text-xs font-semibold text-neutral-800 flex items-center justify-center gap-2 cursor-pointer"
           >
-            Open Canvas
+            {isCompressing ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Optimizing photo...</span>
+              </>
+            ) : (
+              <>
+                <Upload className="w-4 h-4" />
+                <span>{bannerImageUrl ? "Change banner photo" : "Upload banner photo"}</span>
+              </>
+            )}
           </button>
+
+          <div>
+            <label className="block text-xs font-semibold text-neutral-700 mb-1">
+              Banner text <span className="font-normal text-neutral-400">(optional)</span>
+            </label>
+            <input
+              type="text"
+              value={bannerHeadline}
+              onChange={(e) => setBannerHeadline(e.target.value)}
+              maxLength={120}
+              placeholder={`Browse and order directly from ${businessName}.`}
+              className="w-full h-11 px-3.5 rounded-xl border border-neutral-200 bg-white text-sm text-neutral-950 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900"
+            />
+          </div>
         </div>
 
         {savedSuccess && (
-          <div className="bg-[#EBF3EF] border border-[#C5DFD2] rounded-2xl p-4 flex items-center gap-3 animate-fade-in">
-            <Check className="w-5 h-5 text-[#00A859]" />
-            <p className="text-[13px] font-bold text-[#005c31]">
-              Template updated! Visit your storefront to see it live.
-            </p>
+          <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-3.5 flex items-center gap-2 text-xs font-bold text-emerald-800">
+            <Check className="w-4 h-4 text-[#00A859]" />
+            <span>Storefront appearance saved!</span>
           </div>
         )}
 
         {saveError && (
-          <div className="bg-red-50 border border-red-200 rounded-2xl p-4 text-[13px] font-semibold text-red-700">
+          <div className="rounded-2xl bg-red-50 border border-red-200 p-3.5 text-xs font-semibold text-red-700">
             {saveError}
           </div>
         )}
 
-        <div className="space-y-4">
-          {TEMPLATES.map((tmpl) => {
-            const isCurrent = selected === tmpl.id;
-            return (
-              <div
-                key={tmpl.id}
-                className={`bg-white rounded-2xl p-5 border-2 transition-all space-y-3 shadow-sm ${
-                  isCurrent
-                    ? "border-[#00A859] ring-2 ring-[#00A859]/20"
-                    : "border-neutral-200/80 hover:border-neutral-300"
-                }`}
-              >
-                  <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-3">
-                    <div
-                      className={`w-10 h-10 rounded-xl flex items-center justify-center text-white ${tmpl.previewColor} shadow-xs`}
-                    >
-                      {tmpl.id === "electronics" ? (
-                        <Zap className="w-5 h-5 fill-white stroke-none" />
-                      ) : (
-                        <Store className="w-5 h-5" />
-                      )}
-                    </div>
-                    <div>
-                      <h3 className="text-[15px] font-bold text-neutral-900">{tmpl.name}</h3>
-                      <p className="text-[11px] text-neutral-500 font-medium">{tmpl.tagline}</p>
-                    </div>
-                  </div>
-
-                  <span
-                    className={`px-2.5 py-1 rounded-md text-[10px] font-extrabold ${
-                      isCurrent
-                        ? "bg-[#E6F7EF] text-[#00A859]"
-                        : "bg-neutral-100 text-neutral-600"
-                    }`}
-                  >
-                    {isCurrent ? "✓ Active" : tmpl.badge}
-                  </span>
-                </div>
-
-                <p className="text-[12px] text-neutral-600 leading-relaxed">{tmpl.description}</p>
-
-                <div className="pt-2 border-t border-neutral-100 flex items-center justify-between text-[11px]">
-                  <span className="text-neutral-500">Ideal for: <strong className="text-neutral-800">{tmpl.idealFor}</strong></span>
-                  <Link
-                    href={`/s/${storeSlug}?previewTemplate=${tmpl.id}`}
-                    target="_blank"
-                    className="text-[#00A859] font-bold hover:underline"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    Preview storefront →
-                  </Link>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleSelectTemplate(tmpl.id)}
-                  disabled={isSaving || isCurrent}
-                  className="w-full h-10 rounded-xl bg-neutral-900 text-white text-[12px] font-bold transition-colors hover:bg-neutral-700 disabled:bg-neutral-100 disabled:text-neutral-500 disabled:cursor-default"
-                >
-                  {isSaving && !isCurrent ? (
-                    <span className="inline-flex items-center gap-2"><Loader2 className="w-3.5 h-3.5 animate-spin" />Saving…</span>
-                  ) : isCurrent ? "Current template" : "Use this template"}
-                </button>
-              </div>
-            );
-          })}
-        </div>
+        <button
+          type="button"
+          disabled={isSaving || isCompressing}
+          onClick={handleSaveAppearance}
+          className="w-full h-12 rounded-2xl bg-neutral-950 hover:bg-neutral-800 disabled:opacity-50 text-white text-sm font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors"
+        >
+          {isSaving ? (
+            <>
+              <Loader2 className="w-4 h-4 animate-spin" />
+              <span>Saving...</span>
+            </>
+          ) : (
+            <span>Save storefront appearance</span>
+          )}
+        </button>
       </div>
-
-      {/* Storefront Canvas & Banner Editor Modal */}
-      <StorefrontCanvasModal
-        isOpen={isCanvasOpen}
-        onClose={() => setIsCanvasOpen(false)}
-        initialBusinessName={businessName}
-        initialDescription={description}
-        initialBannerUrl={bannerUrl}
-        initialCity={city}
-        initialState={state}
-        storeSlug={storeSlug}
-        onSaved={({ businessName: bName, description: bDesc, bannerUrl: bBanner }) => {
-          setBusinessName(bName);
-          setDescription(bDesc);
-          setBannerUrl(bBanner);
-        }}
-      />
     </div>
   );
 }

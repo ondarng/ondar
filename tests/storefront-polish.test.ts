@@ -94,7 +94,7 @@ describe("Storefront Default Template Polish (P0 & P1)", () => {
     expect(configured).toContain("Free pickup in Ikeja, Lagos.");
   });
 
-  it("renders StorefrontCatalogClient with 0 products and 50 products, with/without logo & variants", () => {
+  it("renders StorefrontCatalogClient with 0 products and 50 products, banner image, social icons, and Store policy footer", () => {
     const emptyHtml = renderToStaticMarkup(
       React.createElement(StorefrontCatalogClient, {
         businessName: "Ada Studio",
@@ -103,18 +103,24 @@ describe("Storefront Default Template Polish (P0 & P1)", () => {
         city: "Enugu",
         state: "Enugu",
         whatsappNumber: "+2348031112222",
+        instagram: "adastudio",
+        tiktok: "adastudio",
         products: makeProducts(0),
       })
     );
     expect(emptyHtml).toContain("AS");
-    expect(emptyHtml).toContain("Pay by bank transfer");
-    expect(emptyHtml).toContain("Send proof on WhatsApp");
+    expect(emptyHtml).toContain("New collection arriving soon");
+    expect(emptyHtml).toContain("Store policy");
+    expect(emptyHtml).toContain("https://instagram.com/adastudio");
+    expect(emptyHtml).not.toContain("WhatsApp seller");
+    expect(emptyHtml).not.toContain("Pay by bank transfer");
 
     const fullHtml = renderToStaticMarkup(
       React.createElement(StorefrontCatalogClient, {
         businessName: "Ada Studio",
         storeSlug: "ada-studio",
         logoUrl: "https://example.com/logo.png",
+        bannerImageUrl: "https://example.com/banner.jpg",
         brandColor: "#0B6B4B",
         city: "Enugu",
         state: "Enugu",
@@ -123,6 +129,7 @@ describe("Storefront Default Template Polish (P0 & P1)", () => {
       })
     );
     expect(fullHtml).toContain("https://example.com/logo.png");
+    expect(fullHtml).toContain("https://example.com/banner.jpg");
     expect(fullHtml).toContain("aspect-[4/5]");
     expect(fullHtml).toContain("object-cover");
     expect(fullHtml).toContain("Sample Product 50");
@@ -183,7 +190,7 @@ describe("Storefront Default Template Polish (P0 & P1)", () => {
     expect(htmlNoLogo).toContain("Ask the seller about delivery.");
   });
 
-  it("renders StorefrontCheckoutClient with optional email, collapsed note/promo, and collapsed summary", () => {
+  it("renders StorefrontCheckoutClient with optional tracking-link email, visible optional delivery note, collapsed promo, and Store policy footer", () => {
     const html = renderToStaticMarkup(
       React.createElement(StorefrontCheckoutClient, {
         businessName: "Ada Studio",
@@ -204,8 +211,11 @@ describe("Storefront Default Template Polish (P0 & P1)", () => {
       })
     );
     expect(html).toContain("https://example.com/logo.png");
+    expect(html).toContain("optional — to send your order tracking link");
+    expect(html).toContain("Delivery note");
     expect(html).toContain("Add note or promo code");
     expect(html).toContain("Order summary");
+    expect(html).toContain("Store policy");
     expect(html).toContain("Optional");
     expect(html).not.toContain("Required · for tracking link");
     expect(html).not.toContain("Enter promo code");

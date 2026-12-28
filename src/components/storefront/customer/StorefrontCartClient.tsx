@@ -2,11 +2,11 @@
 
 import React from "react";
 import Link from "next/link";
+import { ShoppingBag, Minus, Plus, X } from "lucide-react";
 import { handleProductImageError } from "@/lib/productImageUrl";
-import { ArrowLeft, ArrowRight, ShoppingBag, Truck, Minus, Plus, X } from "lucide-react";
-import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
-import { getWhatsappChatUrl } from "@/lib/phone";
 import { StorefrontHeader } from "./StorefrontHeader";
+import { StorefrontFooter } from "./StorefrontFooter";
+import { StorefrontFloatingWhatsapp } from "../StorefrontFloatingWhatsapp";
 import { resolveStorefrontAccent } from "@/lib/storefrontTheme";
 import { CartProvider, useCart } from "@/context/StorefrontCartContext";
 
@@ -20,6 +20,9 @@ interface StorefrontCartClientProps {
   tagline?: string | null;
   whatsappNumber?: string;
   phoneNumber?: string;
+  instagram?: string | null;
+  tiktok?: string | null;
+  twitter?: string | null;
   returnPolicy?: string | null;
   coveragePreview?: string;
   previewTemplate?: string;
@@ -49,11 +52,15 @@ function CartContent({
   storeSlug,
   logoUrl,
   brandColor,
-  city = "Ikeja",
+  city = "Lagos",
   state = "Lagos",
   tagline,
   whatsappNumber,
   phoneNumber,
+  instagram,
+  tiktok,
+  twitter,
+  returnPolicy,
   coveragePreview,
   previewTemplate,
 }: StorefrontCartClientProps) {
@@ -67,117 +74,109 @@ function CartContent({
     ? `/s/${storeSlug}/checkout?previewTemplate=${previewTemplate}`
     : `/s/${storeSlug}/checkout`;
 
-  const waLink = getWhatsappChatUrl(
-    whatsappNumber || phoneNumber,
-    `Hello ${businessName}, I have a question about my bag / order.`
-  );
-
   return (
-    <div className="min-h-screen bg-[#E9E4DA] antialiased text-[#14110F] flex justify-center">
-      <div className="w-full max-w-[440px] bg-[#FBF8F3] min-h-screen flex flex-col justify-between shadow-[0_0_80px_rgba(0,0,0,0.1)] pb-32">
-        <div>
-          <StorefrontHeader
-            businessName={businessName}
-            storeSlug={storeSlug}
-            city={city}
-            logoUrl={logoUrl}
-            brandColor={brandColor}
-            subtitle={tagline}
-            previewTemplate={previewTemplate}
-          />
+    <div className="min-h-screen bg-white antialiased text-neutral-950 flex flex-col justify-between">
+      <div>
+        <StorefrontHeader
+          businessName={businessName}
+          storeSlug={storeSlug}
+          city={city}
+          state={state}
+          logoUrl={logoUrl}
+          brandColor={brandColor}
+          subtitle={tagline}
+          previewTemplate={previewTemplate}
+        />
 
-          <div className="px-4 pt-4 flex flex-col">
+        <main className="max-w-xl mx-auto px-4 pt-4 pb-24">
+          <div className="flex items-center justify-between mb-4">
             <Link
               href={storeUrl}
-              className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#0B6B4B] hover:underline mb-3"
+              className="h-11 pr-3 inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-700 hover:text-neutral-950"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Keep shopping</span>
+              <span>← Keep shopping</span>
             </Link>
-
-            <h1 className="text-[22px] font-black text-[#14110F] tracking-[-0.02em]">
-              Your bag
+            <h1 className="text-base font-bold text-neutral-950">
+              Your Bag{isLoaded ? ` (${totalCount})` : ""}
             </h1>
-            <p className="text-[12.5px] text-[#8B847C] mt-0.5 mb-4">
-              Review, change quantity, or remove anything.
-            </p>
+          </div>
 
-            {/* Delivery & Pickup Banner Card */}
-            <div className="rounded-[18px] bg-white p-3.5 border border-[#ECE6DC] space-y-1.5 mb-5">
-              <div className="flex items-center gap-2 text-[#0B6B4B]">
-                <Truck className="w-4 h-4 stroke-[2.2]" />
-                <h2 className="text-xs font-extrabold text-[#14110F]">
-                  Delivery &amp; pickup
-                </h2>
-              </div>
-              <p className="text-xs text-[#4A4540] leading-relaxed">
+          {!isLoaded ? (
+            <div className="py-10 rounded-2xl border border-neutral-200 bg-[#FAF9F6] p-6 space-y-2">
+              <div className="h-4 w-32 bg-neutral-200/70 rounded animate-pulse" />
+              <p className="text-xs text-neutral-600">
                 {coveragePreview || "Ask the seller about delivery."}
               </p>
             </div>
-
-            {!isLoaded ? (
-              <div className="py-10 rounded-[22px] border border-[#ECE6DC] bg-white p-6 animate-pulse h-32" />
-            ) : items.length === 0 ? (
-              <div className="py-10 text-center rounded-[22px] border border-[#ECE6DC] bg-white p-6">
-                <ShoppingBag className="w-8 h-8 text-[#8B847C] mx-auto mb-2" />
-                <p className="text-sm font-bold text-[#14110F]">Your bag is empty</p>
+          ) : items.length === 0 ? (
+            <div className="space-y-4">
+              <div className="py-16 px-4 text-center border border-dashed border-neutral-200 rounded-2xl">
+                <p className="text-sm font-bold text-neutral-900">Your bag is empty</p>
+                <p className="text-xs text-neutral-500 mt-1">
+                  {coveragePreview || "Ask the seller about delivery."}
+                </p>
                 <Link
                   href={storeUrl}
-                  className="mt-3 inline-block text-xs font-extrabold text-[#0B6B4B] hover:underline"
+                  style={{ backgroundColor: theme.accentHex, color: theme.accentTextHex }}
+                  className="mt-4 h-11 px-5 rounded-full inline-flex items-center justify-center text-xs font-semibold"
                 >
-                  Browse store items →
+                  Browse products
                 </Link>
               </div>
-            ) : (
-              <div className="space-y-2.5">
+            </div>
+          ) : (
+            <>
+              <div className="divide-y divide-neutral-100 border-y border-neutral-100">
                 {items.map((item) => (
-                  <div
-                    key={item.id}
-                    className="rounded-[18px] border border-[#ECE6DC] bg-white p-2.5 flex items-center gap-3"
-                  >
-                    <div className="w-14 h-14 rounded-[14px] bg-neutral-100 overflow-hidden flex-shrink-0 flex items-center justify-center">
+                  <div key={item.id} className="py-3.5 flex items-center gap-3.5">
+                    <div className="w-16 aspect-[4/5] rounded-xl overflow-hidden bg-[#F4F4F2] shrink-0 border border-neutral-200/60 flex items-center justify-center">
                       {item.imageUrl ? (
                         <img
                           src={item.imageUrl}
-                          alt={item.productName} width={80} height={80} decoding="async" onError={handleProductImageError}
+                          alt={item.productName}
+                          width={64}
+                          height={80}
+                          decoding="async"
+                          onError={handleProductImageError}
                           className="w-full h-full object-cover"
                         />
                       ) : (
-                        <ShoppingBag className="w-6 h-6 text-[#8B847C]" />
+                        <ShoppingBag className="w-5 h-5 text-neutral-400" />
                       )}
                     </div>
 
                     <div className="flex-1 min-w-0">
-                      <h3 className="font-bold text-[#14110F] text-[13.5px] leading-snug line-clamp-2">
+                      <h2 className="text-sm font-semibold text-neutral-900 line-clamp-2 leading-snug">
                         {item.productName}
-                      </h3>
-                      {item.variantTitle && (
-                        <p className="text-[11px] text-[#8B847C] truncate">
+                      </h2>
+                      {item.variantTitle && item.variantTitle !== "Standard · Single option" && (
+                        <p className="text-xs text-neutral-500 mt-0.5 truncate">
                           {item.variantTitle}
                         </p>
                       )}
-                      <p className="text-[13px] font-extrabold text-[#0B6B4B] mt-0.5">
+                      <p className="text-sm font-bold text-neutral-950 tabular-nums mt-1">
                         ₦{((item.priceKobo * item.quantity) / 100).toLocaleString("en-NG")}
                       </p>
                     </div>
 
-                    <div className="flex items-center gap-1 bg-[#F3EEE5] rounded-xl p-[3px] shrink-0">
+                    {/* 44px Height Stepper */}
+                    <div className="flex items-center border border-neutral-200 rounded-xl h-11 bg-white shrink-0">
                       <button
                         type="button"
                         onClick={() => updateQuantity(item.id, -1)}
                         aria-label={`Decrease ${item.productName} quantity`}
-                        className="w-7 h-7 rounded-[9px] bg-white flex items-center justify-center text-[#14110F] font-extrabold shadow-2xs cursor-pointer"
+                        className="w-10 h-11 flex items-center justify-center text-neutral-600 font-bold cursor-pointer"
                       >
                         <Minus className="w-3.5 h-3.5" />
                       </button>
-                      <span className="text-[13px] font-extrabold text-[#14110F] min-w-[20px] text-center">
+                      <span className="w-6 text-center text-xs font-bold tabular-nums">
                         {item.quantity}
                       </span>
                       <button
                         type="button"
                         onClick={() => updateQuantity(item.id, 1)}
                         aria-label={`Increase ${item.productName} quantity`}
-                        className="w-7 h-7 rounded-[9px] bg-white flex items-center justify-center text-[#14110F] font-extrabold shadow-2xs cursor-pointer"
+                        className="w-10 h-11 flex items-center justify-center text-neutral-600 font-bold cursor-pointer"
                       >
                         <Plus className="w-3.5 h-3.5" />
                       </button>
@@ -187,54 +186,56 @@ function CartContent({
                       type="button"
                       onClick={() => removeItem(item.id)}
                       aria-label={`Remove ${item.productName} from bag`}
-                      className="w-8 h-8 rounded-[10px] text-[#E4572E] bg-[#FDECE7] flex items-center justify-center flex-shrink-0 cursor-pointer hover:brightness-95"
+                      className="w-10 h-11 rounded-xl text-neutral-400 hover:text-red-600 flex items-center justify-center shrink-0 cursor-pointer"
                     >
-                      <X className="w-3.5 h-3.5" />
+                      <X className="w-4 h-4" />
                     </button>
                   </div>
                 ))}
-
-                {waLink !== "#" && (
-                  <a
-                    href={waLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full py-3.5 rounded-2xl border border-[#ECE6DC] bg-white hover:bg-[#F6F1E8] text-[#14110F] font-bold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer mt-3"
-                  >
-                    <WhatsAppIcon className="w-4 h-4 text-[#25D366]" />
-                    <span>Contact {businessName} on WhatsApp</span>
-                  </a>
-                )}
               </div>
-            )}
-          </div>
-        </div>
 
-        {/* Sticky Bottom Bar */}
-        {items.length > 0 && (
-          <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[440px] bg-[#FBF8F3]/95 backdrop-blur-md border-t border-[#ECE6DC] p-4 z-40">
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between px-1">
-                <span className="text-sm font-extrabold text-[#14110F]">
-                  Your bag · {totalCount} {totalCount === 1 ? "item" : "items"}
-                </span>
-                <span className="text-lg font-black text-[#14110F] tracking-tight">
-                  ₦{subtotalNaira}
-                </span>
+              <div className="mt-5 rounded-2xl bg-[#FAF9F6] border border-neutral-200/70 p-4 space-y-2 text-sm">
+                <div className="flex justify-between text-neutral-600">
+                  <span>Subtotal</span>
+                  <span className="font-bold text-neutral-950 tabular-nums">₦{subtotalNaira}</span>
+                </div>
+                <div className="flex justify-between gap-4 text-xs text-neutral-500">
+                  <span className="shrink-0">Delivery</span>
+                  <span className="text-right">
+                    {coveragePreview || "Ask the seller about delivery."}
+                  </span>
+                </div>
               </div>
 
               <Link
                 href={checkoutUrl}
                 style={{ backgroundColor: theme.accentHex, color: theme.accentTextHex }}
-                className="w-full py-4 rounded-[17px] font-extrabold text-[15px] flex items-center justify-center gap-2 transition-opacity hover:opacity-95 cursor-pointer active:scale-[0.99]"
+                className="mt-5 w-full h-13 py-3.5 rounded-2xl text-sm font-bold flex items-center justify-center transition-opacity hover:opacity-95"
               >
-                <span>Continue to delivery</span>
-                <ArrowRight className="w-4 h-4 stroke-[2.5]" />
+                Continue to checkout →
               </Link>
-            </div>
-          </div>
-        )}
+            </>
+          )}
+        </main>
       </div>
+
+      <StorefrontFloatingWhatsapp
+        whatsappNumber={whatsappNumber}
+        phoneNumber={phoneNumber}
+        businessName={businessName}
+        bottomOffsetClass="bottom-5"
+      />
+
+      <StorefrontFooter
+        businessName={businessName}
+        storeSlug={storeSlug}
+        city={city}
+        state={state}
+        instagram={instagram}
+        tiktok={tiktok}
+        twitter={twitter}
+        returnPolicy={returnPolicy}
+      />
     </div>
   );
 }

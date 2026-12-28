@@ -1,16 +1,9 @@
 import React, { cache } from "react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Metadata } from "next";
-import { Eye, X } from "lucide-react";
 import { prisma } from "@/lib/prisma";
-import { resolveTemplateId, STOREFRONT_TEMPLATES } from "@/lib/storefront-templates";
-import { getPublicProductImageUrl } from "@/lib/productImageUrl";
+import { getPublicProductImageUrl, getPublicStoreLogoUrl } from "@/lib/productImageUrl";
 import { StorefrontProductClient } from "@/components/storefront/customer/StorefrontProductClient";
-import { FashionProductClient } from "@/components/storefront/customer/FashionProductClient";
-import { LuxeFashionProductClient } from "@/components/storefront/customer/LuxeFashionProductClient";
-import { FoodProductClient } from "@/components/storefront/customer/FoodProductClient";
-import { ElectronicsProductClient } from "@/components/storefront/customer/ElectronicsProductClient";
 import { StorefrontBeacon } from "@/components/storefront/StorefrontBeacon";
 import { StorefrontPromoBanner } from "@/components/storefront/StorefrontPromoBanner";
 
@@ -21,7 +14,6 @@ interface Props {
   }>;
   searchParams: Promise<{
     previewTemplate?: string;
-    classic?: string;
   }>;
 }
 
@@ -120,7 +112,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function PublicProductPage({ params, searchParams }: Props) {
   const { slug, productSlug } = await params;
-  const { previewTemplate, classic } = await searchParams;
+  const { previewTemplate } = await searchParams;
 
   const { profile, rawProduct } = await getProductPageData(slug, productSlug);
 
@@ -153,112 +145,30 @@ export default async function PublicProductPage({ params, searchParams }: Props)
     })),
   };
 
-  const templateId = resolveTemplateId(profile.templateId, previewTemplate);
-  const isPreviewing = Boolean(previewTemplate && previewTemplate in STOREFRONT_TEMPLATES);
-  const activeTemplateConfig = STOREFRONT_TEMPLATES[templateId];
-
-  const previewBanner = isPreviewing ? (
-    <div className="sticky top-0 z-50 bg-neutral-900 text-white text-xs px-4 py-2 flex items-center justify-between border-b border-neutral-800 shadow-md">
-      <div className="flex items-center gap-2">
-        <Eye className="w-3.5 h-3.5 text-[#00A859]" />
-        <span>
-          Previewing <strong>{activeTemplateConfig.name}</strong> · Not saved
-        </span>
-      </div>
-      <Link
-        href={`/s/${slug}/p/${productSlug}`}
-        className="text-[11px] font-bold text-neutral-400 hover:text-white flex items-center gap-1"
-      >
-        <span>Exit preview</span>
-        <X className="w-3.5 h-3.5" />
-      </Link>
-    </div>
-  ) : null;
+  const publicLogoUrl = getPublicStoreLogoUrl(slug, profile.logoUrl);
+  const brandColor = (profile as { brandColor?: string | null }).brandColor ?? null;
 
   return (
     <>
       <StorefrontBeacon slug={slug} />
       <StorefrontPromoBanner storeSlug={slug} />
-      {previewBanner}
-      {templateId === "food" ? (
-        <FoodProductClient
-          businessName={profile.businessName}
-          storeSlug={slug}
-          city={profile.city}
-          state={profile.state}
-          tagline={profile.description}
-          whatsappNumber={profile.whatsappNumber}
-          phoneNumber={profile.phoneNumber || undefined}
-          instagram={profile.instagram}
-          tiktok={profile.tiktok}
-          returnPolicy={profile.returnPolicy}
-          product={product}
-          previewTemplate={previewTemplate}
-        />
-      ) : templateId === "fashion" ? (
-        classic === "1" || classic === "true" ? (
-          <FashionProductClient
-            businessName={profile.businessName}
-            storeSlug={slug}
-            city={profile.city}
-            state={profile.state}
-            tagline={profile.description}
-            whatsappNumber={profile.whatsappNumber}
-            phoneNumber={profile.phoneNumber || undefined}
-            instagram={profile.instagram}
-            tiktok={profile.tiktok}
-            returnPolicy={profile.returnPolicy}
-            product={product}
-            previewTemplate={previewTemplate}
-          />
-        ) : (
-          <LuxeFashionProductClient
-            businessName={profile.businessName}
-            storeSlug={slug}
-            city={profile.city}
-            state={profile.state}
-            tagline={profile.description}
-            whatsappNumber={profile.whatsappNumber}
-            phoneNumber={profile.phoneNumber || undefined}
-            instagram={profile.instagram}
-            tiktok={profile.tiktok}
-            returnPolicy={profile.returnPolicy}
-            product={product}
-            previewTemplate={previewTemplate}
-          />
-        )
-      ) : templateId === "electronics" ? (
-        <ElectronicsProductClient
-          businessName={profile.businessName}
-          storeSlug={slug}
-          city={profile.city}
-          state={profile.state}
-          tagline={profile.description}
-          whatsappNumber={profile.whatsappNumber}
-          phoneNumber={profile.phoneNumber || undefined}
-          instagram={profile.instagram}
-          tiktok={profile.tiktok}
-          returnPolicy={profile.returnPolicy}
-          product={product}
-          previewTemplate={previewTemplate}
-        />
-      ) : (
-        <StorefrontProductClient
-          businessName={profile.businessName}
-          logoUrl={profile.logoUrl}
-          storeSlug={slug}
-          city={profile.city}
-          state={profile.state}
-          tagline={profile.description}
-          whatsappNumber={profile.whatsappNumber}
-          phoneNumber={profile.phoneNumber || undefined}
-          instagram={profile.instagram}
-          tiktok={profile.tiktok}
-          returnPolicy={profile.returnPolicy}
-          product={product}
-          previewTemplate={previewTemplate}
-        />
-      )}
+      <StorefrontProductClient
+        businessName={profile.businessName}
+        storeSlug={slug}
+        logoUrl={publicLogoUrl}
+        brandColor={brandColor}
+        city={profile.city}
+        state={profile.state}
+        tagline={profile.description}
+        whatsappNumber={profile.whatsappNumber}
+        phoneNumber={profile.phoneNumber || undefined}
+        instagram={profile.instagram}
+        tiktok={profile.tiktok}
+        twitter={profile.twitter}
+        returnPolicy={profile.returnPolicy}
+        product={product}
+        previewTemplate={previewTemplate}
+      />
     </>
   );
 }

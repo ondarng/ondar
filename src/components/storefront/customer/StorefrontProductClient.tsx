@@ -2,12 +2,13 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { handleProductImageError } from "@/lib/productImageUrl";
 import { useRouter } from "next/navigation";
-import { Check, ShoppingBag, Truck, MessageCircle, Clock, ShieldCheck } from "lucide-react";
+import { Check, Clock, Minus, Plus } from "lucide-react";
+import { handleProductImageError } from "@/lib/productImageUrl";
 import { CONFIG } from "@/lib/config";
 import { resolveStorefrontAccent } from "@/lib/storefrontTheme";
 import { StorefrontHeader } from "./StorefrontHeader";
+import { StorefrontFooter } from "./StorefrontFooter";
 import { CartProvider, useCart } from "@/context/StorefrontCartContext";
 import { ProductShareModal } from "./ProductShareModal";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
@@ -24,6 +25,7 @@ export interface ProductDetailProps {
   phoneNumber?: string;
   instagram?: string | null;
   tiktok?: string | null;
+  twitter?: string | null;
   returnPolicy?: string | null;
   previewTemplate?: string;
   product: {
@@ -52,6 +54,12 @@ export interface ProductDetailProps {
   };
 }
 
+function getProductInitials(name: string): string {
+  const parts = (name || "Item").trim().split(/\s+/);
+  if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  return (name || "IT").slice(0, 2).toUpperCase();
+}
+
 export function StorefrontProductClient(props: ProductDetailProps) {
   return (
     <CartProvider storeSlug={props.storeSlug}>
@@ -66,9 +74,14 @@ function ProductContent({
   logoUrl,
   brandColor,
   city = "Lagos",
+  state,
   tagline,
   whatsappNumber,
   phoneNumber,
+  instagram,
+  tiktok,
+  twitter,
+  returnPolicy,
   previewTemplate,
   product,
 }: ProductDetailProps) {
@@ -76,31 +89,41 @@ function ProductContent({
   const { addItem } = useCart();
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const theme = resolveStorefrontAccent(brandColor);
-  const storeUrl = previewTemplate ? `/s/${storeSlug}?previewTemplate=${previewTemplate}` : `/s/${storeSlug}`;
-  const cartUrl = previewTemplate ? `/s/${storeSlug}/cart?previewTemplate=${previewTemplate}` : `/s/${storeSlug}/cart`;
+
+  const storeUrl = previewTemplate
+    ? `/s/${storeSlug}?previewTemplate=${previewTemplate}`
+    : `/s/${storeSlug}`;
+  const cartUrl = previewTemplate
+    ? `/s/${storeSlug}/cart?previewTemplate=${previewTemplate}`
+    : `/s/${storeSlug}/cart`;
 
   // Images
   const [activeImageIndex, setActiveImageIndex] = useState(0);
-  const imagesList =
-    product.images.length > 0
-      ? product.images.map((img) => img.url)
-      : ["/sample-product.png"];
-  const currentImage = imagesList[activeImageIndex] || imagesList[0];
+  const hasRealImages = product.images && product.images.length > 0;
+  const imagesList = hasRealImages ? product.images.map((img) => img.url) : [];
+  const currentImage = imagesList[activeImageIndex] || imagesList[0] || "/sample-product.png";
 
   // Variants
-  const hasVariants = product.variants && product.variants.length > 0;
-  const [selectedVariantId, setSelectedVariantId] = useState<string | null>(
-    hasVariants ? product.variants[0].id : null
-  );
+  const hasVariants = Boolean(product.variants && product.variants.length > 0);
+  const [selectedVariantId, setSelectedVariantId] = useState<string | null>(() => {
+    if (!hasVariants) return null;
+    const firstInStock = product.variants.find((v) => v.stockOnHand - v.stockReserved > 0);
+    return (firstInStock || product.variants[0]).id;
+  });
 
   const selectedVariant = hasVariants
     ? product.variants.find((v) => v.id === selectedVariantId) || product.variants[0]
     : null;
 
   // Stock calculation
-  const stockRemaining = selectedVariant
+  const rawRemaining = selectedVariant
     ? Math.max(0, selectedVariant.stockOnHand - selectedVariant.stockReserved)
     : Math.max(0, product.stockOnHand - product.stockReserved);
+
+  const isSoldOut =
+    !product.isPreorder &&
+    (product.isOutOfStockManual || (product.trackStock && rawRemaining <= 0));
+  const stockRemaining = isSoldOut ? 0 : product.trackStock ? rawRemaining : 99;
 
   // Price calculation
   const unitPriceKobo = selectedVariant?.priceKobo
@@ -113,17 +136,18 @@ function ProductContent({
   const [customerPreorderName, setCustomerPreorderName] = useState("");
 
   const handleAddToCart = () => {
-    if (stockRemaining <= 0) return;
+    if (isSoldOut) return;
 
     addItem(
       {
         id: selectedVariant ? `${product.id}-${selectedVariant.id}` : product.id,
         productId: product.id,
+        variantId: selectedVariant?.id,
         productName: product.name,
         productSlug: product.slug,
         imageUrl: currentImage,
         priceKobo: unitPriceKobo,
-        variantTitle: selectedVariant ? selectedVariant.title : "Standard · Single option",
+        variantTitle: selectedVariant ? selectedVariant.title : undefined,
         availableStock: stockRemaining,
       },
       quantity
@@ -134,17 +158,18 @@ function ProductContent({
   };
 
   const handleBuyNow = () => {
-    if (stockRemaining <= 0) return;
+    if (isSoldOut) return;
 
     addItem(
       {
         id: selectedVariant ? `${product.id}-${selectedVariant.id}` : product.id,
         productId: product.id,
+        variantId: selectedVariant?.id,
         productName: product.name,
         productSlug: product.slug,
         imageUrl: currentImage,
         priceKobo: unitPriceKobo,
-        variantTitle: selectedVariant ? selectedVariant.title : "Standard · Single option",
+        variantTitle: selectedVariant ? selectedVariant.title : undefined,
         availableStock: stockRemaining,
       },
       quantity
@@ -163,306 +188,327 @@ function ProductContent({
   };
 
   const totalPrice = ((unitPriceKobo * quantity) / 100).toLocaleString("en-NG");
+  const showCategory =
+    product.category && product.category.trim().toLowerCase() !== "general";
 
   return (
-    <div className="min-h-screen bg-[#E9E4DA] antialiased text-[#14110F] flex justify-center selection:bg-[#0B6B4B]/20 selection:text-[#0B6B4B]">
-      <div className="w-full max-w-[440px] bg-[#FBF8F3] min-h-screen flex flex-col justify-between shadow-[0_0_80px_rgba(0,0,0,0.1)]">
+    <div className="min-h-screen bg-white antialiased text-neutral-950 flex flex-col justify-between">
       <div>
-        {/* Top Header */}
         <StorefrontHeader
           businessName={businessName}
           storeSlug={storeSlug}
           city={city}
+          state={state}
           logoUrl={logoUrl}
           brandColor={brandColor}
-          subtitle={tagline || "Everyday pieces, thoughtfully chosen"}
+          subtitle={tagline}
           previewTemplate={previewTemplate}
           onShare={() => setIsShareModalOpen(true)}
         />
 
-        <main className="w-full px-4 pb-10">
-          {/* Back to shop */}
-          <div className="py-3">
+        <main className="w-full max-w-4xl mx-auto px-4 sm:px-6 pt-3 pb-28 md:pb-16">
+          <div className="flex items-center justify-between mb-3">
             <Link
               href={storeUrl}
-              className="inline-flex items-center gap-1 text-xs font-extrabold text-[#0B6B4B] hover:underline cursor-pointer"
+              className="h-11 pr-4 inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-700 hover:text-neutral-950"
             >
-              <span className="text-base leading-none">←</span>
-              <span>Back to shop</span>
+              <span>← Back to shop</span>
             </Link>
-          </div>
-
-          {/* Product Hero Image */}
-          <div className="w-full aspect-[4/5] rounded-[24px] bg-neutral-100 overflow-hidden border border-[#ECE6DC]">
-            <img
-              src={currentImage}
-              alt={product.name} width={400} height={500} decoding="async" onError={handleProductImageError}
-              className="w-full h-full object-cover"
-            />
-          </div>
-
-          {/* Image Thumbnails if more than 1 */}
-          {imagesList.length > 1 && (
-            <div className="flex items-center gap-2 mt-2.5 overflow-x-auto pb-1">
-              {imagesList.map((url, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => setActiveImageIndex(idx)}
-                  className={`w-13 h-13 rounded-xl bg-[#F6F1E8] p-1 overflow-hidden border-2 transition-all cursor-pointer shrink-0 ${
-                    activeImageIndex === idx
-                      ? "border-[#0B6B4B]"
-                      : "border-[#ECE6DC] opacity-65 hover:opacity-100"
-                  }`}
-                >
-                  <img src={url} alt={`Thumbnail ${idx + 1}`} width={56} height={56} decoding="async" onError={handleProductImageError} className="w-full h-full object-contain rounded-lg" />
-                </button>
-              ))}
-            </div>
-          )}
-
-          {/* Stock Badge & Category */}
-          <div className="flex items-center justify-between mt-4">
-            {product.isPreorder ? (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold">
-                <Clock className="w-3.5 h-3.5" />
-                <span>Pre-order</span>
-              </span>
-            ) : stockRemaining > 0 && stockRemaining <= 10 ? (
-              <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-[#FEF3C7] text-[#92400E] text-xs font-semibold">
-                Only {stockRemaining} left
-              </span>
-            ) : stockRemaining > 10 ? (
-              <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-[#E8F8EF] text-[#00A859] text-xs font-semibold">
-                In stock
-              </span>
-            ) : (
-              <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-gray-100 text-gray-500 text-xs font-semibold">
-                Sold out
-              </span>
-            )}
-            {product.category && product.category.trim().toLowerCase() !== "general" ? (
-              <span className="text-xs font-semibold text-[#8B847C]">
+            {showCategory ? (
+              <span className="text-xs font-semibold text-neutral-500">
                 {product.category}
               </span>
             ) : null}
           </div>
 
-          {product.isPreorder && product.preorderNote && (
-            <div className="mt-3 p-3 bg-indigo-50/70 border border-indigo-100 rounded-xl text-xs text-indigo-900 leading-relaxed font-medium">
-              {product.preorderNote}
-            </div>
-          )}
-
-          {/* Product Title & Price */}
-          <div className="mt-2.5">
-            <h1 className="text-2xl font-black text-[#14110F] tracking-tight leading-tight">
-              {product.name}
-            </h1>
-            <p className="text-2xl font-black text-[#14110F] tracking-tight mt-1">
-              ₦{nairaPrice}
-            </p>
-          </div>
-
-          {/* Description */}
-          {product.description && (
-            <p className="text-sm text-gray-600 leading-relaxed mt-2.5 whitespace-pre-line">
-              {product.description}
-            </p>
-          )}
-
-          {/* Variant Selector if product has variants */}
-          {hasVariants && (
-            <div className="mt-4 pt-3 border-t border-gray-100">
-              <label className="text-xs font-bold text-gray-700 block mb-2">
-                Select Option:
-              </label>
-              <div className="flex flex-wrap gap-2">
-                {product.variants.map((v) => {
-                  const isSelected = v.id === selectedVariantId;
-                  const vStock = Math.max(0, v.stockOnHand - v.stockReserved);
-                  return (
-                    <button
-                      key={v.id}
-                      type="button"
-                      onClick={() => {
-                        setSelectedVariantId(v.id);
-                        setQuantity(1);
-                      }}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-all cursor-pointer ${
-                        isSelected
-                          ? "border-[#00A859] bg-[#E8F8EF] text-[#00A859] font-bold"
-                          : "border-gray-200 text-gray-700 hover:border-gray-300"
-                      }`}
-                    >
-                      {v.title} {vStock <= 0 ? "(Sold out)" : ""}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* Divider */}
-          <div className="border-t border-gray-100 my-4" />
-
-          {/* Quantity Row */}
-          <div className="flex items-center justify-between">
+          <div className="grid md:grid-cols-2 gap-6 md:gap-10 items-start">
+            {/* Left: 4:5 Hero Image + Thumbnails */}
             <div>
-              <p className="text-sm font-semibold text-gray-900">Quantity</p>
-              <p className="text-xs text-gray-500 mt-0.5">
-                {selectedVariant ? selectedVariant.title : "Standard · Single option"}
-              </p>
-            </div>
-            <div className="border border-gray-200 rounded-xl px-3 py-1 flex items-center gap-4 bg-white">
-              <button
-                type="button"
-                onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                disabled={quantity <= 1}
-                className="text-gray-700 hover:text-gray-900 font-bold text-lg disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer p-0.5"
-                aria-label="Decrease quantity"
-              >
-                –
-              </button>
-              <span className="text-sm font-bold text-gray-900 w-4 text-center">
-                {quantity}
-              </span>
-              <button
-                type="button"
-                onClick={() => setQuantity((q) => Math.min(stockRemaining || 10, q + 1))}
-                disabled={quantity >= (stockRemaining || 10)}
-                className="text-gray-700 hover:text-gray-900 font-bold text-lg disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer p-0.5"
-                aria-label="Increase quantity"
-              >
-                +
-              </button>
-            </div>
-          </div>
-
-          {/* Trust Chips & Delivery Note */}
-          <div className="flex flex-wrap gap-1.5 mt-4">
-            <span className="inline-flex items-center gap-1 bg-white border border-[#ECE6DC] rounded-full px-2.5 py-1 text-[11px] font-semibold text-[#4A4540]">
-              <ShieldCheck className="w-3 h-3" style={{ color: theme.accentHex }} />
-              Pay by bank transfer
-            </span>
-            <span className="inline-flex items-center gap-1 bg-white border border-[#ECE6DC] rounded-full px-2.5 py-1 text-[11px] font-semibold text-[#4A4540]">
-              <Clock className="w-3 h-3" style={{ color: theme.accentHex }} />
-              Item reserved for {CONFIG.HOLD_HOURS} hours
-            </span>
-            <span className="inline-flex items-center gap-1 bg-white border border-[#ECE6DC] rounded-full px-2.5 py-1 text-[11px] font-semibold text-[#4A4540]">
-              <MessageCircle className="w-3 h-3" style={{ color: theme.accentHex }} />
-              Send proof on WhatsApp
-            </span>
-          </div>
-
-          <div className="flex items-start gap-2.5 mt-3">
-            <Truck className="w-4 h-4 flex-shrink-0 mt-0.5 stroke-[2]" style={{ color: theme.accentHex }} />
-            <p className="text-xs text-[#4A4540] leading-snug">
-              Delivery in {city || "your area"} or free pickup. Choose at checkout.
-            </p>
-          </div>
-
-          {/* Success Toast */}
-          {addedNotice && (
-            <div className="mt-4 p-3 rounded-xl bg-[#E8F8EF] border border-[#A7F3D0] flex items-center justify-between text-xs text-[#00A859] font-bold animate-in fade-in">
-              <div className="flex items-center gap-2">
-                <Check className="w-4 h-4 stroke-[3]" />
-                <span>Added to cart!</span>
-              </div>
-              <Link href={cartUrl} className="underline hover:text-[#008f4c]">
-                View cart
-              </Link>
-            </div>
-          )}
-        </main>
-      </div>
-
-      {/* Sticky Bottom Bar */}
-      <div className="sticky bottom-0 left-0 right-0 z-20 bg-[#FBF8F3]/95 backdrop-blur-md border-t border-[#ECE6DC] shadow-[0_-4px_16px_rgba(20,17,15,0.06)]">
-        <div className="w-full p-4">
-          {product.isPreorder ? (
-            <div className="space-y-3">
-              <div className="rounded-2xl bg-indigo-50/80 border border-indigo-200 p-3.5 space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5">
-                    <Clock className="w-4 h-4 text-indigo-700" />
-                    <span className="text-xs font-bold text-indigo-950">Pre-order Item</span>
-                  </div>
-                  <span className="text-[11px] font-bold text-indigo-700 bg-white px-2 py-0.5 rounded-full border border-indigo-100">
-                    ₦{nairaPrice}
-                  </span>
-                </div>
-                <p className="text-[11px] text-indigo-800 leading-snug">
-                  This product is open for pre-order without immediate payment. You can enter your name below to reserve or message the merchant directly.
-                </p>
-                <input
-                  type="text"
-                  value={customerPreorderName}
-                  onChange={(e) => setCustomerPreorderName(e.target.value)}
-                  placeholder="Your name (optional)"
-                  className="w-full h-10 px-3 rounded-xl border border-indigo-200 bg-white text-xs text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:border-indigo-600 transition-colors"
-                />
-                {whatsappNumber || phoneNumber ? (
-                  <a
-                    href={`https://wa.me/${(whatsappNumber || phoneNumber || "").replace(/\D/g, "")}?text=${encodeURIComponent(
-                      `Hello ${businessName}, I would like to pre-order "${product.name}" (₦${nairaPrice})${
-                        customerPreorderName.trim() ? " - My name is " + customerPreorderName.trim() : ""
-                      }.`
-                    )}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full h-11 bg-[#25D366] hover:bg-[#20ba59] text-white font-bold rounded-xl text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs"
-                  >
-                    <WhatsAppIcon className="w-4 h-4 text-white" />
-                    <span>Pre-order on WhatsApp</span>
-                  </a>
+              <div className="w-full aspect-[4/5] rounded-2xl overflow-hidden bg-[#F4F4F2] border border-neutral-200/60">
+                {hasRealImages ? (
+                  <img
+                    src={currentImage}
+                    alt={product.name}
+                    width={400}
+                    height={500}
+                    decoding="async"
+                    onError={handleProductImageError}
+                    className="w-full h-full object-cover"
+                  />
                 ) : (
-                  <div className="w-full h-11 bg-indigo-100/70 border border-indigo-200 text-indigo-900 font-bold rounded-xl text-xs flex items-center justify-center">
-                    Pre-order Only · General checkout disabled
+                  <div className="w-full h-full bg-[#F4F4F2] flex flex-col items-center justify-center text-neutral-400">
+                    <span className="text-2xl font-bold tracking-tight text-neutral-500">
+                      {getProductInitials(product.name)}
+                    </span>
+                    <span className="text-xs text-neutral-400 mt-1">{businessName}</span>
                   </div>
                 )}
               </div>
+
+              {imagesList.length > 1 && (
+                <div className="flex items-center gap-2 mt-3 overflow-x-auto pb-1">
+                  {imagesList.map((url, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => setActiveImageIndex(idx)}
+                      style={
+                        activeImageIndex === idx
+                          ? { borderColor: theme.accentHex }
+                          : undefined
+                      }
+                      className={`w-14 h-16 rounded-xl bg-[#F4F4F2] overflow-hidden border-2 transition-opacity cursor-pointer shrink-0 ${
+                        activeImageIndex === idx
+                          ? "opacity-100"
+                          : "border-neutral-200 opacity-65 hover:opacity-100"
+                      }`}
+                    >
+                      <img
+                        src={url}
+                        alt={`${product.name} ${idx + 1}`}
+                        width={56}
+                        height={64}
+                        decoding="async"
+                        onError={handleProductImageError}
+                        className="w-full h-full object-cover"
+                      />
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
-          ) : (
-            <>
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-sm text-gray-600 font-normal">
-                  {quantity} {quantity === 1 ? "item" : "items"}
-                </span>
-                <span className="text-xl font-bold text-gray-900">
-                  ₦{totalPrice}
-                </span>
+
+            {/* Right: Product Info, Variants, Quantity, Delivery Card */}
+            <div className="space-y-5">
+              <div>
+                <h1 className="text-xl sm:text-2xl font-bold text-neutral-950 leading-snug">
+                  {product.name}
+                </h1>
+                <div className="mt-2 flex flex-wrap items-center gap-3">
+                  <span className="text-xl sm:text-2xl font-extrabold text-neutral-950 tabular-nums">
+                    ₦{nairaPrice}
+                  </span>
+                  {product.isPreorder ? (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold">
+                      <Clock className="w-3.5 h-3.5" />
+                      <span>Pre-order</span>
+                    </span>
+                  ) : isSoldOut ? (
+                    <span className="px-2.5 py-0.5 rounded-full bg-neutral-100 text-neutral-500 text-xs font-semibold">
+                      Sold out
+                    </span>
+                  ) : product.trackStock && rawRemaining <= (product.lowStockThreshold ?? 5) ? (
+                    <span className="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 text-xs font-semibold">
+                      Only {rawRemaining} left
+                    </span>
+                  ) : (
+                    <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-xs font-semibold">
+                      In stock
+                    </span>
+                  )}
+                </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
+              {product.isPreorder && product.preorderNote && (
+                <div className="p-3.5 bg-indigo-50/70 border border-indigo-100 rounded-xl text-xs text-indigo-900 leading-relaxed font-medium">
+                  {product.preorderNote}
+                </div>
+              )}
+
+              {hasVariants && (
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-xs font-bold uppercase tracking-wide text-neutral-500">
+                      Select option
+                    </span>
+                    {selectedVariant && (
+                      <span className="text-xs font-semibold text-neutral-900">
+                        {selectedVariant.title}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {product.variants.map((v) => {
+                      const isSelected = v.id === selectedVariantId;
+                      const vStock = product.trackStock
+                        ? Math.max(0, v.stockOnHand - v.stockReserved)
+                        : 99;
+                      return (
+                        <button
+                          key={v.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedVariantId(v.id);
+                            setQuantity(1);
+                          }}
+                          style={
+                            isSelected
+                              ? {
+                                  backgroundColor: theme.accentHex,
+                                  color: theme.accentTextHex,
+                                  borderColor: theme.accentHex,
+                                }
+                              : undefined
+                          }
+                          className={`min-w-[52px] h-11 px-4 rounded-xl border text-sm font-semibold transition-colors cursor-pointer ${
+                            isSelected
+                              ? ""
+                              : "bg-white border-neutral-200 text-neutral-800 hover:bg-neutral-50"
+                          }`}
+                        >
+                          {v.title}
+                          {vStock <= 0 ? " (Sold out)" : ""}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {!product.isPreorder && !isSoldOut && (
+                <div className="flex items-center justify-between pt-1">
+                  <span className="text-xs font-bold uppercase tracking-wide text-neutral-500">
+                    Quantity
+                  </span>
+                  <div className="flex items-center border border-neutral-200 rounded-xl h-11 bg-white">
+                    <button
+                      type="button"
+                      onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                      disabled={quantity <= 1}
+                      aria-label="Decrease quantity"
+                      className="w-11 h-11 flex items-center justify-center text-neutral-700 disabled:opacity-30 cursor-pointer"
+                    >
+                      <Minus className="w-3.5 h-3.5" />
+                    </button>
+                    <span className="w-8 text-center text-sm font-bold tabular-nums">
+                      {quantity}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setQuantity((q) => Math.min(stockRemaining || 10, q + 1))}
+                      disabled={quantity >= (stockRemaining || 10)}
+                      aria-label="Increase quantity"
+                      className="w-11 h-11 flex items-center justify-center text-neutral-700 disabled:opacity-30 cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {product.description && (
+                <p className="text-sm text-neutral-600 leading-relaxed whitespace-pre-line">
+                  {product.description}
+                </p>
+              )}
+
+              {/* Delivery & Reservation Info Card */}
+              <div className="rounded-2xl bg-[#FAF9F6] border border-neutral-200/80 p-4 space-y-1.5 text-xs text-neutral-600">
+                <div className="font-semibold text-neutral-900">Delivery &amp; reservation</div>
+                <div>· Delivery in {city || "your area"} &amp; nationwide, or store pickup</div>
+                <div>· Pay directly to {businessName} by bank transfer</div>
+                <div>
+                  · Stock is reserved for {CONFIG.HOLD_HOURS} hours while you complete your transfer
+                </div>
+              </div>
+
+              {addedNotice && (
+                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between text-xs text-emerald-800 font-semibold">
+                  <div className="flex items-center gap-2">
+                    <Check className="w-4 h-4 stroke-[2.5]" />
+                    <span>Added to bag</span>
+                  </div>
+                  <Link href={cartUrl} className="underline font-bold">
+                    View bag
+                  </Link>
+                </div>
+              )}
+            </div>
+          </div>
+        </main>
+      </div>
+
+      {/* Sticky Bottom CTA Bar */}
+      <div className="sticky bottom-0 left-0 right-0 z-20 bg-white/95 backdrop-blur-md border-t border-neutral-200">
+        <div className="w-full max-w-4xl mx-auto px-4 sm:px-6 py-3.5">
+          {product.isPreorder ? (
+            <div className="space-y-2.5">
+              <input
+                type="text"
+                value={customerPreorderName}
+                onChange={(e) => setCustomerPreorderName(e.target.value)}
+                placeholder="Your name (optional)"
+                className="w-full h-11 px-3.5 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-950 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900"
+              />
+              {whatsappNumber || phoneNumber ? (
+                <a
+                  href={`https://wa.me/${(whatsappNumber || phoneNumber || "").replace(/\D/g, "")}?text=${encodeURIComponent(
+                    `Hello ${businessName}, I would like to pre-order "${product.name}" (₦${nairaPrice})${
+                      customerPreorderName.trim() ? " - My name is " + customerPreorderName.trim() : ""
+                    }.`
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full h-12 bg-[#25D366] hover:bg-[#1ebe5d] text-white font-bold rounded-xl text-sm flex items-center justify-center gap-2"
+                >
+                  <WhatsAppIcon className="w-4 h-4 text-white" />
+                  <span>Pre-order on WhatsApp</span>
+                </a>
+              ) : (
+                <div className="w-full h-12 bg-neutral-100 text-neutral-700 font-bold rounded-xl text-sm flex items-center justify-center">
+                  Pre-order Only
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center justify-between sm:block">
+                <span className="text-xs text-neutral-500">
+                  {quantity} {quantity === 1 ? "item" : "items"}
+                </span>
+                <div className="text-lg font-extrabold text-neutral-950 tabular-nums">
+                  ₦{totalPrice}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5 sm:w-80">
                 <button
                   type="button"
                   onClick={handleAddToCart}
-                  disabled={stockRemaining <= 0}
-                  className="w-full border border-[#ECE6DC] bg-white hover:bg-[#F6F1E8] disabled:bg-gray-100 disabled:text-gray-400 disabled:cursor-not-allowed text-[#14110F] font-extrabold rounded-[15px] py-3.5 flex items-center justify-center gap-1.5 cursor-pointer transition-colors text-xs"
+                  disabled={isSoldOut}
+                  className="h-12 rounded-xl border border-neutral-300 bg-white hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed text-neutral-900 text-sm font-bold cursor-pointer"
                 >
-                  <ShoppingBag className="w-4 h-4 stroke-[2]" style={{ color: theme.accentHex }} />
-                  <span>{addedNotice ? "Added! ✓" : "Add to bag"}</span>
+                  {addedNotice ? "Added ✓" : "Add to bag"}
                 </button>
-
                 <button
                   type="button"
                   onClick={handleBuyNow}
-                  disabled={stockRemaining <= 0}
-                  style={stockRemaining > 0 ? { backgroundColor: theme.accentHex, color: theme.accentTextHex } : undefined}
-                  className="w-full disabled:bg-gray-300 disabled:cursor-not-allowed font-extrabold rounded-[15px] py-3.5 flex items-center justify-center gap-1.5 cursor-pointer transition-opacity hover:opacity-95 active:scale-[0.99] text-xs"
+                  disabled={isSoldOut}
+                  style={
+                    !isSoldOut
+                      ? { backgroundColor: theme.accentHex, color: theme.accentTextHex }
+                      : undefined
+                  }
+                  className="h-12 rounded-xl disabled:bg-neutral-300 disabled:text-neutral-500 disabled:cursor-not-allowed text-sm font-bold cursor-pointer"
                 >
-                  <span>{stockRemaining <= 0 ? "Sold out" : "Buy now"}</span>
+                  {isSoldOut ? "Sold out" : "Buy now"}
                 </button>
               </div>
-            </>
+            </div>
           )}
-
-          <p className="text-xs text-gray-400 text-center mt-3">
-            Checkout powered by ondar
-          </p>
         </div>
       </div>
+
+      <StorefrontFooter
+        businessName={businessName}
+        storeSlug={storeSlug}
+        city={city}
+        state={state}
+        instagram={instagram}
+        tiktok={tiktok}
+        twitter={twitter}
+        returnPolicy={returnPolicy}
+      />
 
       <ProductShareModal
         isOpen={isShareModalOpen}
@@ -477,9 +523,6 @@ function ProductContent({
         businessName={businessName}
         storeSlug={storeSlug}
       />
-
-
-      </div>
     </div>
   );
 }

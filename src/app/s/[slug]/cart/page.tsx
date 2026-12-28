@@ -1,6 +1,8 @@
-import React from "react";
+import React, { cache } from "react";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { getPublicStoreLogoUrl } from "@/lib/productImageUrl";
 import { generateShopperDeliverySummary, ShippingStateRate } from "@/lib/shipping";
 import { StorefrontCartClient } from "@/components/storefront/customer/StorefrontCartClient";
 import { StorefrontPromoBanner } from "@/components/storefront/StorefrontPromoBanner";
@@ -14,22 +16,34 @@ interface Props {
   }>;
 }
 
-export default async function PublicCartPage({ params, searchParams }: Props) {
-  const { slug } = await params;
-  const { previewTemplate } = await searchParams;
-
+const getCartProfile = cache(async (slug: string) => {
   const cleanSlug = (slug || "").toLowerCase().trim();
-  const profile = await prisma.businessProfile.findFirst({
+  return prisma.businessProfile.findFirst({
     where: {
       slug: { equals: cleanSlug, mode: "insensitive" },
     },
   });
+});
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
+  const profile = await getCartProfile(slug);
+  return {
+    title: profile ? `Your Bag — ${profile.businessName}` : "Your Bag — Ondar",
+    robots: { index: false, follow: false },
+  };
+}
+
+export default async function PublicCartPage({ params, searchParams }: Props) {
+  const { slug } = await params;
+  const { previewTemplate } = await searchParams;
+
+  const profile = await getCartProfile(slug);
 
   if (!profile) {
     notFound();
   }
 
-  // Fetch shipping configuration for Coverage Preview banner
   const rawRates = await prisma.shippingRate.findMany({
     where: { merchantId: profile.merchantId },
     orderBy: { createdAt: "asc" },
@@ -79,18 +93,25 @@ export default async function PublicCartPage({ params, searchParams }: Props) {
     profile.state
   );
 
+  const publicLogoUrl = getPublicStoreLogoUrl(slug, profile.logoUrl);
+  const brandColor = (profile as { brandColor?: string | null }).brandColor ?? null;
+
   return (
     <>
       <StorefrontPromoBanner storeSlug={slug} />
       <StorefrontCartClient
         businessName={profile.businessName}
         storeSlug={slug}
-        logoUrl={profile.logoUrl}
+        logoUrl={publicLogoUrl}
+        brandColor={brandColor}
         city={profile.city}
         state={profile.state}
         tagline={profile.description}
         whatsappNumber={profile.whatsappNumber}
         phoneNumber={profile.phoneNumber || undefined}
+        instagram={profile.instagram}
+        tiktok={profile.tiktok}
+        twitter={profile.twitter}
         returnPolicy={profile.returnPolicy}
         coveragePreview={coveragePreview}
         previewTemplate={previewTemplate}

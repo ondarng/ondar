@@ -78,6 +78,8 @@ export async function POST(req: NextRequest) {
       announcementText,
       showOpenStatus,
       dispatchNote,
+      brandColor,
+      bannerImageUrl,
     } = body;
 
     let normalizedWhatsapp: string | undefined;
@@ -114,6 +116,29 @@ export async function POST(req: NextRequest) {
         { success: false, error: logoCheck.error },
         { status: logoCheck.status }
       );
+    }
+
+    const bannerCheck = validateImageInput(bannerImageUrl, "Store banner");
+    if (!bannerCheck.ok) {
+      return NextResponse.json(
+        { success: false, error: bannerCheck.error },
+        { status: bannerCheck.status }
+      );
+    }
+
+    let normalizedBrandColor: string | null | undefined;
+    if (brandColor !== undefined) {
+      const trimmedColor = typeof brandColor === "string" ? brandColor.trim() : "";
+      if (!trimmedColor) {
+        normalizedBrandColor = null;
+      } else if (/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(trimmedColor)) {
+        normalizedBrandColor = trimmedColor.toUpperCase();
+      } else {
+        return NextResponse.json(
+          { success: false, error: "Brand color must be a valid hex code (e.g. #111827)." },
+          { status: 400 }
+        );
+      }
     }
 
     let validatedSlug: string | undefined;
@@ -176,6 +201,8 @@ export async function POST(req: NextRequest) {
         ...(announcementText !== undefined ? { announcementText: announcementText?.trim() || null } : {}),
         ...(typeof showOpenStatus === "boolean" ? { showOpenStatus } : {}),
         ...(dispatchNote !== undefined ? { dispatchNote: dispatchNote?.trim() || null } : {}),
+        ...(normalizedBrandColor !== undefined ? { brandColor: normalizedBrandColor } : {}),
+        ...(bannerImageUrl !== undefined ? { bannerImageUrl: bannerCheck.value } : {}),
       },
       create: {
         merchantId: merchant.id,
@@ -197,6 +224,8 @@ export async function POST(req: NextRequest) {
         state: state?.trim() || "Lagos",
         address: address?.trim() || null,
         returnPolicy: returnPolicy?.trim() || undefined,
+        ...(normalizedBrandColor !== undefined ? { brandColor: normalizedBrandColor } : {}),
+        ...(bannerImageUrl !== undefined ? { bannerImageUrl: bannerCheck.value } : {}),
       },
     });
 

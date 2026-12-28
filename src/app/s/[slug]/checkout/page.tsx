@@ -1,8 +1,9 @@
-import React from "react";
+import React, { cache } from "react";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { ShippingStateRate } from "@/lib/shipping";
-import { getPublicProductImageUrl } from "@/lib/productImageUrl";
+import { getPublicProductImageUrl, getPublicStoreLogoUrl } from "@/lib/productImageUrl";
 import { StorefrontCheckoutClient } from "@/components/storefront/customer/StorefrontCheckoutClient";
 import { StorefrontPromoBanner } from "@/components/storefront/StorefrontPromoBanner";
 
@@ -21,17 +22,30 @@ interface Props {
   }>;
 }
 
+const getCheckoutProfile = cache(async (slug: string) => {
+  const cleanSlug = (slug || "").toLowerCase().trim();
+  return prisma.businessProfile.findFirst({
+    where: {
+      slug: { equals: cleanSlug, mode: "insensitive" },
+    },
+  });
+});
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
+  const profile = await getCheckoutProfile(slug);
+  return {
+    title: profile ? `Checkout — ${profile.businessName}` : "Checkout — Ondar",
+    robots: { index: false, follow: false },
+  };
+}
+
 export default async function PublicCheckoutPage({ params, searchParams }: Props) {
   const { slug } = await params;
   const { custom, token, product, buy, qty, variant } = await searchParams;
   const customToken = custom || token;
 
-  const cleanSlug = (slug || "").toLowerCase().trim();
-  const profile = await prisma.businessProfile.findFirst({
-    where: {
-      slug: { equals: cleanSlug, mode: "insensitive" },
-    },
-  });
+  const profile = await getCheckoutProfile(slug);
 
   if (!profile) {
     notFound();
@@ -244,12 +258,16 @@ export default async function PublicCheckoutPage({ params, searchParams }: Props
     }
   }
 
+  const publicLogoUrl = getPublicStoreLogoUrl(slug, profile.logoUrl);
+  const brandColor = (profile as { brandColor?: string | null }).brandColor ?? null;
+
   return (
     <>
       <StorefrontPromoBanner storeSlug={slug} />
       <StorefrontCheckoutClient
         businessName={profile.businessName}
-        logoUrl={profile.logoUrl}
+        logoUrl={publicLogoUrl}
+        brandColor={brandColor}
         storeSlug={slug}
         city={profile.city}
         state={profile.state}
@@ -257,6 +275,10 @@ export default async function PublicCheckoutPage({ params, searchParams }: Props
         pickupAddress={profile.address}
         whatsappNumber={profile.whatsappNumber}
         phoneNumber={profile.phoneNumber || undefined}
+        instagram={profile.instagram}
+        tiktok={profile.tiktok}
+        twitter={profile.twitter}
+        returnPolicy={profile.returnPolicy}
         deliveryEnabled={profile.deliveryEnabled}
         pickupEnabled={profile.pickupEnabled}
         shippingRates={stateRates}

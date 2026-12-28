@@ -10,6 +10,7 @@ interface StorefrontHeaderProps {
   businessName: string;
   storeSlug: string;
   city?: string;
+  state?: string;
   subtitle?: string | null;
   logoUrl?: string | null;
   brandColor?: string | null;
@@ -39,9 +40,16 @@ export function StorefrontMerchantAvatar({
   if (logoUrl) {
     return (
       <div
-        className={`${sizeClass} rounded-xl overflow-hidden border border-[#ECE6DC] bg-white flex-shrink-0`}
+        className={`${sizeClass} rounded-full overflow-hidden border border-neutral-200 bg-white shrink-0`}
       >
-        <img src={logoUrl} alt={businessName} className="w-full h-full object-cover" />
+        <img
+          src={logoUrl}
+          alt={businessName}
+          width={36}
+          height={36}
+          decoding="async"
+          className="w-full h-full object-cover"
+        />
       </div>
     );
   }
@@ -49,7 +57,7 @@ export function StorefrontMerchantAvatar({
   return (
     <div
       style={{ backgroundColor: theme.accentHex, color: theme.accentTextHex }}
-      className={`${sizeClass} rounded-xl flex items-center justify-center font-black text-xs tracking-wide flex-shrink-0`}
+      className={`${sizeClass} rounded-full flex items-center justify-center font-bold text-xs tracking-tight shrink-0`}
     >
       {initials}
     </div>
@@ -60,6 +68,7 @@ export function StorefrontHeader({
   businessName,
   storeSlug,
   city = "Lagos",
+  state,
   logoUrl,
   brandColor,
   previewTemplate,
@@ -75,12 +84,17 @@ export function StorefrontHeader({
     ? `/s/${storeSlug}/cart?previewTemplate=${previewTemplate}`
     : `/s/${storeSlug}/cart`;
 
+  const locationLabel =
+    city && state && city.toLowerCase() !== state.toLowerCase()
+      ? `${city}, ${state}`
+      : city || state || "Nigeria";
+
   return (
-    <header className="sticky top-0 z-30 bg-[#FBF8F3]/90 backdrop-blur-md border-b border-[#ECE6DC]">
-      <div className="w-full max-w-[440px] mx-auto px-4 py-3 flex items-center justify-between gap-3">
+    <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-neutral-100">
+      <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
         <Link
           href={storeUrl}
-          className="flex items-center gap-2.5 min-w-0 hover:opacity-90 transition-opacity"
+          className="h-11 flex items-center gap-2.5 min-w-0 hover:opacity-90 transition-opacity"
         >
           <StorefrontMerchantAvatar
             businessName={businessName}
@@ -88,11 +102,11 @@ export function StorefrontHeader({
             brandColor={brandColor}
           />
           <div className="min-w-0">
-            <span className="block text-[15px] font-extrabold text-[#14110F] tracking-tight truncate leading-tight">
+            <span className="block text-sm font-bold text-neutral-950 truncate leading-tight">
               {businessName}
             </span>
-            <span className="block text-[11px] text-[#8B847C] truncate mt-0.5">
-              {city} · @{storeSlug}
+            <span className="block text-xs text-neutral-500 truncate leading-tight">
+              {locationLabel}
             </span>
           </div>
         </Link>
@@ -102,10 +116,11 @@ export function StorefrontHeader({
             <button
               type="button"
               onClick={onShare}
-              className="w-10 h-10 rounded-[14px] bg-white border border-[#ECE6DC] text-[#14110F] flex items-center justify-center transition-transform active:scale-95 flex-shrink-0 cursor-pointer hover:bg-[#F6F1E8]"
+              className="h-11 px-3.5 rounded-full bg-white border border-neutral-200 text-neutral-800 hover:bg-neutral-50 inline-flex items-center gap-1.5 text-xs font-semibold transition-transform active:scale-95 shrink-0 cursor-pointer"
               aria-label="Share product"
             >
-              <Share2 className="w-4 h-4" />
+              <Share2 className="w-3.5 h-3.5" />
+              <span>Share</span>
             </button>
           )}
 
@@ -113,30 +128,46 @@ export function StorefrontHeader({
             <button
               type="button"
               onClick={onOpenBag}
-              style={{ backgroundColor: theme.accentHex, color: theme.accentTextHex }}
-              className="w-10 h-10 rounded-[14px] flex items-center justify-center relative transition-transform active:scale-95 flex-shrink-0 cursor-pointer"
+              className="h-11 px-3.5 rounded-full border border-neutral-200 bg-white hover:bg-neutral-50 flex items-center gap-2 text-neutral-950 font-semibold text-xs transition-transform active:scale-95 shrink-0 cursor-pointer"
               aria-label="Shopping bag"
             >
-              <ShoppingBag className="w-[18px] h-[18px]" />
-              {totalCount > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 min-w-[19px] h-[19px] px-1 bg-white text-[#14110F] border border-[#ECE6DC] text-[10.5px] font-black rounded-full flex items-center justify-center">
-                  {totalCount}
-                </span>
-              )}
+              <ShoppingBag className="w-4 h-4" />
+              <span
+                style={
+                  totalCount > 0
+                    ? { backgroundColor: theme.accentHex, color: theme.accentTextHex }
+                    : undefined
+                }
+                className={`tabular-nums font-bold ${
+                  totalCount > 0
+                    ? "min-w-[20px] h-5 px-1.5 rounded-full text-[11px] inline-flex items-center justify-center"
+                    : ""
+                }`}
+              >
+                {totalCount}
+              </span>
             </button>
           ) : (
             <Link
               href={cartUrl}
-              style={{ backgroundColor: theme.accentHex, color: theme.accentTextHex }}
-              className="w-10 h-10 rounded-[14px] flex items-center justify-center relative transition-transform active:scale-95 flex-shrink-0"
+              className="h-11 px-3.5 rounded-full border border-neutral-200 bg-white hover:bg-neutral-50 flex items-center gap-2 text-neutral-950 font-semibold text-xs transition-transform active:scale-95 shrink-0"
               aria-label="Shopping bag"
             >
-              <ShoppingBag className="w-[18px] h-[18px]" />
-              {totalCount > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 min-w-[19px] h-[19px] px-1 bg-white text-[#14110F] border border-[#ECE6DC] text-[10.5px] font-black rounded-full flex items-center justify-center">
-                  {totalCount}
-                </span>
-              )}
+              <ShoppingBag className="w-4 h-4" />
+              <span
+                style={
+                  totalCount > 0
+                    ? { backgroundColor: theme.accentHex, color: theme.accentTextHex }
+                    : undefined
+                }
+                className={`tabular-nums font-bold ${
+                  totalCount > 0
+                    ? "min-w-[20px] h-5 px-1.5 rounded-full text-[11px] inline-flex items-center justify-center"
+                    : ""
+                }`}
+              >
+                {totalCount}
+              </span>
             </Link>
           )}
         </div>

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { maskEmail, maskFirstName, maskPhoneLast3 } from "@/lib/orderPrivacy";
 import { getOrderPresentationState } from "@/lib/orderPresentation";
+import { getPublicStoreLogoUrl } from "@/lib/productImageUrl";
 import { StorefrontOrderClient } from "@/components/storefront/customer/StorefrontOrderClient";
 
 export const metadata: Metadata = {
@@ -117,6 +118,9 @@ export default async function PublicOrderPage({ params, searchParams }: Props) {
       ? profile.pickupInstructions
       : null;
 
+  const publicLogoUrl = getPublicStoreLogoUrl(slug, profile.logoUrl);
+  const brandColor = (profile as { brandColor?: string | null }).brandColor ?? null;
+
   return (
     <StorefrontOrderClient
       businessName={profile.businessName}
@@ -132,7 +136,8 @@ export default async function PublicOrderPage({ params, searchParams }: Props) {
       returnPolicy={profile.returnPolicy}
       pickupAddress={pickupAddress || undefined}
       pickupInstructions={pickupInstructions || undefined}
-      logoUrl={profile.logoUrl}
+      logoUrl={publicLogoUrl}
+      brandColor={brandColor}
       initialOrder={orderDetails}
       referenceFromUrl={reference || trxref}
       showReviews={profile.showReviews}

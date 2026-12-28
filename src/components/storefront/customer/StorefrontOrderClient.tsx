@@ -28,6 +28,7 @@ import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 import { CartProvider } from "@/context/StorefrontCartContext";
 import { StorefrontHeader } from "./StorefrontHeader";
 import { StorefrontFooter } from "./StorefrontFooter";
+import { StorefrontFloatingWhatsapp } from "../StorefrontFloatingWhatsapp";
 import { StorefrontSocialLinks } from "../StorefrontSocialLinks";
 import { getOrderTrackingUrl } from "@/lib/urls";
 import { getOrderPresentationState } from "@/lib/orderPresentation";
@@ -99,6 +100,7 @@ interface StorefrontOrderClientProps {
   pickupAddress?: string;
   pickupInstructions?: string;
   logoUrl?: string | null;
+  brandColor?: string | null;
   initialOrder: OrderDetails;
   referenceFromUrl?: string;
   showReviews?: boolean;
@@ -134,6 +136,7 @@ function OrderContent({
   pickupAddress,
   pickupInstructions,
   logoUrl,
+  brandColor,
   initialOrder,
   referenceFromUrl,
   showReviews = true,
@@ -333,17 +336,19 @@ function OrderContent({
     : formatNigerianDisplayPhone(order.customerPhone);
 
   return (
-    <div className="min-h-screen bg-[#FDFDFD] flex flex-col justify-between text-neutral-900 antialiased selection:bg-[#00A859]/20 selection:text-[#00A859]">
+    <div className="min-h-screen bg-white flex flex-col justify-between text-neutral-950 antialiased">
       <div>
         <StorefrontHeader
           businessName={businessName}
           storeSlug={storeSlug}
           city={city}
+          state={state}
           subtitle={tagline || "Live order tracking"}
           logoUrl={logoUrl}
+          brandColor={brandColor}
         />
 
-        <main className="w-full max-w-[440px] mx-auto px-4 pt-3 pb-12 space-y-4">
+        <main className="w-full max-w-xl mx-auto px-4 pt-4 pb-16 space-y-4">
           {/* Top Bar with Live Refresh */}
           <div className="flex items-center justify-between">
             <Link
@@ -1189,12 +1194,22 @@ function OrderContent({
         </main>
       </div>
 
+      <StorefrontFloatingWhatsapp
+        whatsappNumber={whatsappNumber}
+        phoneNumber={phoneNumber}
+        businessName={businessName}
+        bottomOffsetClass="bottom-5"
+      />
+
       <StorefrontFooter
         businessName={businessName}
         storeSlug={storeSlug}
         city={city}
-        whatsappNumber={whatsappNumber}
-        phoneNumber={phoneNumber}
+        state={state}
+        instagram={instagram}
+        tiktok={tiktok}
+        twitter={twitter}
+        returnPolicy={returnPolicy}
       />
     </div>
   );

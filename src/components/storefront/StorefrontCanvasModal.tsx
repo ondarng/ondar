@@ -126,7 +126,7 @@ export function StorefrontCanvasModal({
         body: JSON.stringify({
           businessName: businessName.trim(),
           description: description.trim(),
-          logoUrl: bannerImage || undefined,
+          bannerImageUrl: bannerImage,
         }),
       });
 

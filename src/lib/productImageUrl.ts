@@ -10,6 +10,22 @@ export function getPublicProductImageUrl(image: { id?: string | null; url: strin
   return image.url;
 }
 
+export function getPublicStoreLogoUrl(slug: string, logoUrl?: string | null): string | null {
+  if (!logoUrl || !logoUrl.trim()) return null;
+  if (logoUrl.trim().startsWith("data:")) {
+    return `/api/images/logo/${encodeURIComponent(slug.toLowerCase().trim())}`;
+  }
+  return logoUrl.trim();
+}
+
+export function getPublicStoreBannerUrl(slug: string, bannerImageUrl?: string | null): string | null {
+  if (!bannerImageUrl || !bannerImageUrl.trim()) return null;
+  if (bannerImageUrl.trim().startsWith("data:")) {
+    return `/api/images/banner/${encodeURIComponent(slug.toLowerCase().trim())}`;
+  }
+  return bannerImageUrl.trim();
+}
+
 export function handleProductImageError(e: { currentTarget: HTMLImageElement }) {
   const img = e.currentTarget;
   if (img.dataset.fallbackApplied) return;

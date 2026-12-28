@@ -118,6 +118,34 @@ export function StorefrontPreviewFrame({
   templateId: PreviewTemplateId;
   heightClass?: string;
 }) {
+  const previewConfig =
+    templateId === "electronics"
+      ? {
+          businessName: "Plugged Lagos",
+          storeSlug: "demo-electronics",
+          description: "Verified gadgets, audio & everyday accessories.",
+          city: "Ikeja",
+          brandColor: "#0F172A",
+          products: ELECTRONICS_PRODUCTS,
+        }
+      : templateId === "food"
+      ? {
+          businessName: "Mama's Kitchen",
+          storeSlug: "demo-food",
+          description: "Fresh daily bowls & grilled platters.",
+          city: "Victoria Island",
+          brandColor: "#9A3412",
+          products: FOOD_PRODUCTS,
+        }
+      : {
+          businessName: "Amara Studio",
+          storeSlug: "demo-fashion",
+          description: "Small-batch resort wear & leather goods made in Lagos.",
+          city: "Lekki",
+          brandColor: "#111827",
+          products: FASHION_PRODUCTS,
+        };
+
   return (
     <div
       className={`relative w-full ${heightClass} overflow-hidden rounded-2xl border border-neutral-200/90 bg-white shadow-sm select-none`}
@@ -129,56 +157,15 @@ export function StorefrontPreviewFrame({
           width: "390px",
         }}
       >
-        {templateId === "fashion" && (
-          <FashionCatalogClient
-            businessName="AMARA STUDIO"
-            storeSlug="demo-fashion"
-            description="Minimalist Nigerian resort wear & leather goods"
-            city="Lekki"
-            state="Lagos"
-            products={FASHION_PRODUCTS}
-          />
-        )}
-        {templateId === "electronics" && (
-          <ElectronicsCatalogClient
-            businessName="PLUGGED.NG"
-            storeSlug="demo-electronics"
-            description="Verified gadgets, audio & accessories"
-            city="Ikeja"
-            state="Lagos"
-            products={ELECTRONICS_PRODUCTS}
-          />
-        )}
-        {templateId === "food" && (
-          <FoodCatalogClient
-            businessName="MAMA'S KITCHEN"
-            storeSlug="demo-food"
-            description="Fresh daily bowls & grilled platters"
-            city="Victoria Island"
-            state="Lagos"
-            products={FOOD_PRODUCTS}
-          />
-        )}
-        {templateId === "luxe" && (
-          <LuxeFashionCatalogClient
-            businessName="MAISON KENDRA"
-            storeSlug="demo-luxe"
-            description="Curated luxury pieces & private styling"
-            city="Ikoyi"
-            state="Lagos"
-            products={FASHION_PRODUCTS}
-          />
-        )}
-        {templateId === "universal" && (
-          <StorefrontCatalogClient
-            businessName="DAILY FINDS"
-            storeSlug="demo-universal"
-            description="Everyday essentials delivered fast"
-            city="Yaba"
-            state="Lagos"
-            products={FASHION_PRODUCTS}
-          />
-        )}
+        <StorefrontCatalogClient
+          businessName={previewConfig.businessName}
+          storeSlug={previewConfig.storeSlug}
+          description={previewConfig.description}
+          brandColor={previewConfig.brandColor}
+          city={previewConfig.city}
+          state="Lagos"
+          products={previewConfig.products}
+        />
       </div>
     </div>
   );

@@ -33,7 +33,7 @@ export default async function StorePoliciesPage({ params }: Props) {
 
   const brandColor = (profile as { brandColor?: string | null }).brandColor ?? null;
   const theme = resolveStorefrontAccent(brandColor);
-  const publicLogoUrl = getPublicStoreLogoUrl(slug, profile.logoUrl);
+  const publicLogoUrl = getPublicStoreLogoUrl(slug, profile.logoUrl, profile.updatedAt);
 
   const whatsappChatUrl = getWhatsappChatUrl(
     profile.whatsappNumber || profile.phoneNumber,

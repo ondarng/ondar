@@ -118,7 +118,7 @@ export default async function PublicOrderPage({ params, searchParams }: Props) {
       ? profile.pickupInstructions
       : null;
 
-  const publicLogoUrl = getPublicStoreLogoUrl(slug, profile.logoUrl);
+  const publicLogoUrl = getPublicStoreLogoUrl(slug, profile.logoUrl, profile.updatedAt);
   const brandColor = (profile as { brandColor?: string | null }).brandColor ?? null;
 
   return (

@@ -10,18 +10,35 @@ export function getPublicProductImageUrl(image: { id?: string | null; url: strin
   return image.url;
 }
 
-export function getPublicStoreLogoUrl(slug: string, logoUrl?: string | null): string | null {
+function formatVersionSuffix(version?: Date | number | string | null): string {
+  if (!version) return "";
+  if (version instanceof Date) {
+    const t = version.getTime();
+    return Number.isFinite(t) ? `?v=${t}` : "";
+  }
+  return `?v=${encodeURIComponent(String(version))}`;
+}
+
+export function getPublicStoreLogoUrl(
+  slug: string,
+  logoUrl?: string | null,
+  version?: Date | number | string | null
+): string | null {
   if (!logoUrl || !logoUrl.trim()) return null;
   if (logoUrl.trim().startsWith("data:")) {
-    return `/api/images/logo/${encodeURIComponent(slug.toLowerCase().trim())}`;
+    return `/api/images/logo/${encodeURIComponent(slug.toLowerCase().trim())}${formatVersionSuffix(version)}`;
   }
   return logoUrl.trim();
 }
 
-export function getPublicStoreBannerUrl(slug: string, bannerImageUrl?: string | null): string | null {
+export function getPublicStoreBannerUrl(
+  slug: string,
+  bannerImageUrl?: string | null,
+  version?: Date | number | string | null
+): string | null {
   if (!bannerImageUrl || !bannerImageUrl.trim()) return null;
   if (bannerImageUrl.trim().startsWith("data:")) {
-    return `/api/images/banner/${encodeURIComponent(slug.toLowerCase().trim())}`;
+    return `/api/images/banner/${encodeURIComponent(slug.toLowerCase().trim())}${formatVersionSuffix(version)}`;
   }
   return bannerImageUrl.trim();
 }

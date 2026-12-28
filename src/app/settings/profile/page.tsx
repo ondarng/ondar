@@ -19,6 +19,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { StorefrontCanvasModal } from "@/components/storefront/StorefrontCanvasModal";
+import { compressImageFileToDataUrl } from "@/lib/imageCompress";
 import { XIcon } from "@/components/icons/XIcon";
 
 const POLICY_PRESETS = [
@@ -59,6 +60,8 @@ export default function BusinessProfileSettingsPage() {
   const [showOpenStatus, setShowOpenStatus] = useState(false);
   const [dispatchNote, setDispatchNote] = useState("");
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
+  const [bannerPreview, setBannerPreview] = useState<string | null>(null);
+  const [brandColor, setBrandColor] = useState<string>("#14110F");
   const [description, setDescription] = useState("");
 
   // Customer Contact
@@ -95,6 +98,8 @@ export default function BusinessProfileSettingsPage() {
             setShowOpenStatus(Boolean(p.showOpenStatus));
             setDispatchNote(p.dispatchNote ?? "");
             setLogoPreview(p.logoUrl ?? null);
+            setBannerPreview(p.bannerImageUrl ?? null);
+            setBrandColor(p.brandColor || "#14110F");
             setDescription(p.description ?? "");
             setWhatsappNumber(formatNigerianInputSubscriber(p.whatsappNumber ?? ""));
             setSecondaryPhone(p.secondaryPhone ?? "");
@@ -118,18 +123,19 @@ export default function BusinessProfileSettingsPage() {
     loadProfile();
   }, []);
 
-  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      if (file.size > 5 * 1024 * 1024) {
-        setErrorMessage("Logo image must be smaller than 5 MB.");
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        setLogoPreview(event.target?.result as string);
-      };
-      reader.readAsDataURL(file);
+    if (!file) return;
+    setErrorMessage(null);
+    try {
+      const compressed = await compressImageFileToDataUrl(file, {
+        maxWidth: 600,
+        maxHeight: 600,
+        quality: 0.85,
+      });
+      setLogoPreview(compressed);
+    } catch (err: any) {
+      setErrorMessage(err?.message || "Could not process logo image. Use JPG, PNG, or WebP.");
     }
   };
 
@@ -161,6 +167,8 @@ export default function BusinessProfileSettingsPage() {
           announcementText,
           showOpenStatus,
           dispatchNote,
+          brandColor,
+          bannerImageUrl: bannerPreview,
         }),
       });
 
@@ -382,7 +390,7 @@ export default function BusinessProfileSettingsPage() {
                 className="mt-2 w-full py-2.5 px-3 rounded-xl border border-neutral-200 bg-neutral-50 hover:bg-neutral-100 text-xs font-bold text-neutral-800 transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
               >
                 <Palette className="w-3.5 h-3.5 text-[#00A859]" />
-                <span>Customize in Visual Banner Canvas</span>
+                <span>Customize Brand Color &amp; Storefront Banner</span>
               </button>
             </div>
 
@@ -768,20 +776,23 @@ export default function BusinessProfileSettingsPage() {
         </form>
       </div>
 
-      {/* Storefront Canvas & Banner Editor Modal */}
+      {/* Storefront Appearance & Banner Editor Modal */}
       <StorefrontCanvasModal
         isOpen={isCanvasModalOpen}
         onClose={() => setIsCanvasModalOpen(false)}
         initialBusinessName={businessName}
         initialDescription={description}
-        initialBannerUrl={logoPreview}
+        initialBannerUrl={bannerPreview}
+        initialBrandColor={brandColor}
+        initialLogoUrl={logoPreview}
         initialCity={city}
         initialState={selectedState}
         storeSlug={slug}
-        onSaved={({ businessName: bName, description: bDesc, bannerUrl: bBanner }) => {
+        onSaved={({ businessName: bName, description: bDesc, bannerUrl: bBanner, brandColor: bColor }) => {
           setBusinessName(bName);
           setDescription(bDesc);
-          if (bBanner) setLogoPreview(bBanner);
+          setBannerPreview(bBanner);
+          setBrandColor(bColor);
         }}
       />
     </main>

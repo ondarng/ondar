@@ -213,10 +213,11 @@ export default async function PublicStorefrontPage({ params, searchParams }: Pro
     })),
   }));
 
-  const publicLogoUrl = getPublicStoreLogoUrl(slug, profile.logoUrl);
+  const publicLogoUrl = getPublicStoreLogoUrl(slug, profile.logoUrl, profile.updatedAt);
   const publicBannerUrl = getPublicStoreBannerUrl(
     slug,
-    (profile as { bannerImageUrl?: string | null }).bannerImageUrl
+    (profile as { bannerImageUrl?: string | null }).bannerImageUrl,
+    profile.updatedAt
   );
   const brandColor = (profile as { brandColor?: string | null }).brandColor ?? null;
 

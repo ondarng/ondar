@@ -258,7 +258,7 @@ export default async function PublicCheckoutPage({ params, searchParams }: Props
     }
   }
 
-  const publicLogoUrl = getPublicStoreLogoUrl(slug, profile.logoUrl);
+  const publicLogoUrl = getPublicStoreLogoUrl(slug, profile.logoUrl, profile.updatedAt);
   const brandColor = (profile as { brandColor?: string | null }).brandColor ?? null;
 
   return (

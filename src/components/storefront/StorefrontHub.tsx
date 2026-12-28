@@ -51,6 +51,8 @@ export interface StorefrontHubProps {
   city: string;
   description?: string | null;
   logoUrl?: string | null;
+  bannerImageUrl?: string | null;
+  brandColor?: string | null;
   returnPolicy: string;
   deliveryCoverage?: string;
   activeProducts: StorefrontProduct[];
@@ -83,6 +85,8 @@ export function StorefrontHub({
   city,
   description: initialDescription,
   logoUrl: initialLogoUrl,
+  bannerImageUrl: initialBannerImageUrl,
+  brandColor: initialBrandColor,
   returnPolicy: initialReturnPolicy,
   deliveryCoverage = "Lagos - Ikeja, Yaba and Lekki",
   activeProducts,
@@ -100,7 +104,8 @@ export function StorefrontHub({
   // Storefront Canvas & Banner State
   const [currentBusinessName, setCurrentBusinessName] = useState(businessName);
   const [currentDescription, setCurrentDescription] = useState(initialDescription || "");
-  const [currentBannerUrl, setCurrentBannerUrl] = useState(initialLogoUrl || null);
+  const [currentBannerUrl, setCurrentBannerUrl] = useState(initialBannerImageUrl || null);
+  const [currentBrandColor, setCurrentBrandColor] = useState(initialBrandColor || "#14110F");
   const [isCanvasModalOpen, setIsCanvasModalOpen] = useState(false);
   const [isStoreShareOpen, setIsStoreShareOpen] = useState(false);
 
@@ -497,30 +502,29 @@ export function StorefrontHub({
                     </button>
                   </div>
 
-                  <div className="rounded-2xl border border-neutral-200/90 bg-white p-3.5 flex items-center gap-3.5 shadow-2xs">
-                    <div className="w-14 h-14 rounded-xl bg-[#F4F4F4] overflow-hidden flex-shrink-0 flex items-center justify-center border border-neutral-100">
-                      {activeProducts[0]?.images[0]?.url ? (
-                        <img
-                          src={activeProducts[0].images[0].url}
-                          alt="Store template preview"
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <Store className="w-6 h-6 text-neutral-400" />
-                      )}
+                  <Link
+                    href="/settings/templates"
+                    className="rounded-2xl border border-neutral-200/90 bg-white hover:bg-neutral-50 p-3.5 flex items-center gap-3.5 shadow-2xs transition-colors"
+                  >
+                    <div
+                      style={{ backgroundColor: currentBrandColor }}
+                      className="w-12 h-12 rounded-xl overflow-hidden flex-shrink-0 flex items-center justify-center border border-black/10 text-white"
+                    >
+                      <Palette className="w-5 h-5" />
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <p className="text-sm font-bold text-neutral-900">Storefront Vibe</p>
+                        <p className="text-sm font-bold text-neutral-900">Storefront Appearance</p>
                         <span className="px-2 py-0.5 rounded-md bg-[#E8F8EF] text-[#00A859] text-[10px] font-bold">
                           Live
                         </span>
                       </div>
-                      <p className="text-xs text-neutral-400 mt-1 font-normal truncate">
-                        Choose between 5 responsive templates.
+                      <p className="text-xs text-neutral-500 mt-1 font-normal truncate">
+                        Customize brand color, banner photo &amp; headline
                       </p>
                     </div>
-                  </div>
+                    <ChevronRight className="w-4 h-4 text-neutral-400 flex-shrink-0" />
+                  </Link>
                   <p className="text-[11px] text-neutral-400 mt-2 px-1 leading-relaxed font-normal">
                     Presentation is separate from your products, orders, reviews and customers. Your
                     business data stays unchanged.
@@ -1158,13 +1162,16 @@ export function StorefrontHub({
         initialBusinessName={currentBusinessName}
         initialDescription={currentDescription}
         initialBannerUrl={currentBannerUrl}
+        initialBrandColor={currentBrandColor}
+        initialLogoUrl={initialLogoUrl}
         initialCity={city}
         initialState={state}
         storeSlug={storeSlug}
-        onSaved={({ businessName: bName, description: bDesc, bannerUrl: bBanner }) => {
+        onSaved={({ businessName: bName, description: bDesc, bannerUrl: bBanner, brandColor: bColor }) => {
           setCurrentBusinessName(bName);
           setCurrentDescription(bDesc);
           setCurrentBannerUrl(bBanner);
+          setCurrentBrandColor(bColor);
         }}
       />
 
@@ -1177,7 +1184,7 @@ export function StorefrontHub({
         fullStoreUrl={fullStoreUrl}
         displayStoreUrl={displayStoreUrl}
         description={currentDescription}
-        logoUrl={currentBannerUrl}
+        logoUrl={initialLogoUrl || null}
         featuredProduct={
           activeProducts[0]
             ? {

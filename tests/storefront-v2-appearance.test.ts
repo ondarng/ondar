@@ -29,13 +29,17 @@ describe("Storefront v2 appearance: banner image route & brandColor settings", (
     vi.clearAllMocks();
   });
 
-  it("resolves data:image store logos and banners to /api/images/* public URLs", () => {
+  it("resolves data:image store logos and banners to /api/images/* public URLs with optional version cache-buster", () => {
     expect(getPublicStoreLogoUrl("Amara-Studio", "data:image/png;base64,AAAA")).toBe(
       "/api/images/logo/amara-studio"
     );
-    expect(getPublicStoreBannerUrl("Amara-Studio", "data:image/jpeg;base64,BBBB")).toBe(
-      "/api/images/banner/amara-studio"
-    );
+    expect(
+      getPublicStoreBannerUrl(
+        "Amara-Studio",
+        "data:image/jpeg;base64,BBBB",
+        new Date("2026-12-28T16:00:00Z")
+      )
+    ).toBe(`/api/images/banner/amara-studio?v=${new Date("2026-12-28T16:00:00Z").getTime()}`);
     expect(getPublicStoreBannerUrl("amara", "https://cdn.example.com/b.jpg")).toBe(
       "https://cdn.example.com/b.jpg"
     );

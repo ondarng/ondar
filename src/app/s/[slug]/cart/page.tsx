@@ -93,7 +93,7 @@ export default async function PublicCartPage({ params, searchParams }: Props) {
     profile.state
   );
 
-  const publicLogoUrl = getPublicStoreLogoUrl(slug, profile.logoUrl);
+  const publicLogoUrl = getPublicStoreLogoUrl(slug, profile.logoUrl, profile.updatedAt);
   const brandColor = (profile as { brandColor?: string | null }).brandColor ?? null;
 
   return (

@@ -12,6 +12,7 @@ import { StorefrontReviewsSection } from "../StorefrontReviewsSection";
 import { resolveStorefrontAccent } from "@/lib/storefrontTheme";
 import { getWhatsappChatUrl } from "@/lib/phone";
 import { generateShopperDeliverySummary, type ShippingStateRate } from "@/lib/shipping";
+import { computeFlashSaleUnitPrice, type PublicFlashPromo } from "@/lib/flashSalePrice";
 import { CartProvider, useCart } from "@/context/StorefrontCartContext";
 import {
   type FashionVariantSelection,
@@ -82,6 +83,7 @@ export interface StorefrontCatalogClientProps {
   shippingRates?: ShippingStateRate[];
   initialBankDetails?: BankDetails | null;
   products: CatalogProduct[];
+  activeFlashPromo?: PublicFlashPromo | null;
   previewTemplate?: string;
 }
 
@@ -139,6 +141,7 @@ function StorefrontCatalogInner({
   showReviews = true,
   shippingRates = [],
   products,
+  activeFlashPromo = null,
   previewTemplate,
 }: StorefrontCatalogClientProps) {
   const { addItem, totalCount, subtotalNaira, isLoaded } = useCart();
@@ -555,19 +558,35 @@ function StorefrontCatalogInner({
                       )}
                     </div>
 
-                    {/* Clean 2-Line Title + Tabular Price */}
-                    <div className="pt-2.5 flex-1 flex flex-col justify-between">
-                      <h2 className="text-sm font-medium text-neutral-800 leading-snug line-clamp-2">
-                        {p.name}
-                      </h2>
-                      <p
-                        className={`mt-1 text-sm font-bold tabular-nums ${
-                          soldOut ? "text-neutral-400" : "text-neutral-950"
-                        }`}
-                      >
-                        ₦{formatKoboToNaira(p.priceKobo)}
-                      </p>
-                    </div>
+                    {/* Clean 2-Line Title + Tabular Price (with Flash Sale strikethrough) */}
+                    {(() => {
+                      const flash = computeFlashSaleUnitPrice(
+                        p.priceKobo,
+                        p.category,
+                        activeFlashPromo
+                      );
+                      return (
+                        <div className="pt-2.5 flex-1 flex flex-col justify-between">
+                          <h2 className="text-sm font-medium text-neutral-800 leading-snug line-clamp-2">
+                            {p.name}
+                          </h2>
+                          <div className="mt-1 flex flex-wrap items-baseline gap-1.5">
+                            <p
+                              className={`text-sm font-bold tabular-nums ${
+                                soldOut ? "text-neutral-400" : "text-neutral-950"
+                              }`}
+                            >
+                              ₦{formatKoboToNaira(flash.effectiveKobo)}
+                            </p>
+                            {flash.hasFlashDiscount && (
+                              <span className="text-xs text-neutral-400 line-through tabular-nums">
+                                ₦{formatKoboToNaira(flash.originalKobo)}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </Link>
                 );
               })}

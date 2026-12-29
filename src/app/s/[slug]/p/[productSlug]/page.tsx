@@ -7,6 +7,7 @@ import { StorefrontProductClient } from "@/components/storefront/customer/Storef
 import { FashionStorefrontProduct } from "@/components/storefront/customer/fashion/FashionStorefrontProduct";
 import { StorefrontBeacon } from "@/components/storefront/StorefrontBeacon";
 import { StorefrontPromoBanner } from "@/components/storefront/StorefrontPromoBanner";
+import { getActiveAutomaticFlashPromoForMerchant } from "@/lib/flashSalePrice";
 import { resolveTemplateId } from "@/lib/storefront-templates";
 
 interface Props {
@@ -151,6 +152,7 @@ export default async function PublicProductPage({ params, searchParams }: Props)
   const publicLogoUrl = getPublicStoreLogoUrl(slug, profile.logoUrl, profile.updatedAt);
   const brandColor = (profile as { brandColor?: string | null }).brandColor ?? null;
   const activeTemplate = resolveTemplateId(profile.templateId, previewTemplate);
+  const activeFlashPromo = await getActiveAutomaticFlashPromoForMerchant(profile.merchantId);
   const ProductComponent =
     activeTemplate === "fashion" ? FashionStorefrontProduct : StorefrontProductClient;
 
@@ -173,6 +175,7 @@ export default async function PublicProductPage({ params, searchParams }: Props)
         twitter={profile.twitter}
         returnPolicy={profile.returnPolicy}
         product={product}
+        activeFlashPromo={activeFlashPromo}
         previewTemplate={previewTemplate}
       />
     </>

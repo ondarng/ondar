@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { handleProductImageError } from "@/lib/productImageUrl";
 import { CartProvider, useCart } from "@/context/StorefrontCartContext";
+import { computeFlashSaleUnitPrice } from "@/lib/flashSalePrice";
 import { getWhatsappChatUrl } from "@/lib/phone";
 import { StorefrontFloatingWhatsapp } from "../../StorefrontFloatingWhatsapp";
 import { FormattedDescription } from "../FormattedDescription";
@@ -49,6 +50,7 @@ function FashionProductInner({
   tiktok,
   twitter,
   returnPolicy,
+  activeFlashPromo = null,
   previewTemplate,
   product,
 }: ProductDetailProps) {
@@ -119,7 +121,13 @@ function FashionProductInner({
   const unitPriceKobo = selectedVariant?.priceKobo
     ? Number(selectedVariant.priceKobo)
     : Number(product.priceKobo || 0);
-  const nairaPrice = Math.max(0, Math.round(unitPriceKobo / 100)).toLocaleString("en-NG");
+  const flashPrice = computeFlashSaleUnitPrice(
+    unitPriceKobo,
+    product.category,
+    activeFlashPromo
+  );
+  const nairaPrice = Math.max(0, Math.round(flashPrice.effectiveKobo / 100)).toLocaleString("en-NG");
+  const originalNairaPrice = Math.max(0, Math.round(flashPrice.originalKobo / 100)).toLocaleString("en-NG");
 
   const imagesList = useMemo(() => {
     const urls = (product.images || []).map((img) => img.url).filter(Boolean);
@@ -296,6 +304,11 @@ function FashionProductInner({
                 <p className="text-lg font-semibold text-neutral-950 tabular-nums">
                   ₦{nairaPrice}
                 </p>
+                {flashPrice.hasFlashDiscount && (
+                  <span className="text-sm text-neutral-400 line-through tabular-nums">
+                    ₦{originalNairaPrice}
+                  </span>
+                )}
                 {product.isPreorder ? (
                   <span className="px-2 py-0.5 rounded bg-neutral-100 text-neutral-800 text-[10px] font-bold uppercase tracking-wider">
                     Pre-order

@@ -15,6 +15,7 @@ import {
 } from "@/components/storefront/customer/StorefrontCatalogClient";
 import { FashionStorefrontCatalog } from "@/components/storefront/customer/fashion/FashionStorefrontCatalog";
 import { StorefrontBeacon } from "@/components/storefront/StorefrontBeacon";
+import { getActiveAutomaticFlashPromoForMerchant } from "@/lib/flashSalePrice";
 import { resolveTemplateId } from "@/lib/storefront-templates";
 
 interface Props {
@@ -225,6 +226,7 @@ export default async function PublicStorefrontPage({ params, searchParams }: Pro
   );
   const brandColor = (profile as { brandColor?: string | null }).brandColor ?? null;
   const activeTemplate = resolveTemplateId(profile.templateId, previewTemplate);
+  const activeFlashPromo = await getActiveAutomaticFlashPromoForMerchant(profile.merchantId);
   const CatalogComponent =
     activeTemplate === "fashion" ? FashionStorefrontCatalog : StorefrontCatalogClient;
 
@@ -257,6 +259,7 @@ export default async function PublicStorefrontPage({ params, searchParams }: Pro
         shippingRates={stateRates}
         initialBankDetails={bankDetails}
         products={products}
+        activeFlashPromo={activeFlashPromo}
         previewTemplate={previewTemplate}
         {...(activeTemplate === "fashion" ? { initialSearchOpen: search === "1" } : {})}
       />

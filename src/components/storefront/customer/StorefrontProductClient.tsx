@@ -7,6 +7,7 @@ import { Clock } from "lucide-react";
 import { handleProductImageError } from "@/lib/productImageUrl";
 import { CONFIG } from "@/lib/config";
 import { resolveStorefrontAccent } from "@/lib/storefrontTheme";
+import { computeFlashSaleUnitPrice, type PublicFlashPromo } from "@/lib/flashSalePrice";
 import { StorefrontHeader } from "./StorefrontHeader";
 import { StorefrontFooter } from "./StorefrontFooter";
 import { StorefrontFloatingWhatsapp } from "../StorefrontFloatingWhatsapp";
@@ -36,6 +37,7 @@ export interface ProductDetailProps {
   tiktok?: string | null;
   twitter?: string | null;
   returnPolicy?: string | null;
+  activeFlashPromo?: PublicFlashPromo | null;
   previewTemplate?: string;
   product: {
     id: string;
@@ -92,6 +94,7 @@ function ProductContent({
   tiktok,
   twitter,
   returnPolicy,
+  activeFlashPromo = null,
   previewTemplate,
   product,
 }: ProductDetailProps) {
@@ -178,11 +181,17 @@ function ProductContent({
     (product.isOutOfStockManual || (product.trackStock && rawRemaining <= 0));
   const stockRemaining = isSoldOut ? 0 : product.trackStock ? rawRemaining : 99;
 
-  // Price calculation
+  // Price calculation (keep unitPriceKobo as original catalog price for Cart/Order; compute flash display)
   const unitPriceKobo = selectedVariant?.priceKobo
     ? Number(selectedVariant.priceKobo)
     : Number(product.priceKobo);
-  const nairaPrice = (unitPriceKobo / 100).toLocaleString("en-NG");
+  const flashPrice = computeFlashSaleUnitPrice(
+    unitPriceKobo,
+    product.category,
+    activeFlashPromo
+  );
+  const nairaPrice = (flashPrice.effectiveKobo / 100).toLocaleString("en-NG");
+  const originalNairaPrice = (flashPrice.originalKobo / 100).toLocaleString("en-NG");
 
   const variantLabel = useMemo(() => {
     if (!matched) return undefined;
@@ -363,6 +372,11 @@ function ProductContent({
                 <span className="text-xl font-extrabold text-neutral-950 tabular-nums">
                   ₦{nairaPrice}
                 </span>
+                {flashPrice.hasFlashDiscount && (
+                  <span className="text-sm font-semibold text-neutral-400 line-through tabular-nums">
+                    ₦{originalNairaPrice}
+                  </span>
+                )}
                 {product.isPreorder ? (
                   <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold">
                     <Clock className="w-3.5 h-3.5" />

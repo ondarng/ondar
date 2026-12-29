@@ -5,6 +5,7 @@ import Link from "next/link";
 import { handleProductImageError } from "@/lib/productImageUrl";
 import { CartProvider, useCart } from "@/context/StorefrontCartContext";
 import { generateShopperDeliverySummary } from "@/lib/shipping";
+import { computeFlashSaleUnitPrice, type PublicFlashPromo } from "@/lib/flashSalePrice";
 import { getWhatsappChatUrl } from "@/lib/phone";
 import { StorefrontFloatingWhatsapp } from "../../StorefrontFloatingWhatsapp";
 import { StorefrontPromoBanner } from "../../StorefrontPromoBanner";
@@ -81,6 +82,7 @@ function FashionCatalogInner({
   showReviews = true,
   shippingRates = [],
   products,
+  activeFlashPromo = null,
   previewTemplate,
   initialSearchOpen = false,
 }: StorefrontCatalogClientProps & { initialSearchOpen?: boolean }) {
@@ -481,17 +483,30 @@ function FashionCatalogInner({
                         >
                           {p.name}
                         </h2>
-                        <div className="flex items-center gap-2 mt-0.5">
-                          <p className="text-sm font-semibold text-neutral-950 tabular-nums">
-                            ₦{formatKoboToNaira(effectivePriceKobo)}
-                          </p>
-                          {p.compareAtKobo &&
-                            Number(p.compareAtKobo) > Number(effectivePriceKobo) && (
-                              <span className="text-xs text-neutral-400 line-through tabular-nums">
-                                ₦{formatKoboToNaira(p.compareAtKobo)}
-                              </span>
-                            )}
-                        </div>
+                        {(() => {
+                          const flash = computeFlashSaleUnitPrice(
+                            effectivePriceKobo,
+                            p.category,
+                            activeFlashPromo
+                          );
+                          const strikeKobo = flash.hasFlashDiscount
+                            ? flash.originalKobo
+                            : p.compareAtKobo && Number(p.compareAtKobo) > Number(effectivePriceKobo)
+                            ? Number(p.compareAtKobo)
+                            : null;
+                          return (
+                            <div className="flex items-center gap-2 mt-0.5">
+                              <p className="text-sm font-semibold text-neutral-950 tabular-nums">
+                                ₦{formatKoboToNaira(flash.effectiveKobo)}
+                              </p>
+                              {strikeKobo !== null && (
+                                <span className="text-xs text-neutral-400 line-through tabular-nums">
+                                  ₦{formatKoboToNaira(strikeKobo)}
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })()}
                       </Link>
 
                       {/* 3-dot Color Swatches */}

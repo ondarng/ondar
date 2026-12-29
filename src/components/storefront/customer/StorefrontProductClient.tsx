@@ -10,6 +10,7 @@ import { resolveStorefrontAccent } from "@/lib/storefrontTheme";
 import { StorefrontHeader } from "./StorefrontHeader";
 import { StorefrontFooter } from "./StorefrontFooter";
 import { StorefrontFloatingWhatsapp } from "../StorefrontFloatingWhatsapp";
+import { FormattedDescription } from "./FormattedDescription";
 import { CartProvider, useCart } from "@/context/StorefrontCartContext";
 import { ProductShareModal } from "./ProductShareModal";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
@@ -370,9 +371,10 @@ function ProductContent({
             )}
 
             {product.description && (
-              <p className="text-sm text-neutral-600 leading-relaxed whitespace-pre-line">
-                {product.description}
-              </p>
+              <FormattedDescription
+                text={product.description}
+                className="text-sm text-neutral-600 leading-relaxed space-y-2"
+              />
             )}
 
             {/* Delivery & Hold Info Card */}

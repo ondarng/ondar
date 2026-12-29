@@ -7,6 +7,7 @@ import { handleProductImageError } from "@/lib/productImageUrl";
 import { CartProvider, useCart } from "@/context/StorefrontCartContext";
 import { getWhatsappChatUrl } from "@/lib/phone";
 import { StorefrontFloatingWhatsapp } from "../../StorefrontFloatingWhatsapp";
+import { FormattedDescription } from "../FormattedDescription";
 import type { ProductDetailProps } from "../StorefrontProductClient";
 import {
   FASHION_EDITORIAL_FONT,
@@ -418,9 +419,10 @@ function FashionProductInner({
             ))}
 
             {product.description && (
-              <p className="text-xs text-neutral-600 leading-relaxed whitespace-pre-line">
-                {product.description}
-              </p>
+              <FormattedDescription
+                text={product.description}
+                className="text-xs text-neutral-600 leading-relaxed space-y-2"
+              />
             )}
 
             {product.isPreorder && product.preorderNote && (

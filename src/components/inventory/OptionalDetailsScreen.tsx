@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   Bold,
@@ -10,6 +10,10 @@ import {
   Info,
   ChevronRight,
 } from "lucide-react";
+import {
+  legacyDescriptionToEditorHtml,
+  sanitizeRichDescriptionHtml,
+} from "@/lib/formatProductDescription";
 
 export interface OptionalDetailsData {
   description: string;
@@ -57,29 +61,74 @@ export function OptionalDetailsScreen({
       active = false;
     };
   }, []);
-  // Rich text formatting toggles (markdown-style append/wrap)
-  const applyFormat = (type: "bold" | "italic" | "list") => {
-    const textarea = document.getElementById("optional-desc-textarea") as HTMLTextAreaElement | null;
-    if (!textarea) return;
+  const editorRef = useRef<HTMLDivElement>(null);
+  const [activeFormats, setActiveFormats] = useState({
+    bold: false,
+    italic: false,
+    list: false,
+  });
 
-    const start = textarea.selectionStart;
-    const end = textarea.selectionEnd;
-    const selected = data.description.substring(start, end);
-    let replacement = "";
-
-    if (type === "bold") {
-      replacement = `**${selected || "bold text"}**`;
-    } else if (type === "italic") {
-      replacement = `*${selected || "italic text"}*`;
-    } else if (type === "list") {
-      replacement = `\n• ${selected || "List item"}`;
+  // Seed WYSIWYG editor once on mount (converting any legacy markdown without asterisks)
+  useEffect(() => {
+    const el = editorRef.current;
+    if (!el) return;
+    const html = legacyDescriptionToEditorHtml(data.description);
+    if (el.innerHTML !== html) {
+      el.innerHTML = html;
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-    const newText =
-      data.description.substring(0, start) +
-      replacement +
-      data.description.substring(end);
-    onChange({ description: newText });
+  const syncToolbarState = () => {
+    if (typeof document === "undefined") return;
+    try {
+      setActiveFormats({
+        bold: document.queryCommandState("bold"),
+        italic: document.queryCommandState("italic"),
+        list: document.queryCommandState("insertUnorderedList"),
+      });
+    } catch {
+      // ignore
+    }
+  };
+
+  const syncEditorToParent = () => {
+    const el = editorRef.current;
+    if (!el) return;
+    const clean = sanitizeRichDescriptionHtml(el.innerHTML);
+    onChange({ description: clean });
+    syncToolbarState();
+  };
+
+  // True WYSIWYG formatting (no asterisks!)
+  const applyFormat = (type: "bold" | "italic" | "list") => {
+    const el = editorRef.current;
+    if (!el) return;
+    el.focus();
+    const cmd =
+      type === "bold"
+        ? "bold"
+        : type === "italic"
+        ? "italic"
+        : "insertUnorderedList";
+    try {
+      document.execCommand(cmd, false);
+    } catch {
+      // ignore
+    }
+    syncEditorToParent();
+  };
+
+  const handlePaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const text = e.clipboardData.getData("text/plain");
+    if (!text) return;
+    try {
+      document.execCommand("insertText", false, text);
+    } catch {
+      // fallback
+    }
+    syncEditorToParent();
   };
 
   return (
@@ -115,42 +164,73 @@ export function OptionalDetailsScreen({
             </label>
             <div className="rounded-2xl border border-neutral-200 bg-white overflow-hidden shadow-xs focus-within:border-neutral-400 transition-all">
               {/* Mini Toolbar */}
-              <div className="flex items-center gap-2 px-3 py-2 border-b border-neutral-100 bg-[#FAFAFA]">
+              <div className="flex items-center gap-1.5 px-3 py-2 border-b border-neutral-100 bg-[#FAFAFA]">
                 <button
                   type="button"
+                  onMouseDown={(e) => e.preventDefault()}
                   onClick={() => applyFormat("bold")}
-                  className="p-1.5 rounded-lg text-neutral-700 hover:bg-neutral-200 transition-colors font-bold text-sm"
+                  className={`p-1.5 rounded-lg transition-colors font-bold text-sm cursor-pointer ${
+                    activeFormats.bold
+                      ? "bg-neutral-900 text-white"
+                      : "text-neutral-700 hover:bg-neutral-200"
+                  }`}
                   title="Bold"
+                  aria-label="Bold"
                 >
                   <Bold className="w-4 h-4 stroke-[2.5]" />
                 </button>
                 <button
                   type="button"
+                  onMouseDown={(e) => e.preventDefault()}
                   onClick={() => applyFormat("italic")}
-                  className="p-1.5 rounded-lg text-neutral-700 hover:bg-neutral-200 transition-colors text-sm"
+                  className={`p-1.5 rounded-lg transition-colors text-sm cursor-pointer ${
+                    activeFormats.italic
+                      ? "bg-neutral-900 text-white"
+                      : "text-neutral-700 hover:bg-neutral-200"
+                  }`}
                   title="Italic"
+                  aria-label="Italic"
                 >
                   <Italic className="w-4 h-4 stroke-[2.5]" />
                 </button>
                 <button
                   type="button"
+                  onMouseDown={(e) => e.preventDefault()}
                   onClick={() => applyFormat("list")}
-                  className="p-1.5 rounded-lg text-neutral-700 hover:bg-neutral-200 transition-colors text-sm"
+                  className={`p-1.5 rounded-lg transition-colors text-sm cursor-pointer ${
+                    activeFormats.list
+                      ? "bg-neutral-900 text-white"
+                      : "text-neutral-700 hover:bg-neutral-200"
+                  }`}
                   title="Bullet list"
+                  aria-label="Bullet list"
                 >
                   <List className="w-4 h-4 stroke-[2.5]" />
                 </button>
               </div>
 
-              {/* Textarea */}
-              <textarea
-                id="optional-desc-textarea"
-                rows={4}
-                value={data.description}
-                onChange={(e) => onChange({ description: e.target.value })}
-                placeholder="Describe this product to your customers..."
-                className="w-full px-4 py-3 text-[15px] leading-relaxed text-neutral-900 placeholder:text-neutral-400 outline-none resize-none"
-              />
+              {/* WYSIWYG Rich Text Editor */}
+              <div className="relative">
+                {!data.description.trim() && (
+                  <span className="pointer-events-none absolute left-4 top-3 text-[15px] text-neutral-400">
+                    Describe this product to your customers...
+                  </span>
+                )}
+                <div
+                  id="optional-desc-textarea"
+                  ref={editorRef}
+                  contentEditable
+                  suppressContentEditableWarning
+                  role="textbox"
+                  aria-multiline="true"
+                  aria-label="Product description"
+                  onInput={syncEditorToParent}
+                  onKeyUp={syncToolbarState}
+                  onMouseUp={syncToolbarState}
+                  onPaste={handlePaste}
+                  className="w-full min-h-[120px] px-4 py-3 text-[15px] leading-relaxed text-neutral-900 outline-none [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:my-1 [&_p]:mb-1.5"
+                />
+              </div>
             </div>
           </div>
 

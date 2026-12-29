@@ -14,6 +14,7 @@ vi.mock("next/link", () => ({
 }));
 
 import { computeFlashSaleUnitPrice, type PublicFlashPromo } from "@/lib/flashSalePrice";
+import { adjustItemsAfterFlashDiscount, evaluatePromoForSubtotal } from "@/lib/promo";
 import { StorefrontCatalogClient } from "@/components/storefront/customer/StorefrontCatalogClient";
 import { StorefrontProductClient } from "@/components/storefront/customer/StorefrontProductClient";
 import { FashionStorefrontCatalog } from "@/components/storefront/customer/fashion/FashionStorefrontCatalog";
@@ -114,5 +115,52 @@ describe("Flash Sale strikethrough pricing on Base & Fashion storefronts", () =>
     expect(fashionProdHtml).toContain("16,000");
     expect(fashionProdHtml).toContain("20,000");
     expect(fashionProdHtml).toContain("line-through");
+  });
+
+  it("supports product-scoped flash sales and leaves room for an additional promo code on post-flash subtotal", () => {
+    const productScoped = computeFlashSaleUnitPrice(
+      "2000000",
+      "Dresses",
+      { ...flashPromo, appliesToProductIds: ["p1"] },
+      "p1"
+    );
+    expect(productScoped.hasFlashDiscount).toBe(true);
+
+    const otherProduct = computeFlashSaleUnitPrice(
+      "2000000",
+      "Dresses",
+      { ...flashPromo, appliesToProductIds: ["p1"] },
+      "p2"
+    );
+    expect(otherProduct.hasFlashDiscount).toBe(false);
+
+    // Flash 20% off ₦20,000 => ₦16,000; additional 10% coupon => ₦1,600 off => ₦14,400
+    const { postFlashSubtotalKobo, postFlashItems } = adjustItemsAfterFlashDiscount(
+      [{ productId: "p1", category: "Dresses", lineTotalKobo: BigInt(2000000) }],
+      { appliesToCategory: null, appliesToProductIds: ["p1"] },
+      BigInt(2000000),
+      BigInt(400000)
+    );
+    expect(postFlashSubtotalKobo).toBe(BigInt(1600000));
+
+    const couponRes = evaluatePromoForSubtotal(
+      {
+        code: "VIP10",
+        type: "PERCENT",
+        value: 10,
+        minOrderKobo: null,
+        maxUses: null,
+        usedCount: 0,
+        expiresAt: null,
+        isActive: true,
+      },
+      postFlashSubtotalKobo,
+      new Date(),
+      { items: postFlashItems }
+    );
+    expect(couponRes.valid).toBe(true);
+    if (couponRes.valid) {
+      expect(couponRes.discountKobo).toBe(BigInt(160000));
+    }
   });
 });

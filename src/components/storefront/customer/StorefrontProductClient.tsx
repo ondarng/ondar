@@ -188,7 +188,8 @@ function ProductContent({
   const flashPrice = computeFlashSaleUnitPrice(
     unitPriceKobo,
     product.category,
-    activeFlashPromo
+    activeFlashPromo,
+    product.id
   );
   const nairaPrice = (flashPrice.effectiveKobo / 100).toLocaleString("en-NG");
   const originalNairaPrice = (flashPrice.originalKobo / 100).toLocaleString("en-NG");

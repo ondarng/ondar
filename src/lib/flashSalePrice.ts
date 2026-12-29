@@ -10,12 +10,14 @@ export interface PublicFlashPromo {
   expiresAt: string | null;
   minOrderKobo: string | null;
   appliesToCategory: string | null;
+  appliesToProductIds?: string[];
 }
 
 export function computeFlashSaleUnitPrice(
   originalKoboStrOrNum: string | number,
   category: string | null | undefined,
-  promo: PublicFlashPromo | null | undefined
+  promo: PublicFlashPromo | null | undefined,
+  productId?: string
 ): {
   originalKobo: number;
   effectiveKobo: number;
@@ -51,9 +53,14 @@ export function computeFlashSaleUnitPrice(
     };
   }
 
-  if (promo.appliesToCategory && promo.appliesToCategory.trim()) {
-    const prodCat = (category || "").trim().toLowerCase();
-    if (prodCat !== promo.appliesToCategory.trim().toLowerCase()) {
+  const targetCat = promo.appliesToCategory?.trim().toLowerCase() || "";
+  const targetIds = Array.isArray(promo.appliesToProductIds)
+    ? promo.appliesToProductIds.filter(Boolean)
+    : [];
+  if (targetCat || targetIds.length > 0) {
+    const catMatch = Boolean(targetCat) && (category || "").trim().toLowerCase() === targetCat;
+    const idMatch = targetIds.length > 0 && Boolean(productId) && targetIds.includes(productId!);
+    if (!catMatch && !idMatch) {
       return {
         originalKobo,
         effectiveKobo: originalKobo,
@@ -110,5 +117,6 @@ export async function getActiveAutomaticFlashPromoForMerchant(
     expiresAt: active.expiresAt ? active.expiresAt.toISOString() : null,
     minOrderKobo: active.minOrderKobo ? active.minOrderKobo.toString() : null,
     appliesToCategory: active.appliesToCategory,
+    appliesToProductIds: active.appliesToProductIds || [],
   };
 }

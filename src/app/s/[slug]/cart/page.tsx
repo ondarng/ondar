@@ -7,6 +7,7 @@ import { generateShopperDeliverySummary, ShippingStateRate } from "@/lib/shippin
 import { StorefrontCartClient } from "@/components/storefront/customer/StorefrontCartClient";
 import { FashionStorefrontCart } from "@/components/storefront/customer/fashion/FashionStorefrontCart";
 import { StorefrontPromoBanner } from "@/components/storefront/StorefrontPromoBanner";
+import { getActiveAutomaticFlashPromoForMerchant } from "@/lib/flashSalePrice";
 import { resolveTemplateId } from "@/lib/storefront-templates";
 
 interface Props {
@@ -98,6 +99,17 @@ export default async function PublicCartPage({ params, searchParams }: Props) {
   const publicLogoUrl = getPublicStoreLogoUrl(slug, profile.logoUrl, profile.updatedAt);
   const brandColor = (profile as { brandColor?: string | null }).brandColor ?? null;
   const activeTemplate = resolveTemplateId(profile.templateId, previewTemplate);
+  const activeFlashPromo = await getActiveAutomaticFlashPromoForMerchant(profile.merchantId);
+  const productCategoryById: Record<string, string | null> = {};
+  if (activeFlashPromo?.appliesToCategory) {
+    const prodCats = await prisma.product.findMany({
+      where: { merchantId: profile.merchantId, status: "ACTIVE" },
+      select: { id: true, category: true },
+    });
+    for (const p of prodCats) {
+      productCategoryById[p.id] = p.category;
+    }
+  }
   const CartComponent =
     activeTemplate === "fashion" ? FashionStorefrontCart : StorefrontCartClient;
 
@@ -120,6 +132,8 @@ export default async function PublicCartPage({ params, searchParams }: Props) {
         returnPolicy={profile.returnPolicy}
         coveragePreview={coveragePreview}
         previewTemplate={previewTemplate}
+        activeFlashPromo={activeFlashPromo}
+        productCategoryById={productCategoryById}
       />
     </>
   );

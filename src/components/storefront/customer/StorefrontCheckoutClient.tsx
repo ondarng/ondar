@@ -21,6 +21,7 @@ import {
   getWhatsappChatUrl,
 } from "@/lib/phone";
 import { computePaystackProcessingFeeKobo } from "@/lib/fees";
+import { computeFlashSaleUnitPrice, type PublicFlashPromo } from "@/lib/flashSalePrice";
 
 export interface CustomCheckoutItem {
   productId: string;
@@ -81,6 +82,8 @@ interface StorefrontCheckoutProps {
   customCheckout?: CustomCheckoutData | null;
   directItem?: DirectCheckoutItem | null;
   previewTemplate?: string;
+  activeFlashPromo?: PublicFlashPromo | null;
+  productCategoryById?: Record<string, string | null>;
 }
 
 export function StorefrontCheckoutClient(props: StorefrontCheckoutProps) {
@@ -114,6 +117,8 @@ function CheckoutContent({
   customCheckout,
   directItem,
   previewTemplate,
+  activeFlashPromo = null,
+  productCategoryById = {},
 }: StorefrontCheckoutProps) {
   const {
     items: cartItems,
@@ -426,9 +431,6 @@ function CheckoutContent({
     return currentSelectedAreaObj.isFree ? 0 : currentSelectedAreaObj.feeKobo;
   }, [placedOrderSnapshot, deliveryType, selectedArea, currentSelectedAreaObj]);
 
-  const deliveryFeeKobo =
-    !placedOrderSnapshot && appliedPromo?.freeShipping ? 0 : rawDeliveryFeeKobo;
-
   const subtotalKobo = useMemo(() => {
     if (placedOrderSnapshot) return placedOrderSnapshot.subtotalKobo;
     return items.reduce(
@@ -438,22 +440,77 @@ function CheckoutContent({
     );
   }, [placedOrderSnapshot, items]);
 
+  const flashPromoSummary = useMemo(() => {
+    if (placedOrderSnapshot || isCustomDeal || !activeFlashPromo || !activeFlashPromo.isAutomatic) {
+      return { discountKobo: 0, freeShipping: false };
+    }
+    if (activeFlashPromo.expiresAt && new Date(activeFlashPromo.expiresAt).getTime() <= Date.now()) {
+      return { discountKobo: 0, freeShipping: false };
+    }
+    const minOrder = activeFlashPromo.minOrderKobo ? Number(activeFlashPromo.minOrderKobo) : 0;
+    if (minOrder > 0 && subtotalKobo < minOrder) {
+      return { discountKobo: 0, freeShipping: false };
+    }
+    if (activeFlashPromo.type === "FREE_SHIPPING") {
+      return { discountKobo: 0, freeShipping: true };
+    }
+    if (minOrder > 0 || activeFlashPromo.type === "FIXED_KOBO") {
+      let eligible = 0;
+      const targetCat = activeFlashPromo.appliesToCategory?.trim().toLowerCase() || "";
+      const targetIds = activeFlashPromo.appliesToProductIds || [];
+      const hasScope = Boolean(targetCat) || targetIds.length > 0;
+      for (const it of items) {
+        const line = Math.max(0, Number(it.priceKobo || 0)) * (Number(it.quantity) || 1);
+        if (!hasScope) {
+          eligible += line;
+        } else {
+          const catMatch = Boolean(targetCat) && (productCategoryById[it.productId] || "").trim().toLowerCase() === targetCat;
+          const idMatch = targetIds.includes(it.productId);
+          if (catMatch || idMatch) eligible += line;
+        }
+      }
+      if (eligible <= 0) return { discountKobo: 0, freeShipping: false };
+      const disc =
+        activeFlashPromo.type === "PERCENT"
+          ? Math.round((eligible * Math.min(100, Math.max(0, activeFlashPromo.value))) / 100)
+          : Math.min(eligible, Math.max(0, activeFlashPromo.value));
+      return { discountKobo: disc, freeShipping: false };
+    }
+    let flashDiscount = 0;
+    for (const it of items) {
+      const f = computeFlashSaleUnitPrice(
+        it.priceKobo,
+        productCategoryById[it.productId] ?? null,
+        activeFlashPromo,
+        it.productId
+      );
+      if (f.hasFlashDiscount) {
+        flashDiscount += (f.originalKobo - f.effectiveKobo) * (Number(it.quantity) || 1);
+      }
+    }
+    return { discountKobo: Math.min(subtotalKobo, flashDiscount), freeShipping: false };
+  }, [placedOrderSnapshot, isCustomDeal, activeFlashPromo, items, productCategoryById, subtotalKobo]);
+
+  const deliveryFeeKobo =
+    !placedOrderSnapshot && (appliedPromo?.freeShipping || flashPromoSummary.freeShipping)
+      ? 0
+      : rawDeliveryFeeKobo;
+
   const discountKobo = useMemo(() => {
     if (placedOrderSnapshot) return placedOrderSnapshot.discountKobo;
-    if (!appliedPromo) return 0;
-    return Math.min(subtotalKobo, appliedPromo.discountKobo);
-  }, [placedOrderSnapshot, appliedPromo, subtotalKobo]);
+    return Math.min(subtotalKobo, flashPromoSummary.discountKobo + (appliedPromo?.discountKobo || 0));
+  }, [placedOrderSnapshot, flashPromoSummary.discountKobo, appliedPromo, subtotalKobo]);
   const discountedSubtotalKobo = Math.max(0, subtotalKobo - discountKobo);
   const discountFormatted = (discountKobo / 100).toLocaleString("en-NG");
 
   const validateAndApplyPromo = async (
     codeToApply: string,
     opts: { silent?: boolean; isAutomatic?: boolean } = {}
-  ) => {
+  ): Promise<boolean> => {
     const clean = codeToApply.trim().toUpperCase();
     if (!clean) {
       if (!opts.silent) setPromoError("Enter a promo code first.");
-      return;
+      return false;
     }
     setIsValidatingPromo(true);
     if (!opts.silent) setPromoError(null);
@@ -493,11 +550,14 @@ function CheckoutContent({
         } catch {
           // ignore
         }
+        return true;
       } else if (!opts.silent) {
         setPromoError(data.error || "Invalid promo code.");
       }
+      return false;
     } catch {
       if (!opts.silent) setPromoError("Could not verify promo code.");
+      return false;
     } finally {
       setIsValidatingPromo(false);
     }
@@ -529,24 +589,19 @@ function CheckoutContent({
       // ignore
     }
 
-    if (candidateCode) {
-      validateAndApplyPromo(candidateCode, { silent: true });
-      return;
-    }
-
-    fetch(`/api/promos/active?storeSlug=${encodeURIComponent(cleanSlug)}`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json) => {
-        if (json?.promo?.isAutomatic && json.promo.code) {
-          validateAndApplyPromo(json.promo.code, {
-            silent: true,
-            isAutomatic: true,
-          });
+    if (candidateCode && candidateCode !== activeFlashPromo?.code) {
+      validateAndApplyPromo(candidateCode, { silent: true }).then((ok) => {
+        if (!ok) {
+          try {
+            sessionStorage.removeItem(`ondar_promo_${cleanSlug}`);
+          } catch {
+            // ignore
+          }
         }
-      })
-      .catch(() => {});
+      });
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [promoAutoChecked, isCustomDeal, placedOrderSnapshot, subtotalKobo, appliedPromo, storeSlug]);
+  }, [promoAutoChecked, isCustomDeal, placedOrderSnapshot, subtotalKobo, appliedPromo, storeSlug, activeFlashPromo]);
 
   useEffect(() => {
     if (appliedPromo?.code && !placedOrderSnapshot && !isCustomDeal && subtotalKobo > 0) {
@@ -1216,9 +1271,27 @@ function CheckoutContent({
                     );
                   })}
 
-                  {discountKobo > 0 && (
+                  {flashPromoSummary.discountKobo > 0 && activeFlashPromo && (
                     <div className="flex justify-between text-emerald-700 font-semibold">
-                      <span>Promo ({appliedPromo?.code})</span>
+                      <span>Flash sale ({activeFlashPromo.label})</span>
+                      <span className="tabular-nums">
+                        −₦{(flashPromoSummary.discountKobo / 100).toLocaleString("en-NG")}
+                      </span>
+                    </div>
+                  )}
+
+                  {appliedPromo && appliedPromo.discountKobo > 0 && (
+                    <div className="flex justify-between text-emerald-700 font-semibold">
+                      <span>Promo ({appliedPromo.code})</span>
+                      <span className="tabular-nums">
+                        −₦{(appliedPromo.discountKobo / 100).toLocaleString("en-NG")}
+                      </span>
+                    </div>
+                  )}
+
+                  {placedOrderSnapshot && discountKobo > 0 && (
+                    <div className="flex justify-between text-emerald-700 font-semibold">
+                      <span>Discount</span>
                       <span className="tabular-nums">−₦{discountFormatted}</span>
                     </div>
                   )}

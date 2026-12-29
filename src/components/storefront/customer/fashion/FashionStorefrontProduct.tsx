@@ -124,7 +124,8 @@ function FashionProductInner({
   const flashPrice = computeFlashSaleUnitPrice(
     unitPriceKobo,
     product.category,
-    activeFlashPromo
+    activeFlashPromo,
+    product.id
   );
   const nairaPrice = Math.max(0, Math.round(flashPrice.effectiveKobo / 100)).toLocaleString("en-NG");
   const originalNairaPrice = Math.max(0, Math.round(flashPrice.originalKobo / 100)).toLocaleString("en-NG");

@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { evaluatePromoForSubtotal, type PromoCartLine } from "@/lib/promo";
+import {
+  adjustItemsAfterFlashDiscount,
+  evaluatePromoForSubtotal,
+  type PromoCartLine,
+} from "@/lib/promo";
 
 export async function POST(req: NextRequest) {
   try {
@@ -87,9 +91,49 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const result = evaluatePromoForSubtotal(promo, subtotalBigInt, new Date(), {
+    let evalSubtotalKobo = subtotalBigInt;
+    let evalItems = resolvedItems;
+
+    // If an Auto Flash Sale is active on this store, evaluate manual promo codes on the post-flash subtotal
+    if (!promo.isAutomatic) {
+      const autoPromos = await prisma.promoCode.findMany({
+        where: { merchantId: profile.merchantId, isActive: true, isAutomatic: true },
+        orderBy: { createdAt: "desc" },
+      });
+      for (const autoPromo of autoPromos) {
+        const autoRes = evaluatePromoForSubtotal(autoPromo, subtotalBigInt, new Date(), {
+          deliveryFeeKobo: deliveryBigInt,
+          items: resolvedItems,
+        });
+        if (autoRes.valid) {
+          const adjusted = adjustItemsAfterFlashDiscount(
+            resolvedItems,
+            autoPromo,
+            subtotalBigInt,
+            autoRes.discountKobo
+          );
+          evalSubtotalKobo = adjusted.postFlashSubtotalKobo;
+          evalItems = adjusted.postFlashItems;
+          break;
+        }
+      }
+    } else {
+      // Entering an active auto flash promo code manually is already handled automatically
+      const autoRes = evaluatePromoForSubtotal(promo, subtotalBigInt, new Date(), {
+        deliveryFeeKobo: deliveryBigInt,
+        items: resolvedItems,
+      });
+      if (autoRes.valid) {
+        return NextResponse.json(
+          { valid: false, error: "This flash sale is already applied automatically." },
+          { status: 400 }
+        );
+      }
+    }
+
+    const result = evaluatePromoForSubtotal(promo, evalSubtotalKobo, new Date(), {
       deliveryFeeKobo: deliveryBigInt,
-      items: resolvedItems,
+      items: evalItems,
     });
     if (!result.valid) {
       return NextResponse.json({ valid: false, error: result.error }, { status: 400 });

@@ -563,7 +563,8 @@ function StorefrontCatalogInner({
                       const flash = computeFlashSaleUnitPrice(
                         p.priceKobo,
                         p.category,
-                        activeFlashPromo
+                        activeFlashPromo,
+                        p.id
                       );
                       return (
                         <div className="pt-2.5 flex-1 flex flex-col justify-between">

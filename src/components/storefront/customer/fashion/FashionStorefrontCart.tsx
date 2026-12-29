@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { ShoppingBag } from "lucide-react";
 import { handleProductImageError } from "@/lib/productImageUrl";
+import { computeFlashSaleUnitPrice, type PublicFlashPromo } from "@/lib/flashSalePrice";
 import { CartProvider, useCart } from "@/context/StorefrontCartContext";
 import { StorefrontFloatingWhatsapp } from "../../StorefrontFloatingWhatsapp";
 import {
@@ -30,6 +31,8 @@ export interface FashionStorefrontCartProps {
   returnPolicy?: string | null;
   coveragePreview?: string;
   previewTemplate?: string;
+  activeFlashPromo?: PublicFlashPromo | null;
+  productCategoryById?: Record<string, string | null>;
 }
 
 export function FashionStorefrontCart(props: FashionStorefrontCartProps) {
@@ -53,9 +56,31 @@ function FashionCartInner({
   returnPolicy,
   coveragePreview,
   previewTemplate,
+  activeFlashPromo = null,
+  productCategoryById = {},
 }: FashionStorefrontCartProps) {
   const { items, totalCount, subtotalNaira, updateQuantity, isLoaded } = useCart();
   const [policyOpen, setPolicyOpen] = useState(false);
+
+  const flashTotals = React.useMemo(() => {
+    let orig = 0;
+    let eff = 0;
+    for (const item of items) {
+      const f = computeFlashSaleUnitPrice(
+        item.priceKobo,
+        productCategoryById[item.productId] ?? null,
+        activeFlashPromo,
+        item.productId
+      );
+      orig += f.originalKobo * item.quantity;
+      eff += f.effectiveKobo * item.quantity;
+    }
+    return {
+      originalKobo: orig,
+      effectiveKobo: eff,
+      hasDiscount: eff < orig,
+    };
+  }, [items, productCategoryById, activeFlashPromo]);
 
   const storeHref = buildFashionHref(`/s/${storeSlug}`, previewTemplate);
   const checkoutHref = buildFashionHref(`/s/${storeSlug}/checkout`, previewTemplate);
@@ -153,9 +178,26 @@ function FashionCartInner({
                         </div>
 
                         <div className="flex items-center justify-between pt-2">
-                          <span className="text-xs font-semibold tabular-nums text-neutral-950">
-                            ₦{((item.priceKobo * item.quantity) / 100).toLocaleString("en-NG")}
-                          </span>
+                          {(() => {
+                            const flash = computeFlashSaleUnitPrice(
+                              item.priceKobo,
+                              productCategoryById[item.productId] ?? null,
+                              activeFlashPromo,
+                              item.productId
+                            );
+                            return (
+                              <span className="flex items-baseline gap-1.5 tabular-nums">
+                                <span className="text-xs font-semibold text-neutral-950">
+                                  ₦{((flash.effectiveKobo * item.quantity) / 100).toLocaleString("en-NG")}
+                                </span>
+                                {flash.hasFlashDiscount && (
+                                  <span className="text-[11px] text-neutral-400 line-through">
+                                    ₦{((flash.originalKobo * item.quantity) / 100).toLocaleString("en-NG")}
+                                  </span>
+                                )}
+                              </span>
+                            );
+                          })()}
 
                           <div className="flex items-center gap-2 border border-neutral-200 rounded-lg px-1.5 py-0.5 bg-white">
                             <button
@@ -188,10 +230,25 @@ function FashionCartInner({
               <div className="rounded-xl border border-neutral-200 bg-white p-4 space-y-3">
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-neutral-600">Subtotal</span>
-                  <span className="font-bold tabular-nums text-neutral-950">
-                    ₦{subtotalNaira}
+                  <span className="flex items-baseline gap-1.5 tabular-nums">
+                    {flashTotals.hasDiscount && (
+                      <span className="text-xs text-neutral-400 line-through">
+                        ₦{subtotalNaira}
+                      </span>
+                    )}
+                    <span className="font-bold text-neutral-950">
+                      ₦
+                      {Math.max(0, Math.round(flashTotals.effectiveKobo / 100)).toLocaleString(
+                        "en-NG"
+                      )}
+                    </span>
                   </span>
                 </div>
+                {flashTotals.hasDiscount && activeFlashPromo && (
+                  <p className="text-[11px] font-semibold text-[#008751]">
+                    Flash sale ({activeFlashPromo.label}) applied automatically
+                  </p>
+                )}
                 <p className="text-[11px] text-neutral-500">
                   {coveragePreview || "Delivery & promo codes calculated at checkout."}
                 </p>

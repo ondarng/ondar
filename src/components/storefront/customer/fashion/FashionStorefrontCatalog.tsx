@@ -487,7 +487,8 @@ function FashionCatalogInner({
                           const flash = computeFlashSaleUnitPrice(
                             effectivePriceKobo,
                             p.category,
-                            activeFlashPromo
+                            activeFlashPromo,
+                            p.id
                           );
                           const strikeKobo = flash.hasFlashDiscount
                             ? flash.originalKobo

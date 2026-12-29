@@ -130,3 +130,58 @@ export function evaluatePromoForSubtotal(
     label,
   };
 }
+
+export function adjustItemsAfterFlashDiscount(
+  items: PromoCartLine[] | undefined,
+  flashPromo: Pick<PromoEvalInput, "appliesToCategory" | "appliesToProductIds">,
+  subtotalKobo: bigint,
+  flashDiscountKobo: bigint
+): { postFlashSubtotalKobo: bigint; postFlashItems: PromoCartLine[] | undefined } {
+  const postFlashSubtotalKobo =
+    subtotalKobo > flashDiscountKobo ? subtotalKobo - flashDiscountKobo : BigInt(0);
+  if (!items || items.length === 0 || flashDiscountKobo <= BigInt(0)) {
+    return { postFlashSubtotalKobo, postFlashItems: items };
+  }
+
+  const targetCat = flashPromo.appliesToCategory?.trim().toLowerCase() || "";
+  const targetIds = Array.isArray(flashPromo.appliesToProductIds)
+    ? flashPromo.appliesToProductIds.filter(Boolean)
+    : [];
+  const hasScope = Boolean(targetCat) || targetIds.length > 0;
+
+  let eligibleTotal = BigInt(0);
+  const isEligibleList = items.map((item) => {
+    if (!hasScope) {
+      eligibleTotal += item.lineTotalKobo;
+      return true;
+    }
+    const catMatch = targetCat && (item.category?.trim().toLowerCase() || "") === targetCat;
+    const idMatch = targetIds.length > 0 && targetIds.includes(item.productId);
+    const ok = Boolean(catMatch || idMatch);
+    if (ok) eligibleTotal += item.lineTotalKobo;
+    return ok;
+  });
+
+  if (eligibleTotal <= BigInt(0)) {
+    return { postFlashSubtotalKobo, postFlashItems: items };
+  }
+
+  let remainingDiscount = flashDiscountKobo;
+  const postFlashItems = items.map((item, idx) => {
+    if (!isEligibleList[idx] || remainingDiscount <= BigInt(0)) {
+      return item;
+    }
+    const isLastEligible = !isEligibleList.slice(idx + 1).some(Boolean);
+    const itemDiscount = isLastEligible
+      ? remainingDiscount
+      : (item.lineTotalKobo * flashDiscountKobo) / eligibleTotal;
+    const clamped = itemDiscount > item.lineTotalKobo ? item.lineTotalKobo : itemDiscount;
+    remainingDiscount -= clamped;
+    return {
+      ...item,
+      lineTotalKobo: item.lineTotalKobo - clamped,
+    };
+  });
+
+  return { postFlashSubtotalKobo, postFlashItems };
+}

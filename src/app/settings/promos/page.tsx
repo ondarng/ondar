@@ -123,7 +123,7 @@ export default function PromoSettingsPage() {
         onePerCustomer,
         appliesToCategory: scope === "category" ? appliesToCategory.trim() || null : null,
         appliesToProductIds: scope === "products" ? appliesToProductIds : [],
-        expiresAt: expiresAt || null,
+        expiresAt: expiresAt ? new Date(expiresAt).toISOString() : null,
         showTimer: showTimer && Boolean(expiresAt),
         bannerText: bannerText.trim() || null,
       };
@@ -300,6 +300,11 @@ export default function PromoSettingsPage() {
                 <span>Auto Flash Sale</span>
               </button>
             </div>
+            <p className="text-[11px] text-neutral-500">
+              {isAutomatic
+                ? "Auto Flash Sale applies automatically at checkout and shows strikethrough sale prices on products (when no Min Order is set)."
+                : "Promo Code requires buyers to enter the code at checkout (no strikethrough on product cards)."}
+            </p>
 
             {!isAutomatic && (
               <div>

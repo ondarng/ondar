@@ -8,6 +8,7 @@ import { StorefrontHeader } from "./StorefrontHeader";
 import { StorefrontFooter } from "./StorefrontFooter";
 import { StorefrontFloatingWhatsapp } from "../StorefrontFloatingWhatsapp";
 import { resolveStorefrontAccent } from "@/lib/storefrontTheme";
+import { computeFlashSaleUnitPrice, type PublicFlashPromo } from "@/lib/flashSalePrice";
 import { CartProvider, useCart } from "@/context/StorefrontCartContext";
 
 interface StorefrontCartClientProps {
@@ -26,6 +27,8 @@ interface StorefrontCartClientProps {
   returnPolicy?: string | null;
   coveragePreview?: string;
   previewTemplate?: string;
+  activeFlashPromo?: PublicFlashPromo | null;
+  productCategoryById?: Record<string, string | null>;
   defaultSeedItems?: {
     id: string;
     productId: string;
@@ -63,9 +66,31 @@ function CartContent({
   returnPolicy,
   coveragePreview,
   previewTemplate,
+  activeFlashPromo = null,
+  productCategoryById = {},
 }: StorefrontCartClientProps) {
   const { items, totalCount, subtotalNaira, updateQuantity, isLoaded } = useCart();
   const theme = resolveStorefrontAccent(brandColor);
+
+  const flashTotals = React.useMemo(() => {
+    let orig = 0;
+    let eff = 0;
+    for (const item of items) {
+      const f = computeFlashSaleUnitPrice(
+        item.priceKobo,
+        productCategoryById[item.productId] ?? null,
+        activeFlashPromo,
+        item.productId
+      );
+      orig += f.originalKobo * item.quantity;
+      eff += f.effectiveKobo * item.quantity;
+    }
+    return {
+      originalKobo: orig,
+      effectiveKobo: eff,
+      hasDiscount: eff < orig,
+    };
+  }, [items, productCategoryById, activeFlashPromo]);
 
   const storeUrl = previewTemplate
     ? `/s/${storeSlug}?previewTemplate=${previewTemplate}`
@@ -152,9 +177,26 @@ function CartContent({
                           {item.variantTitle}
                         </p>
                       )}
-                      <p className="text-sm font-bold text-neutral-950 tabular-nums mt-1">
-                        ₦{((item.priceKobo * item.quantity) / 100).toLocaleString("en-NG")}
-                      </p>
+                      {(() => {
+                        const flash = computeFlashSaleUnitPrice(
+                          item.priceKobo,
+                          productCategoryById[item.productId] ?? null,
+                          activeFlashPromo,
+                          item.productId
+                        );
+                        return (
+                          <div className="mt-1 flex flex-wrap items-baseline gap-1.5">
+                            <p className="text-sm font-bold text-neutral-950 tabular-nums">
+                              ₦{((flash.effectiveKobo * item.quantity) / 100).toLocaleString("en-NG")}
+                            </p>
+                            {flash.hasFlashDiscount && (
+                              <span className="text-xs text-neutral-400 line-through tabular-nums">
+                                ₦{((flash.originalKobo * item.quantity) / 100).toLocaleString("en-NG")}
+                              </span>
+                            )}
+                          </div>
+                        );
+                      })()}
                     </div>
 
                     {/* 44px Height Stepper */}
@@ -186,8 +228,26 @@ function CartContent({
               <div className="mt-5 rounded-2xl bg-[#FAF9F6] p-4 space-y-2 text-sm">
                 <div className="flex justify-between text-neutral-600">
                   <span>Subtotal</span>
-                  <span className="font-bold text-neutral-950 tabular-nums">₦{subtotalNaira}</span>
+                  <span className="flex items-baseline gap-1.5 tabular-nums">
+                    {flashTotals.hasDiscount && (
+                      <span className="text-xs text-neutral-400 line-through">
+                        ₦{subtotalNaira}
+                      </span>
+                    )}
+                    <span className="font-bold text-neutral-950">
+                      ₦
+                      {Math.max(0, Math.round(flashTotals.effectiveKobo / 100)).toLocaleString(
+                        "en-NG"
+                      )}
+                    </span>
+                  </span>
                 </div>
+                {flashTotals.hasDiscount && activeFlashPromo && (
+                  <div className="flex justify-between text-xs text-[#008751] font-semibold">
+                    <span>Flash sale ({activeFlashPromo.label})</span>
+                    <span>Applied automatically</span>
+                  </div>
+                )}
                 <div className="flex justify-between gap-4 text-xs text-neutral-500">
                   <span className="shrink-0">Delivery</span>
                   <span className="text-right">

@@ -6,7 +6,11 @@ import { computePaystackProcessingFeeKobo } from "@/lib/fees";
 import { triggerLazyHoldRelease } from "@/lib/holdExpiry";
 import { CONFIG } from "@/lib/config";
 import { computeBillingBannerState } from "@/lib/billingBanner";
-import { evaluatePromoForSubtotal } from "@/lib/promo";
+import {
+  adjustItemsAfterFlashDiscount,
+  evaluatePromoForSubtotal,
+  type PromoCartLine,
+} from "@/lib/promo";
 import { sendCustomerOrderTrackingEmail, sendMerchantOrderAlertEmail } from "@/lib/orderEmails";
 import { getRequestOrigin } from "@/lib/urls";
 
@@ -296,34 +300,11 @@ export async function POST(req: NextRequest) {
         return Boolean(prior);
       };
 
-      if (!customLink && typeof promoCode === "string" && promoCode.trim() && tx.promoCode) {
-        const cleanCode = promoCode.trim().toUpperCase();
-        const promo = await tx.promoCode.findFirst({
-          where: { merchantId: profile.merchantId, code: cleanCode },
-        });
-        if (!promo) {
-          throw new Error("Invalid promo code.");
-        }
-        if (promo.onePerCustomer && (await checkOnePerCustomer(promo.code))) {
-          throw new Error("You have already used this promo code.");
-        }
-        const evalRes = evaluatePromoForSubtotal(promo, subtotalKobo, new Date(), {
-          deliveryFeeKobo,
-          items: evalItems,
-        });
-        if (!evalRes.valid) {
-          throw new Error(evalRes.error);
-        }
-        appliedPromoCode = promo.code;
-        discountKobo = evalRes.discountKobo;
-        if (evalRes.freeShipping) {
-          finalDeliveryFeeKobo = BigInt(0);
-        }
-        await tx.promoCode.update({
-          where: { id: promo.id },
-          data: { usedCount: { increment: 1 } },
-        });
-      } else if (!customLink && tx.promoCode?.findMany) {
+      let evalSubtotalKobo = subtotalKobo;
+      let evalPostFlashItems: PromoCartLine[] = evalItems;
+      let appliedFlashPromoId: string | null = null;
+
+      if (!customLink && tx.promoCode?.findMany) {
         const autoPromos = await tx.promoCode.findMany({
           where: { merchantId: profile.merchantId, isActive: true, isAutomatic: true },
           orderBy: { createdAt: "desc" },
@@ -338,16 +319,59 @@ export async function POST(req: NextRequest) {
           });
           if (evalRes.valid) {
             appliedPromoCode = promo.code;
+            appliedFlashPromoId = promo.id;
             discountKobo = evalRes.discountKobo;
             if (evalRes.freeShipping) {
               finalDeliveryFeeKobo = BigInt(0);
             }
+            const adjusted = adjustItemsAfterFlashDiscount(
+              evalItems,
+              promo,
+              subtotalKobo,
+              evalRes.discountKobo
+            );
+            evalSubtotalKobo = adjusted.postFlashSubtotalKobo;
+            evalPostFlashItems = adjusted.postFlashItems ?? evalItems;
             await tx.promoCode.update({
               where: { id: promo.id },
               data: { usedCount: { increment: 1 } },
             });
             break;
           }
+        }
+      }
+
+      if (!customLink && typeof promoCode === "string" && promoCode.trim() && tx.promoCode) {
+        const cleanCode = promoCode.trim().toUpperCase();
+        const promo = await tx.promoCode.findFirst({
+          where: { merchantId: profile.merchantId, code: cleanCode },
+        });
+        if (!promo) {
+          throw new Error("Invalid promo code.");
+        }
+        if (promo.id !== appliedFlashPromoId) {
+          if (promo.onePerCustomer && (await checkOnePerCustomer(promo.code))) {
+            throw new Error("You have already used this promo code.");
+          }
+          const evalRes = evaluatePromoForSubtotal(promo, evalSubtotalKobo, new Date(), {
+            deliveryFeeKobo: finalDeliveryFeeKobo,
+            items: evalPostFlashItems,
+          });
+          if (!evalRes.valid) {
+            throw new Error(evalRes.error);
+          }
+          appliedPromoCode = promo.code;
+          discountKobo = discountKobo + evalRes.discountKobo;
+          if (discountKobo > subtotalKobo) {
+            discountKobo = subtotalKobo;
+          }
+          if (evalRes.freeShipping) {
+            finalDeliveryFeeKobo = BigInt(0);
+          }
+          await tx.promoCode.update({
+            where: { id: promo.id },
+            data: { usedCount: { increment: 1 } },
+          });
         }
       }
 

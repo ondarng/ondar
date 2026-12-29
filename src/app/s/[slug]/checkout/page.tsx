@@ -7,6 +7,7 @@ import { getPublicProductImageUrl, getPublicStoreLogoUrl } from "@/lib/productIm
 import { StorefrontCheckoutClient } from "@/components/storefront/customer/StorefrontCheckoutClient";
 import { FashionStorefrontCheckout } from "@/components/storefront/customer/fashion/FashionStorefrontCheckout";
 import { StorefrontPromoBanner } from "@/components/storefront/StorefrontPromoBanner";
+import { getActiveAutomaticFlashPromoForMerchant } from "@/lib/flashSalePrice";
 import { resolveTemplateId } from "@/lib/storefront-templates";
 
 interface Props {
@@ -263,6 +264,17 @@ export default async function PublicCheckoutPage({ params, searchParams }: Props
   const publicLogoUrl = getPublicStoreLogoUrl(slug, profile.logoUrl, profile.updatedAt);
   const brandColor = (profile as { brandColor?: string | null }).brandColor ?? null;
   const activeTemplate = resolveTemplateId(profile.templateId, previewTemplate);
+  const activeFlashPromo = await getActiveAutomaticFlashPromoForMerchant(profile.merchantId);
+  const productCategoryById: Record<string, string | null> = {};
+  if (activeFlashPromo?.appliesToCategory) {
+    const prodCats = await prisma.product.findMany({
+      where: { merchantId: profile.merchantId, status: "ACTIVE" },
+      select: { id: true, category: true },
+    });
+    for (const p of prodCats) {
+      productCategoryById[p.id] = p.category;
+    }
+  }
 
   if (activeTemplate === "fashion") {
     return (
@@ -292,6 +304,8 @@ export default async function PublicCheckoutPage({ params, searchParams }: Props
           customCheckout={customCheckoutData}
           directItem={directCheckoutItem}
           previewTemplate={previewTemplate}
+          activeFlashPromo={activeFlashPromo}
+          productCategoryById={productCategoryById}
         />
       </>
     );
@@ -324,6 +338,8 @@ export default async function PublicCheckoutPage({ params, searchParams }: Props
         customCheckout={customCheckoutData}
         directItem={directCheckoutItem}
         previewTemplate={previewTemplate}
+        activeFlashPromo={activeFlashPromo}
+        productCategoryById={productCategoryById}
       />
     </>
   );

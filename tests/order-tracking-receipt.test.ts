@@ -9,6 +9,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { StorefrontOrderClient } from "@/components/storefront/customer/StorefrontOrderClient";
+import { FashionStorefrontOrder } from "@/components/storefront/customer/fashion/FashionStorefrontOrder";
 
 const baseOrder = {
   id: "ord_1",
@@ -80,5 +81,42 @@ describe("Order tracking page logo & post-delivery receipt", () => {
 
     expect(html).not.toContain("Official Store Receipt");
     expect(html).not.toContain("Save Receipt Image");
+  });
+
+  it("renders strikethrough original total and discount line on discounted orders in Base and Fashion order views", () => {
+    const discountedOrder = {
+      ...baseOrder,
+      subtotalKobo: "2000000",
+      discountKobo: "200000",
+      promoCode: "SAVE10",
+      deliveryFeeKobo: "250000",
+      totalKobo: "2050000",
+    };
+
+    const baseHtml = renderToStaticMarkup(
+      React.createElement(StorefrontOrderClient, {
+        businessName: "Caleb Store",
+        storeSlug: "caleb-store",
+        city: "Lagos",
+        state: "Lagos",
+        initialOrder: discountedOrder,
+      })
+    );
+    expect(baseHtml).toContain("Discount (SAVE10)");
+    expect(baseHtml).toContain("22,500");
+    expect(baseHtml).toContain("line-through");
+
+    const fashionHtml = renderToStaticMarkup(
+      React.createElement(FashionStorefrontOrder, {
+        businessName: "Amara Studio",
+        storeSlug: "amara",
+        city: "Lagos",
+        state: "Lagos",
+        initialOrder: discountedOrder,
+      })
+    );
+    expect(fashionHtml).toContain("Discount (SAVE10)");
+    expect(fashionHtml).toContain("22,500");
+    expect(fashionHtml).toContain("line-through");
   });
 });

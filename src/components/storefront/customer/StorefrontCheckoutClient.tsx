@@ -1177,6 +1177,11 @@ function CheckoutContent({
                   Order summary ({totalCount} {totalCount === 1 ? "item" : "items"})
                 </span>
                 <span className="flex items-center gap-1.5 text-sm font-extrabold text-neutral-950 tabular-nums">
+                  {discountKobo > 0 && (
+                    <span className="text-xs font-semibold text-neutral-400 line-through">
+                      ₦{((totalKobo + discountKobo) / 100).toLocaleString("en-NG")}
+                    </span>
+                  )}
                   <span>₦{totalFormatted}</span>
                   <ChevronDown
                     className={`w-4 h-4 text-neutral-500 transition-transform ${
@@ -1234,6 +1239,18 @@ function CheckoutContent({
                         : `₦${deliveryFeeFormatted}`}
                     </span>
                   </div>
+
+                  {discountKobo > 0 && (
+                    <div className="flex justify-between font-bold text-neutral-950 pt-1 border-t border-neutral-200/50">
+                      <span>Total</span>
+                      <span className="tabular-nums flex items-center gap-1.5">
+                        <span className="text-neutral-400 font-medium line-through">
+                          ₦{((totalKobo + discountKobo) / 100).toLocaleString("en-NG")}
+                        </span>
+                        <span>₦{totalFormatted}</span>
+                      </span>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -1567,13 +1584,24 @@ function CheckoutContent({
                     ? { backgroundColor: theme.accentHex, color: theme.accentTextHex }
                     : undefined
                 }
-                className="w-full h-13 py-3.5 rounded-2xl text-sm font-bold cursor-pointer shadow-md disabled:bg-neutral-300 disabled:text-neutral-500 disabled:cursor-not-allowed transition-opacity hover:opacity-95"
+                className="w-full h-13 py-3.5 rounded-2xl text-sm font-bold cursor-pointer shadow-md disabled:bg-neutral-300 disabled:text-neutral-500 disabled:cursor-not-allowed transition-opacity hover:opacity-95 flex items-center justify-center gap-2"
               >
-                {isSubmitting
-                  ? "Placing order..."
-                  : activePaymentMethod === "paystack"
-                  ? `Pay ₦${totalFormatted}`
-                  : `Pay ₦${totalFormatted} by bank transfer`}
+                {isSubmitting ? (
+                  "Placing order..."
+                ) : (
+                  <>
+                    {discountKobo > 0 && (
+                      <span className="line-through opacity-70 font-semibold tabular-nums">
+                        ₦{((totalKobo + discountKobo) / 100).toLocaleString("en-NG")}
+                      </span>
+                    )}
+                    <span>
+                      {activePaymentMethod === "paystack"
+                        ? `Pay ₦${totalFormatted}`
+                        : `Pay ₦${totalFormatted} by bank transfer`}
+                    </span>
+                  </>
+                )}
               </button>
               <p className="text-center text-xs text-neutral-500">
                 Reserves your items for {CONFIG.HOLD_HOURS} hours · Pay directly to{" "}

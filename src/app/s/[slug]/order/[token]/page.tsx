@@ -75,6 +75,8 @@ export default async function PublicOrderPage({ params, searchParams }: Props) {
     deliveryArea: rawOrder.deliveryArea || null,
     deliveryAddress: null,
     subtotalKobo: rawOrder.subtotalKobo ? rawOrder.subtotalKobo.toString() : "0",
+    discountKobo: rawOrder.discountKobo ? rawOrder.discountKobo.toString() : "0",
+    promoCode: rawOrder.promoCode || null,
     totalKobo: rawOrder.totalKobo ? rawOrder.totalKobo.toString() : "0",
     processingFeeKobo: rawOrder.processingFeeKobo ? rawOrder.processingFeeKobo.toString() : "0",
     paymentRoute: rawOrder.paymentRoute || null,

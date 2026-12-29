@@ -938,6 +938,12 @@ export function OrderDetailView({
                 <span>Delivery</span>
                 <span>{formatNaira(order.deliveryFeeKobo)}</span>
               </div>
+              {Number(order.discountKobo || 0) > 0 && (
+                <div className="flex justify-between text-[#008751] font-semibold">
+                  <span>Discount</span>
+                  <span>−{formatNaira(order.discountKobo)}</span>
+                </div>
+              )}
               {Number(order.processingFeeKobo) > 0 && (
                 <div className="flex justify-between text-neutral-600">
                   <span>Customer-paid fee</span>
@@ -946,7 +952,14 @@ export function OrderDetailView({
               )}
               <div className="flex justify-between text-[15px] font-extrabold text-neutral-900 pt-2 border-t border-neutral-100">
                 <span>Total paid</span>
-                <span>{formatNaira(order.totalKobo)}</span>
+                <span className="flex items-center gap-1.5 tabular-nums">
+                  {Number(order.discountKobo || 0) > 0 && (
+                    <span className="text-xs font-medium text-neutral-400 line-through">
+                      {formatNaira(String(Number(order.totalKobo) + Number(order.discountKobo)))}
+                    </span>
+                  )}
+                  <span>{formatNaira(order.totalKobo)}</span>
+                </span>
               </div>
             </div>
 
@@ -1368,6 +1381,12 @@ export function OrderDetailView({
               <span>{isPickup ? "Pickup" : "Delivery"}</span>
               <span>{isPickup ? "₦0" : formatNaira(order.deliveryFeeKobo)}</span>
             </div>
+            {Number(order.discountKobo || 0) > 0 && (
+              <div className="flex justify-between text-[#008751] font-semibold">
+                <span>Discount</span>
+                <span>−{formatNaira(order.discountKobo)}</span>
+              </div>
+            )}
             {Number(order.processingFeeKobo) > 0 && (
               <div className="flex justify-between text-neutral-600">
                 <span>Customer-paid fee</span>
@@ -1376,7 +1395,14 @@ export function OrderDetailView({
             )}
             <div className="flex justify-between text-[15px] font-extrabold text-neutral-900 pt-2 border-t border-neutral-100">
               <span>Total</span>
-              <span>{formatNaira(order.totalKobo)}</span>
+              <span className="flex items-center gap-1.5 tabular-nums">
+                {Number(order.discountKobo || 0) > 0 && (
+                  <span className="text-xs font-medium text-neutral-400 line-through">
+                    {formatNaira(String(Number(order.totalKobo) + Number(order.discountKobo)))}
+                  </span>
+                )}
+                <span>{formatNaira(order.totalKobo)}</span>
+              </span>
             </div>
           </div>
         </div>

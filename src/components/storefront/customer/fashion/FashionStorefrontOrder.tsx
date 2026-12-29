@@ -569,6 +569,12 @@ function FashionOrderInner({
                   {isPickup ? "Free" : formatNaira(order.deliveryFeeKobo)}
                 </span>
               </div>
+              {Number(order.discountKobo || 0) > 0 && (
+                <div className="flex justify-between text-emerald-700 font-semibold">
+                  <span>Discount{order.promoCode ? ` (${order.promoCode})` : ""}</span>
+                  <span className="tabular-nums">−{formatNaira(order.discountKobo!)}</span>
+                </div>
+              )}
               {Number(order.processingFeeKobo) > 0 && (
                 <div className="flex justify-between text-neutral-600">
                   <span>Processing fee</span>
@@ -579,7 +585,14 @@ function FashionOrderInner({
               )}
               <div className="flex justify-between text-sm font-bold text-neutral-950 pt-1.5 border-t border-neutral-100">
                 <span>Total</span>
-                <span className="tabular-nums">{formatNaira(order.totalKobo)}</span>
+                <span className="tabular-nums flex items-center gap-1.5">
+                  {Number(order.discountKobo || 0) > 0 && (
+                    <span className="text-xs font-medium text-neutral-400 line-through">
+                      {formatNaira(String(Number(order.totalKobo) + Number(order.discountKobo)))}
+                    </span>
+                  )}
+                  <span>{formatNaira(order.totalKobo)}</span>
+                </span>
               </div>
             </div>
 
@@ -629,7 +642,14 @@ function FashionOrderInner({
                 </div>
                 <div className="flex justify-between font-bold text-neutral-950 pt-2 border-t border-neutral-100">
                   <span>Total Paid</span>
-                  <span className="tabular-nums">{formatNaira(order.totalKobo)}</span>
+                  <span className="tabular-nums flex items-center gap-1.5">
+                    {Number(order.discountKobo || 0) > 0 && (
+                      <span className="text-neutral-400 font-medium line-through">
+                        {formatNaira(String(Number(order.totalKobo) + Number(order.discountKobo)))}
+                      </span>
+                    )}
+                    <span>{formatNaira(order.totalKobo)}</span>
+                  </span>
                 </div>
               </div>
 

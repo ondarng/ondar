@@ -60,6 +60,8 @@ export async function GET(
         deliveryArea: order.deliveryArea,
         deliveryAddress: null,
         subtotalKobo: order.subtotalKobo.toString(),
+        discountKobo: order.discountKobo ? order.discountKobo.toString() : "0",
+        promoCode: order.promoCode || null,
         totalKobo: order.totalKobo.toString(),
         processingFeeKobo: order.processingFeeKobo.toString(),
         paymentRoute: order.paymentRoute,

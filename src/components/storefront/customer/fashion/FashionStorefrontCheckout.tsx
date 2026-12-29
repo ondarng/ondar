@@ -1289,8 +1289,13 @@ function FashionCheckoutInner({
 
                   <div className="flex justify-between text-sm font-bold text-neutral-950 pt-1.5 border-t border-neutral-100">
                     <span>Total</span>
-                    <span className="tabular-nums">
-                      ₦{formatNairaFromKobo(totalKobo)}
+                    <span className="tabular-nums flex items-center gap-1.5">
+                      {discountKobo > 0 && (
+                        <span className="text-xs font-medium text-neutral-400 line-through">
+                          ₦{formatNairaFromKobo(totalKobo + discountKobo)}
+                        </span>
+                      )}
+                      <span>₦{formatNairaFromKobo(totalKobo)}</span>
                     </span>
                   </div>
                 </div>
@@ -1304,11 +1309,21 @@ function FashionCheckoutInner({
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full h-12 rounded-lg bg-neutral-950 hover:bg-neutral-800 disabled:opacity-50 text-white text-xs font-bold uppercase tracking-wider cursor-pointer transition-colors"
+                  className="w-full h-12 rounded-lg bg-neutral-950 hover:bg-neutral-800 disabled:opacity-50 text-white text-xs font-bold uppercase tracking-wider cursor-pointer transition-colors flex items-center justify-center gap-2"
                 >
-                  {isSubmitting
-                    ? "Placing order..."
-                    : `Place Order · ₦${formatNairaFromKobo(totalKobo)}`}
+                  {isSubmitting ? (
+                    "Placing order..."
+                  ) : (
+                    <>
+                      <span>Place Order ·</span>
+                      {discountKobo > 0 && (
+                        <span className="line-through opacity-65 font-normal tabular-nums">
+                          ₦{formatNairaFromKobo(totalKobo + discountKobo)}
+                        </span>
+                      )}
+                      <span className="tabular-nums">₦{formatNairaFromKobo(totalKobo)}</span>
+                    </>
+                  )}
                 </button>
 
                 <p className="text-[11px] text-neutral-500 text-center">

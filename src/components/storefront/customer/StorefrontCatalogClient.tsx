@@ -13,6 +13,13 @@ import { resolveStorefrontAccent } from "@/lib/storefrontTheme";
 import { getWhatsappChatUrl } from "@/lib/phone";
 import { generateShopperDeliverySummary, type ShippingStateRate } from "@/lib/shipping";
 import { CartProvider, useCart } from "@/context/StorefrontCartContext";
+import {
+  type FashionVariantSelection,
+  getInitialFashionSelection,
+  isSizeAvailableForSelection,
+  parseFashionVariants,
+  resolveFashionVariant,
+} from "./fashion/fashionVariants";
 
 export interface CatalogProduct {
   id: string;
@@ -142,7 +149,43 @@ function StorefrontCatalogInner({
   const [justAddedId, setJustAddedId] = useState<string | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [variantSheetProduct, setVariantSheetProduct] = useState<CatalogProduct | null>(null);
-  const [pickedVariantId, setPickedVariantId] = useState<string | null>(null);
+  const [sheetSelection, setSheetSelection] = useState<FashionVariantSelection>({
+    color: null,
+    size: null,
+    other: {},
+  });
+
+  const sheetParsed = useMemo(
+    () =>
+      variantSheetProduct
+        ? parseFashionVariants(variantSheetProduct.variants, variantSheetProduct.trackStock)
+        : null,
+    [variantSheetProduct]
+  );
+
+  const sheetMatched = useMemo(
+    () =>
+      sheetParsed ? resolveFashionVariant(sheetParsed, sheetSelection) : null,
+    [sheetParsed, sheetSelection]
+  );
+
+  const updateSheetSelection = (
+    updater: (prev: FashionVariantSelection) => FashionVariantSelection,
+    preferField: "color" | "size" | string
+  ) => {
+    if (!sheetParsed) return;
+    const desired = updater(sheetSelection);
+    const nextMatch = resolveFashionVariant(sheetParsed, desired, preferField);
+    if (nextMatch) {
+      setSheetSelection({
+        color: nextMatch.color,
+        size: nextMatch.size,
+        other: { ...nextMatch.other },
+      });
+    } else {
+      setSheetSelection(desired);
+    }
+  };
 
   const categories = useMemo(() => {
     const set = new Set<string>();
@@ -206,10 +249,9 @@ function StorefrontCatalogInner({
     if (isProductOutOfStock(p) || p.isPreorder) return;
 
     if (p.variants && p.variants.length > 0) {
-      const firstAvail =
-        p.variants.find((v) => v.stockOnHand - v.stockReserved > 0) || p.variants[0];
+      const parsed = parseFashionVariants(p.variants, p.trackStock);
       setVariantSheetProduct(p);
-      setPickedVariantId(firstAvail?.id || null);
+      setSheetSelection(getInitialFashionSelection(parsed));
       return;
     }
 
@@ -235,9 +277,7 @@ function StorefrontCatalogInner({
 
   const handleConfirmVariantAdd = () => {
     if (!variantSheetProduct) return;
-    const v =
-      variantSheetProduct.variants.find((x) => x.id === pickedVariantId) ||
-      variantSheetProduct.variants[0];
+    const v = sheetMatched?.raw || variantSheetProduct.variants[0];
     if (!v) return;
     const vStock = variantSheetProduct.trackStock
       ? Math.max(0, v.stockOnHand - v.stockReserved)
@@ -245,6 +285,15 @@ function StorefrontCatalogInner({
     if (vStock <= 0) return;
 
     const unitPrice = v.priceKobo ? Number(v.priceKobo) : Number(variantSheetProduct.priceKobo || 0);
+    const labelParts = sheetMatched
+      ? [
+          sheetMatched.color,
+          sheetMatched.size,
+          ...Object.values(sheetMatched.other),
+        ].filter(Boolean)
+      : [];
+    const variantTitle = labelParts.join(" / ") || v.title;
+
     addItem(
       {
         id: `${variantSheetProduct.id}-${v.id}`,
@@ -254,7 +303,7 @@ function StorefrontCatalogInner({
         productSlug: variantSheetProduct.slug,
         imageUrl: v.imageUrl || variantSheetProduct.images[0]?.url || "/sample-product.png",
         priceKobo: unitPrice,
-        variantTitle: v.title,
+        variantTitle,
         availableStock: vStock,
       },
       1
@@ -499,8 +548,6 @@ function StorefrontCatalogInner({
                         >
                           {wasJustAdded ? (
                             <Check className="w-4 h-4 text-emerald-600 stroke-[2.5]" />
-                          ) : hasVariants ? (
-                            <span className="tracking-widest text-xs font-extrabold">···</span>
                           ) : (
                             <Plus className="w-4 h-4 stroke-[2.5]" />
                           )}
@@ -561,96 +608,260 @@ function StorefrontCatalogInner({
         bottomOffsetClass={hasStickyBag ? "bottom-20" : "bottom-5"}
       />
 
-      {/* Quick Variant Picker Sheet */}
-      {variantSheetProduct && (
+      {/* Quick Variant Picker Sheet (Grouped Color / Size / Custom Options + Live Photo) */}
+      {variantSheetProduct && sheetParsed && (
         <div
           onClick={() => setVariantSheetProduct(null)}
           className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 space-y-4 shadow-2xl"
+            className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 space-y-4 shadow-2xl max-h-[85vh] overflow-y-auto"
           >
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <h3 className="text-base font-bold text-neutral-950 line-clamp-2">
-                  {variantSheetProduct.name}
-                </h3>
-                <p className="text-sm font-bold text-neutral-700 tabular-nums mt-0.5">
-                  ₦
-                  {formatKoboToNaira(
-                    variantSheetProduct.variants.find((v) => v.id === pickedVariantId)?.priceKobo ||
-                      variantSheetProduct.priceKobo
-                  )}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setVariantSheetProduct(null)}
-                aria-label="Close options"
-                className="w-10 h-10 rounded-full bg-neutral-100 flex items-center justify-center text-neutral-600 hover:text-neutral-950 cursor-pointer shrink-0"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+            {(() => {
+              const activeVar = sheetMatched?.raw || variantSheetProduct.variants[0];
+              const sheetImg =
+                activeVar?.imageUrl || variantSheetProduct.images[0]?.url || null;
+              const sheetPrice = activeVar?.priceKobo || variantSheetProduct.priceKobo;
+              const sheetAvail = activeVar
+                ? variantSheetProduct.trackStock
+                  ? Math.max(0, activeVar.stockOnHand - activeVar.stockReserved)
+                  : 99
+                : 0;
+              const detailsHref = activeVar?.id
+                ? previewTemplate
+                  ? `/s/${storeSlug}/p/${variantSheetProduct.slug}?variant=${activeVar.id}&previewTemplate=${previewTemplate}`
+                  : `/s/${storeSlug}/p/${variantSheetProduct.slug}?variant=${activeVar.id}`
+                : `/s/${storeSlug}/p/${variantSheetProduct.slug}`;
 
-            <div>
-              <p className="text-xs font-bold uppercase tracking-wide text-neutral-500 mb-2">
-                Select option
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {variantSheetProduct.variants.map((v) => {
-                  const sel = v.id === pickedVariantId;
-                  const vAvail = variantSheetProduct.trackStock
-                    ? Math.max(0, v.stockOnHand - v.stockReserved)
-                    : 99;
-                  const disabled = vAvail <= 0;
-                  return (
+              return (
+                <>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-14 aspect-[4/5] rounded-xl overflow-hidden bg-[#F4F4F2] border border-neutral-200/70 shrink-0 flex items-center justify-center">
+                        {sheetImg ? (
+                          <img
+                            src={sheetImg}
+                            alt={variantSheetProduct.name}
+                            width={56}
+                            height={70}
+                            decoding="async"
+                            onError={handleProductImageError}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <span className="text-xs font-bold text-neutral-500">
+                            {getProductInitials(variantSheetProduct.name)}
+                          </span>
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <h3 className="text-base font-bold text-neutral-950 line-clamp-2 leading-snug">
+                          {variantSheetProduct.name}
+                        </h3>
+                        <div className="flex items-center gap-2 mt-1">
+                          <p className="text-sm font-extrabold text-neutral-950 tabular-nums">
+                            ₦{formatKoboToNaira(sheetPrice)}
+                          </p>
+                          {variantSheetProduct.trackStock && (
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                                sheetAvail <= 0
+                                  ? "bg-neutral-100 text-neutral-500"
+                                  : sheetAvail <= (variantSheetProduct.lowStockThreshold ?? 3)
+                                  ? "bg-amber-50 text-amber-800"
+                                  : "bg-emerald-50 text-emerald-800"
+                              }`}
+                            >
+                              {sheetAvail <= 0
+                                ? "Sold out"
+                                : sheetAvail <= (variantSheetProduct.lowStockThreshold ?? 3)
+                                ? `Only ${sheetAvail} left`
+                                : "In stock"}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
                     <button
-                      key={v.id}
                       type="button"
-                      disabled={disabled}
-                      onClick={() => setPickedVariantId(v.id)}
+                      onClick={() => setVariantSheetProduct(null)}
+                      aria-label="Close options"
+                      className="w-10 h-10 rounded-full bg-neutral-100 flex items-center justify-center text-neutral-600 hover:text-neutral-950 cursor-pointer shrink-0"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  {sheetParsed.colors.length > 0 && (
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-xs font-bold uppercase tracking-wide text-neutral-500">
+                          Color
+                        </span>
+                        <span className="text-xs font-semibold text-neutral-900">
+                          {sheetSelection.color}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {sheetParsed.colors.map((c) => {
+                          const sel = sheetSelection.color === c.label;
+                          return (
+                            <button
+                              key={c.label}
+                              type="button"
+                              onClick={() =>
+                                updateSheetSelection((prev) => ({ ...prev, color: c.label }), "color")
+                              }
+                              style={
+                                sel
+                                  ? {
+                                      backgroundColor: theme.accentHex,
+                                      color: theme.accentTextHex,
+                                      borderColor: theme.accentHex,
+                                    }
+                                  : undefined
+                              }
+                              className={`h-10 px-3 rounded-xl border text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer ${
+                                sel
+                                  ? ""
+                                  : "bg-white border-neutral-200 text-neutral-800 hover:bg-neutral-50"
+                              }`}
+                            >
+                              <span
+                                className="w-3 h-3 rounded-full border border-black/15 shrink-0"
+                                style={{ backgroundColor: c.swatchHex }}
+                              />
+                              <span>{c.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {sheetParsed.sizes.length > 0 && (
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-xs font-bold uppercase tracking-wide text-neutral-500">
+                          Select size
+                        </span>
+                        <span className="text-xs font-semibold text-neutral-900">
+                          {sheetSelection.size}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {sheetParsed.sizes.map((sz) => {
+                          const sel = sheetSelection.size === sz;
+                          const avail =
+                            !variantSheetProduct.trackStock ||
+                            isSizeAvailableForSelection(sheetParsed, sheetSelection, sz);
+                          return (
+                            <button
+                              key={sz}
+                              type="button"
+                              onClick={() =>
+                                updateSheetSelection((prev) => ({ ...prev, size: sz }), "size")
+                              }
+                              style={
+                                sel
+                                  ? {
+                                      backgroundColor: theme.accentHex,
+                                      color: theme.accentTextHex,
+                                      borderColor: theme.accentHex,
+                                    }
+                                  : undefined
+                              }
+                              className={`min-w-[48px] h-10 px-3.5 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
+                                sel
+                                  ? ""
+                                  : avail
+                                  ? "bg-white border-neutral-200 text-neutral-800 hover:bg-neutral-50"
+                                  : "bg-neutral-100 border-neutral-200 text-neutral-400 line-through"
+                              }`}
+                            >
+                              {sz}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {sheetParsed.otherGroups.map((group) => (
+                    <div key={group.key}>
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-xs font-bold uppercase tracking-wide text-neutral-500">
+                          {group.key}
+                        </span>
+                        <span className="text-xs font-semibold text-neutral-900">
+                          {sheetSelection.other[group.key]}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {group.values.map((val) => {
+                          const sel = sheetSelection.other[group.key] === val;
+                          return (
+                            <button
+                              key={val}
+                              type="button"
+                              onClick={() =>
+                                updateSheetSelection(
+                                  (prev) => ({
+                                    ...prev,
+                                    other: { ...prev.other, [group.key]: val },
+                                  }),
+                                  group.key
+                                )
+                              }
+                              style={
+                                sel
+                                  ? {
+                                      backgroundColor: theme.accentHex,
+                                      color: theme.accentTextHex,
+                                      borderColor: theme.accentHex,
+                                    }
+                                  : undefined
+                              }
+                              className={`min-w-[48px] h-10 px-3.5 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
+                                sel
+                                  ? ""
+                                  : "bg-white border-neutral-200 text-neutral-800 hover:bg-neutral-50"
+                              }`}
+                            >
+                              {val}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+
+                  <div className="grid grid-cols-2 gap-2.5 pt-1">
+                    <Link
+                      href={detailsHref}
+                      onClick={() => setVariantSheetProduct(null)}
+                      className="h-12 rounded-xl border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-900 text-sm font-bold flex items-center justify-center"
+                    >
+                      View details
+                    </Link>
+                    <button
+                      type="button"
+                      disabled={sheetAvail <= 0}
+                      onClick={handleConfirmVariantAdd}
                       style={
-                        sel
-                          ? {
-                              backgroundColor: theme.accentHex,
-                              color: theme.accentTextHex,
-                              borderColor: theme.accentHex,
-                            }
+                        sheetAvail > 0
+                          ? { backgroundColor: theme.accentHex, color: theme.accentTextHex }
                           : undefined
                       }
-                      className={`min-w-[52px] h-11 px-4 rounded-xl border text-sm font-semibold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
-                        sel
-                          ? ""
-                          : "bg-white border-neutral-200 text-neutral-800 hover:bg-neutral-50"
-                      }`}
+                      className="h-12 rounded-xl disabled:bg-neutral-300 disabled:text-neutral-500 text-sm font-bold cursor-pointer"
                     >
-                      {v.title}
-                      {disabled ? " (Sold out)" : ""}
+                      {sheetAvail <= 0 ? "Sold out" : "Add to bag"}
                     </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5 pt-1">
-              <Link
-                href={`/s/${storeSlug}/p/${variantSheetProduct.slug}`}
-                onClick={() => setVariantSheetProduct(null)}
-                className="h-12 rounded-xl border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-900 text-sm font-bold flex items-center justify-center"
-              >
-                View details
-              </Link>
-              <button
-                type="button"
-                onClick={handleConfirmVariantAdd}
-                style={{ backgroundColor: theme.accentHex, color: theme.accentTextHex }}
-                className="h-12 rounded-xl text-sm font-bold cursor-pointer"
-              >
-                Add to bag
-              </button>
-            </div>
+                  </div>
+                </>
+              );
+            })()}
           </div>
         </div>
       )}

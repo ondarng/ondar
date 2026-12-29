@@ -7,8 +7,10 @@ import { StorefrontProductClient } from "@/components/storefront/customer/Storef
 import { FashionStorefrontProduct } from "@/components/storefront/customer/fashion/FashionStorefrontProduct";
 import { StorefrontBeacon } from "@/components/storefront/StorefrontBeacon";
 import { StorefrontPromoBanner } from "@/components/storefront/StorefrontPromoBanner";
-import { getActiveAutomaticFlashPromoForMerchant } from "@/lib/flashSalePrice";
+import { getActiveAutomaticFlashPromoForMerchant } from "@/lib/flashSaleServer";
 import { resolveTemplateId } from "@/lib/storefront-templates";
+
+export const dynamic = "force-dynamic";
 
 interface Props {
   params: Promise<{

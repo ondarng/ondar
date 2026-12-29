@@ -7,7 +7,7 @@ import { getPublicProductImageUrl, getPublicStoreLogoUrl } from "@/lib/productIm
 import { StorefrontCheckoutClient } from "@/components/storefront/customer/StorefrontCheckoutClient";
 import { FashionStorefrontCheckout } from "@/components/storefront/customer/fashion/FashionStorefrontCheckout";
 import { StorefrontPromoBanner } from "@/components/storefront/StorefrontPromoBanner";
-import { getActiveAutomaticFlashPromoForMerchant } from "@/lib/flashSalePrice";
+import { getActiveAutomaticFlashPromoForMerchant } from "@/lib/flashSaleServer";
 import { resolveTemplateId } from "@/lib/storefront-templates";
 
 interface Props {

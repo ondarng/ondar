@@ -7,7 +7,7 @@ import { generateShopperDeliverySummary, ShippingStateRate } from "@/lib/shippin
 import { StorefrontCartClient } from "@/components/storefront/customer/StorefrontCartClient";
 import { FashionStorefrontCart } from "@/components/storefront/customer/fashion/FashionStorefrontCart";
 import { StorefrontPromoBanner } from "@/components/storefront/StorefrontPromoBanner";
-import { getActiveAutomaticFlashPromoForMerchant } from "@/lib/flashSalePrice";
+import { getActiveAutomaticFlashPromoForMerchant } from "@/lib/flashSaleServer";
 import { resolveTemplateId } from "@/lib/storefront-templates";
 
 interface Props {

@@ -15,8 +15,10 @@ import {
 } from "@/components/storefront/customer/StorefrontCatalogClient";
 import { FashionStorefrontCatalog } from "@/components/storefront/customer/fashion/FashionStorefrontCatalog";
 import { StorefrontBeacon } from "@/components/storefront/StorefrontBeacon";
-import { getActiveAutomaticFlashPromoForMerchant } from "@/lib/flashSalePrice";
+import { getActiveAutomaticFlashPromoForMerchant } from "@/lib/flashSaleServer";
 import { resolveTemplateId } from "@/lib/storefront-templates";
+
+export const dynamic = "force-dynamic";
 
 interface Props {
   params: Promise<{

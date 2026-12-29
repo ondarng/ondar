@@ -252,7 +252,7 @@ function StorefrontCatalogInner({
         variantId: v.id,
         productName: variantSheetProduct.name,
         productSlug: variantSheetProduct.slug,
-        imageUrl: variantSheetProduct.images[0]?.url || "/sample-product.png",
+        imageUrl: v.imageUrl || variantSheetProduct.images[0]?.url || "/sample-product.png",
         priceKobo: unitPrice,
         variantTitle: v.title,
         availableStock: vStock,

@@ -105,4 +105,52 @@ describe("WYSIWYG product description formatting (no raw asterisks)", () => {
     expect(fashionProdHtml).toContain("Handcrafted");
     expect(fashionProdHtml).not.toContain("**");
   });
+
+  it("renders selected variant imageUrl as hero image on Base and Fashion product pages", () => {
+    const prod = {
+      id: "p-var",
+      name: "Adire Set",
+      slug: "adire-set",
+      priceKobo: "2500000",
+      category: "Sets",
+      description: "Two-piece",
+      stockOnHand: 4,
+      stockReserved: 0,
+      trackStock: true,
+      isOutOfStockManual: false,
+      lowStockThreshold: 2,
+      images: [{ url: "https://example.com/default.jpg" }],
+      variants: [
+        {
+          id: "v-img",
+          title: "Indigo / L",
+          priceKobo: "2700000",
+          stockOnHand: 2,
+          stockReserved: 0,
+          imageUrl: "https://example.com/indigo-variant.jpg",
+          options: { Color: "Indigo", Size: "L" },
+        },
+      ],
+    };
+
+    const baseHtml = renderToStaticMarkup(
+      React.createElement(StorefrontProductClient, {
+        businessName: "Amara",
+        storeSlug: "amara",
+        product: prod,
+      })
+    );
+    expect(baseHtml).toContain("https://example.com/indigo-variant.jpg");
+    expect(baseHtml).toContain("27,000");
+
+    const fashionHtml = renderToStaticMarkup(
+      React.createElement(FashionStorefrontProduct, {
+        businessName: "Amara",
+        storeSlug: "amara",
+        product: prod,
+      })
+    );
+    expect(fashionHtml).toContain("https://example.com/indigo-variant.jpg");
+    expect(fashionHtml).toContain("27,000");
+  });
 });

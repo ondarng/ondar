@@ -148,7 +148,9 @@ describe("Storefront Default Template Polish (P0 & P1)", () => {
     );
     expect(htmlWithGeneral).toContain("https://example.com/logo.png");
     expect(htmlWithGeneral).toContain("aspect-[4/5]");
-    expect(htmlWithGeneral).toContain("Black / Medium");
+    expect(htmlWithGeneral).toContain("Black");
+    expect(htmlWithGeneral).toContain("Color");
+    expect(htmlWithGeneral).toContain("Select size");
     expect(htmlWithGeneral).toContain("Add to bag");
     expect(htmlWithGeneral).toContain("Buy now");
     expect(htmlWithGeneral).not.toContain("Share product card");

@@ -59,6 +59,7 @@ function FashionProductInner({
   const [policyOpen, setPolicyOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [manualGalleryPick, setManualGalleryPick] = useState(false);
 
   const parsed = useMemo(
     () => parseFashionVariants(product.variants, product.trackStock),
@@ -94,6 +95,7 @@ function FashionProductInner({
   ) => {
     const desired = updater(selection);
     const nextMatch = resolveFashionVariant(parsed, desired, preferField);
+    setManualGalleryPick(false);
     if (nextMatch) {
       setSelection({
         color: nextMatch.color,
@@ -124,9 +126,14 @@ function FashionProductInner({
     return urls;
   }, [product.images]);
 
+  const variantImage = selectedVariant?.imageUrl?.trim() || null;
   const currentImage =
-    imagesList[activeImageIndex] || imagesList[0] || "/sample-product.png";
-  const hasRealImages = imagesList.length > 0;
+    (!manualGalleryPick && variantImage) ||
+    imagesList[activeImageIndex] ||
+    imagesList[0] ||
+    variantImage ||
+    "/sample-product.png";
+  const hasRealImages = Boolean(variantImage || imagesList.length > 0);
 
   const variantLabel = useMemo(() => {
     if (!matched) return undefined;
@@ -250,9 +257,12 @@ function FashionProductInner({
                   <button
                     key={idx}
                     type="button"
-                    onClick={() => setActiveImageIndex(idx)}
+                    onClick={() => {
+                      setActiveImageIndex(idx);
+                      setManualGalleryPick(true);
+                    }}
                     className={`w-14 aspect-[3/4] rounded-md overflow-hidden border transition-opacity shrink-0 cursor-pointer ${
-                      activeImageIndex === idx
+                      (manualGalleryPick || !variantImage) && activeImageIndex === idx
                         ? "border-neutral-950 opacity-100"
                         : "border-neutral-200 opacity-65 hover:opacity-100"
                     }`}

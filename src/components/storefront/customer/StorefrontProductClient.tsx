@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Clock } from "lucide-react";
 import { handleProductImageError } from "@/lib/productImageUrl";
 import { CONFIG } from "@/lib/config";
@@ -14,6 +14,13 @@ import { FormattedDescription } from "./FormattedDescription";
 import { CartProvider, useCart } from "@/context/StorefrontCartContext";
 import { ProductShareModal } from "./ProductShareModal";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
+import {
+  type FashionVariantSelection,
+  getInitialFashionSelection,
+  isSizeAvailableForSelection,
+  parseFashionVariants,
+  resolveFashionVariant,
+} from "./fashion/fashionVariants";
 
 export interface ProductDetailProps {
   businessName: string;
@@ -89,6 +96,7 @@ function ProductContent({
   product,
 }: ProductDetailProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { addItem } = useCart();
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
@@ -100,21 +108,65 @@ function ProductContent({
 
   // Images
   const [activeImageIndex, setActiveImageIndex] = useState(0);
-  const hasRealImages = Boolean(product.images && product.images.length > 0);
-  const imagesList = hasRealImages ? product.images.map((img) => img.url) : [];
-  const currentImage = imagesList[activeImageIndex] || imagesList[0] || "/sample-product.png";
+  const [manualGalleryPick, setManualGalleryPick] = useState(false);
+  const imagesList = useMemo(
+    () => (product.images || []).map((img) => img.url).filter(Boolean),
+    [product.images]
+  );
 
-  // Variants
-  const hasVariants = Boolean(product.variants && product.variants.length > 0);
-  const [selectedVariantId, setSelectedVariantId] = useState<string | null>(() => {
-    if (!hasVariants) return null;
-    const firstInStock = product.variants.find((v) => v.stockOnHand - v.stockReserved > 0);
-    return (firstInStock || product.variants[0]).id;
+  // Grouped Variants (Color, Size, Custom Options)
+  const parsed = useMemo(
+    () => parseFashionVariants(product.variants, product.trackStock),
+    [product.variants, product.trackStock]
+  );
+  const urlVariantId = searchParams.get("variant");
+
+  const [selection, setSelection] = useState<FashionVariantSelection>(() => {
+    if (urlVariantId && parsed.hasVariants) {
+      const fromUrl = parsed.normalizedVariants.find((v) => v.raw.id === urlVariantId);
+      if (fromUrl) {
+        return {
+          color: fromUrl.color,
+          size: fromUrl.size,
+          other: { ...fromUrl.other },
+        };
+      }
+    }
+    return getInitialFashionSelection(parsed);
   });
 
-  const selectedVariant = hasVariants
-    ? product.variants.find((v) => v.id === selectedVariantId) || product.variants[0]
-    : null;
+  const matched = useMemo(
+    () => resolveFashionVariant(parsed, selection),
+    [parsed, selection]
+  );
+  const selectedVariant = matched?.raw || null;
+
+  const updateSelection = (
+    updater: (prev: FashionVariantSelection) => FashionVariantSelection,
+    preferField: "color" | "size" | string
+  ) => {
+    const desired = updater(selection);
+    const nextMatch = resolveFashionVariant(parsed, desired, preferField);
+    setManualGalleryPick(false);
+    if (nextMatch) {
+      setSelection({
+        color: nextMatch.color,
+        size: nextMatch.size,
+        other: { ...nextMatch.other },
+      });
+    } else {
+      setSelection(desired);
+    }
+  };
+
+  const variantImage = selectedVariant?.imageUrl?.trim() || null;
+  const currentImage =
+    (!manualGalleryPick && variantImage) ||
+    imagesList[activeImageIndex] ||
+    imagesList[0] ||
+    variantImage ||
+    "/sample-product.png";
+  const hasRealImages = Boolean(variantImage || imagesList.length > 0);
 
   // Stock calculation
   const rawRemaining = selectedVariant
@@ -131,6 +183,16 @@ function ProductContent({
     ? Number(selectedVariant.priceKobo)
     : Number(product.priceKobo);
   const nairaPrice = (unitPriceKobo / 100).toLocaleString("en-NG");
+
+  const variantLabel = useMemo(() => {
+    if (!matched) return undefined;
+    const parts = [
+      matched.color,
+      matched.size,
+      ...Object.values(matched.other),
+    ].filter(Boolean);
+    return parts.join(" / ") || matched.raw.title;
+  }, [matched]);
 
   const [customerPreorderName, setCustomerPreorderName] = useState("");
 
@@ -153,7 +215,7 @@ function ProductContent({
         productSlug: product.slug,
         imageUrl: currentImage,
         priceKobo: unitPriceKobo,
-        variantTitle: selectedVariant ? selectedVariant.title : undefined,
+        variantTitle: variantLabel,
         availableStock: stockRemaining,
       },
       1
@@ -174,7 +236,7 @@ function ProductContent({
         productSlug: product.slug,
         imageUrl: currentImage,
         priceKobo: unitPriceKobo,
-        variantTitle: selectedVariant ? selectedVariant.title : undefined,
+        variantTitle: variantLabel,
         availableStock: stockRemaining,
       },
       1
@@ -256,14 +318,17 @@ function ProductContent({
                   <button
                     key={idx}
                     type="button"
-                    onClick={() => setActiveImageIndex(idx)}
+                    onClick={() => {
+                      setActiveImageIndex(idx);
+                      setManualGalleryPick(true);
+                    }}
                     style={
-                      activeImageIndex === idx
+                      (manualGalleryPick || !variantImage) && activeImageIndex === idx
                         ? { borderColor: theme.accentHex }
                         : undefined
                     }
                     className={`w-14 h-16 rounded-xl bg-[#F4F4F2] overflow-hidden border-2 transition-opacity cursor-pointer shrink-0 ${
-                      activeImageIndex === idx
+                      (manualGalleryPick || !variantImage) && activeImageIndex === idx
                         ? "opacity-100"
                         : "border-neutral-200 opacity-65 hover:opacity-100"
                     }`}
@@ -283,7 +348,7 @@ function ProductContent({
             )}
           </div>
 
-          {/* Right: Product Info, Variants, Delivery & Reservation Card, Inline Action Split */}
+          {/* Right: Product Info, Grouped Variants, Delivery & Reservation Card, Inline Action Split */}
           <div className="px-4 pt-4 md:px-0 md:pt-12 space-y-5">
             <div>
               {showCategory ? (
@@ -323,29 +388,131 @@ function ProductContent({
               </div>
             )}
 
-            {hasVariants && (
+            {/* Color Swatches */}
+            {parsed.colors.length > 0 && (
               <div>
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-xs font-bold uppercase tracking-wide text-neutral-500">
-                    Select option
+                    Color
                   </span>
-                  {selectedVariant && (
-                    <span className="text-xs font-semibold text-neutral-900">
-                      {selectedVariant.title}
-                    </span>
-                  )}
+                  <span className="text-xs font-semibold text-neutral-900">
+                    {selection.color}
+                  </span>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  {product.variants.map((v) => {
-                    const isSelected = v.id === selectedVariantId;
-                    const vStock = product.trackStock
-                      ? Math.max(0, v.stockOnHand - v.stockReserved)
-                      : 99;
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {parsed.colors.map((c) => {
+                    const isSelected = selection.color === c.label;
                     return (
                       <button
-                        key={v.id}
+                        key={c.label}
                         type="button"
-                        onClick={() => setSelectedVariantId(v.id)}
+                        onClick={() =>
+                          updateSelection((prev) => ({ ...prev, color: c.label }), "color")
+                        }
+                        style={
+                          isSelected
+                            ? {
+                                backgroundColor: theme.accentHex,
+                                color: theme.accentTextHex,
+                                borderColor: theme.accentHex,
+                              }
+                            : undefined
+                        }
+                        className={`h-11 px-3.5 rounded-xl border text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer ${
+                          isSelected
+                            ? ""
+                            : "bg-white border-neutral-200 text-neutral-800 hover:bg-neutral-50"
+                        }`}
+                      >
+                        <span
+                          className="w-3.5 h-3.5 rounded-full border border-black/15 shrink-0"
+                          style={{ backgroundColor: c.swatchHex }}
+                        />
+                        <span>{c.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Size Selector */}
+            {parsed.sizes.length > 0 && (
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-bold uppercase tracking-wide text-neutral-500">
+                    Select size
+                  </span>
+                  <span className="text-xs font-semibold text-neutral-900">
+                    {selection.size}
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {parsed.sizes.map((sz) => {
+                    const isSelected = selection.size === sz;
+                    const available =
+                      !product.trackStock ||
+                      product.isPreorder ||
+                      isSizeAvailableForSelection(parsed, selection, sz);
+                    return (
+                      <button
+                        key={sz}
+                        type="button"
+                        onClick={() =>
+                          updateSelection((prev) => ({ ...prev, size: sz }), "size")
+                        }
+                        style={
+                          isSelected
+                            ? {
+                                backgroundColor: theme.accentHex,
+                                color: theme.accentTextHex,
+                                borderColor: theme.accentHex,
+                              }
+                            : undefined
+                        }
+                        className={`min-w-[52px] h-11 px-4 rounded-xl border text-sm font-semibold transition-colors cursor-pointer ${
+                          isSelected
+                            ? ""
+                            : available
+                            ? "bg-white border-neutral-200 text-neutral-800 hover:bg-neutral-50"
+                            : "bg-neutral-100 border-neutral-200 text-neutral-400 line-through"
+                        }`}
+                      >
+                        {sz}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Any Custom Option Groups */}
+            {parsed.otherGroups.map((group) => (
+              <div key={group.key}>
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-bold uppercase tracking-wide text-neutral-500">
+                    {group.key}
+                  </span>
+                  <span className="text-xs font-semibold text-neutral-900">
+                    {selection.other[group.key]}
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {group.values.map((val) => {
+                    const isSelected = selection.other[group.key] === val;
+                    return (
+                      <button
+                        key={val}
+                        type="button"
+                        onClick={() =>
+                          updateSelection(
+                            (prev) => ({
+                              ...prev,
+                              other: { ...prev.other, [group.key]: val },
+                            }),
+                            group.key
+                          )
+                        }
                         style={
                           isSelected
                             ? {
@@ -361,14 +528,13 @@ function ProductContent({
                             : "bg-white border-neutral-200 text-neutral-800 hover:bg-neutral-50"
                         }`}
                       >
-                        {v.title}
-                        {vStock <= 0 ? " (Sold out)" : ""}
+                        {val}
                       </button>
                     );
                   })}
                 </div>
               </div>
-            )}
+            ))}
 
             {product.description && (
               <FormattedDescription
@@ -400,7 +566,9 @@ function ProductContent({
                 {whatsappNumber || phoneNumber ? (
                   <a
                     href={`https://wa.me/${(whatsappNumber || phoneNumber || "").replace(/\D/g, "")}?text=${encodeURIComponent(
-                      `Hello ${businessName}, I would like to pre-order "${product.name}" (₦${nairaPrice})${
+                      `Hello ${businessName}, I would like to pre-order "${product.name}"${
+                        variantLabel ? ` (${variantLabel})` : ""
+                      } (₦${nairaPrice})${
                         customerPreorderName.trim() ? " - My name is " + customerPreorderName.trim() : ""
                       }.`
                     )}`}
@@ -476,7 +644,7 @@ function ProductContent({
         product={{
           name: product.name,
           slug: product.slug,
-          priceKobo: product.priceKobo,
+          priceKobo: String(unitPriceKobo),
           imageUrl: currentImage,
           category: product.category,
         }}

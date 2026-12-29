@@ -12,6 +12,7 @@ export interface StorefrontCanvasModalProps {
   initialDescription?: string | null;
   initialBannerUrl?: string | null;
   initialBrandColor?: string | null;
+  initialTemplateId?: string | null;
   initialLogoUrl?: string | null;
   initialCity?: string;
   initialState?: string;
@@ -21,6 +22,7 @@ export interface StorefrontCanvasModalProps {
     description: string;
     bannerUrl: string | null;
     brandColor: string;
+    templateId: string;
   }) => void;
 }
 
@@ -40,6 +42,7 @@ export function StorefrontCanvasModal({
   initialDescription,
   initialBannerUrl,
   initialBrandColor,
+  initialTemplateId = "default",
   initialLogoUrl,
   initialCity = "Lagos",
   initialState = "Nigeria",
@@ -53,6 +56,9 @@ export function StorefrontCanvasModal({
   const [description, setDescription] = useState(initialDescription || "");
   const [bannerImage, setBannerImage] = useState<string | null>(initialBannerUrl || null);
   const [brandColor, setBrandColor] = useState<string>(initialBrandColor || "#14110F");
+  const [templateId, setTemplateId] = useState<"default" | "fashion">(
+    initialTemplateId === "fashion" ? "fashion" : "default"
+  );
 
   const [isCompressing, setIsCompressing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -65,10 +71,11 @@ export function StorefrontCanvasModal({
       setDescription(initialDescription || "");
       setBannerImage(initialBannerUrl || null);
       setBrandColor(initialBrandColor || "#14110F");
+      setTemplateId(initialTemplateId === "fashion" ? "fashion" : "default");
       setSaveSuccess(false);
       setErrorMessage(null);
     }
-  }, [isOpen, initialBusinessName, initialDescription, initialBannerUrl, initialBrandColor]);
+  }, [isOpen, initialBusinessName, initialDescription, initialBannerUrl, initialBrandColor, initialTemplateId]);
 
   if (!isOpen) return null;
 
@@ -120,6 +127,7 @@ export function StorefrontCanvasModal({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          templateId,
           businessName: businessName.trim(),
           description: description.trim(),
           brandColor,
@@ -136,6 +144,7 @@ export function StorefrontCanvasModal({
             description: description.trim(),
             bannerUrl: bannerImage,
             brandColor,
+            templateId,
           });
         }
         setTimeout(() => {
@@ -187,6 +196,57 @@ export function StorefrontCanvasModal({
 
         {/* Scrollable Body */}
         <div className="flex-1 overflow-y-auto p-5 space-y-5">
+          {/* 0. Storefront Template */}
+          <div className="space-y-2">
+            <label className="block text-xs font-bold text-neutral-900">
+              Storefront template
+            </label>
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => setTemplateId("default")}
+                className={`p-3 rounded-xl border text-left cursor-pointer transition-colors ${
+                  templateId === "default"
+                    ? "border-neutral-950 bg-neutral-950 text-white"
+                    : "border-neutral-200 bg-white text-neutral-900 hover:bg-neutral-50"
+                }`}
+              >
+                <div className="text-xs font-bold">Ondar Minimal</div>
+                <div
+                  className={`text-[11px] mt-0.5 ${
+                    templateId === "default" ? "text-white/75" : "text-neutral-500"
+                  }`}
+                >
+                  Clean universal shop
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setTemplateId("fashion")}
+                className={`p-3 rounded-xl border text-left cursor-pointer transition-colors ${
+                  templateId === "fashion"
+                    ? "border-neutral-950 bg-neutral-950 text-white"
+                    : "border-neutral-200 bg-[#FDFCFB] text-neutral-900 hover:bg-neutral-50"
+                }`}
+              >
+                <div
+                  style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}
+                  className="text-xs font-bold tracking-wider uppercase"
+                >
+                  Fashion Editorial
+                </div>
+                <div
+                  className={`text-[11px] mt-0.5 ${
+                    templateId === "fashion" ? "text-white/75" : "text-neutral-500"
+                  }`}
+                >
+                  3:4 lookbook &amp; swatches
+                </div>
+              </button>
+            </div>
+          </div>
+
           {/* 1. Accurate Live Storefront v2 Preview */}
           <div>
             <div className="flex items-center gap-1.5 text-xs font-bold text-neutral-700 mb-2">

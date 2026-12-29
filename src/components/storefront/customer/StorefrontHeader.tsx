@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { ShoppingBag, Share2 } from "lucide-react";
+import { ShoppingBag } from "lucide-react";
 import { useCart } from "@/context/StorefrontCartContext";
 import { resolveStorefrontAccent } from "@/lib/storefrontTheme";
 
@@ -73,10 +73,8 @@ export function StorefrontHeader({
   brandColor,
   previewTemplate,
   onOpenBag,
-  onShare,
 }: StorefrontHeaderProps) {
   const { totalCount } = useCart();
-  const theme = resolveStorefrontAccent(brandColor);
   const storeUrl = previewTemplate
     ? `/s/${storeSlug}?previewTemplate=${previewTemplate}`
     : `/s/${storeSlug}`;
@@ -90,8 +88,8 @@ export function StorefrontHeader({
       : city || state || "Nigeria";
 
   return (
-    <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-neutral-100">
-      <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+    <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-neutral-100">
+      <div className="w-full max-w-4xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
         <Link
           href={storeUrl}
           className="h-11 flex items-center gap-2.5 min-w-0 hover:opacity-90 transition-opacity"
@@ -111,63 +109,25 @@ export function StorefrontHeader({
           </div>
         </Link>
 
-        <div className="flex items-center gap-2 shrink-0">
-          {onShare && (
-            <button
-              type="button"
-              onClick={onShare}
-              className="h-11 px-3.5 rounded-full bg-white border border-neutral-200 text-neutral-800 hover:bg-neutral-50 inline-flex items-center gap-1.5 text-xs font-semibold transition-transform active:scale-95 shrink-0 cursor-pointer"
-              aria-label="Share product"
-            >
-              <Share2 className="w-3.5 h-3.5" />
-              <span>Share</span>
-            </button>
-          )}
-
+        <div className="flex items-center gap-1.5 shrink-0">
           {onOpenBag ? (
             <button
               type="button"
               onClick={onOpenBag}
-              className="h-11 px-3.5 rounded-full border border-neutral-200 bg-white hover:bg-neutral-50 flex items-center gap-2 text-neutral-950 font-semibold text-xs transition-transform active:scale-95 shrink-0 cursor-pointer"
+              className="h-11 px-3.5 rounded-full border border-neutral-200 bg-white hover:bg-neutral-50 flex items-center gap-2 text-neutral-900 font-semibold text-xs transition-colors cursor-pointer"
               aria-label="Shopping bag"
             >
               <ShoppingBag className="w-4 h-4" />
-              <span
-                style={
-                  totalCount > 0
-                    ? { backgroundColor: theme.accentHex, color: theme.accentTextHex }
-                    : undefined
-                }
-                className={`tabular-nums font-bold ${
-                  totalCount > 0
-                    ? "min-w-[20px] h-5 px-1.5 rounded-full text-[11px] inline-flex items-center justify-center"
-                    : ""
-                }`}
-              >
-                {totalCount}
-              </span>
+              <span className="tabular-nums font-bold">{totalCount}</span>
             </button>
           ) : (
             <Link
               href={cartUrl}
-              className="h-11 px-3.5 rounded-full border border-neutral-200 bg-white hover:bg-neutral-50 flex items-center gap-2 text-neutral-950 font-semibold text-xs transition-transform active:scale-95 shrink-0"
+              className="h-11 px-3.5 rounded-full border border-neutral-200 bg-white hover:bg-neutral-50 flex items-center gap-2 text-neutral-900 font-semibold text-xs transition-colors"
               aria-label="Shopping bag"
             >
               <ShoppingBag className="w-4 h-4" />
-              <span
-                style={
-                  totalCount > 0
-                    ? { backgroundColor: theme.accentHex, color: theme.accentTextHex }
-                    : undefined
-                }
-                className={`tabular-nums font-bold ${
-                  totalCount > 0
-                    ? "min-w-[20px] h-5 px-1.5 rounded-full text-[11px] inline-flex items-center justify-center"
-                    : ""
-                }`}
-              >
-                {totalCount}
-              </span>
+              <span className="tabular-nums font-bold">{totalCount}</span>
             </Link>
           )}
         </div>

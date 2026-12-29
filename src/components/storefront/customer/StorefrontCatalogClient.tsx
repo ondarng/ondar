@@ -38,6 +38,7 @@ export interface CatalogProduct {
     priceKobo: string | null;
     stockOnHand: number;
     stockReserved: number;
+    imageUrl?: string | null;
     options: any;
   }[];
 }
@@ -288,17 +289,17 @@ function StorefrontCatalogInner({
           previewTemplate={previewTemplate}
         />
 
-        <main className="w-full max-w-5xl mx-auto px-4 sm:px-6 pt-4 pb-24">
+        <main className="w-full max-w-4xl mx-auto px-4 sm:px-6 pt-4 pb-24">
           {/* Storefront Banner with Image */}
           <section
             style={{ backgroundColor: theme.accentHex, color: theme.accentTextHex }}
             className="mb-4 rounded-2xl overflow-hidden flex items-stretch justify-between gap-3 relative min-h-[120px]"
           >
-            <div className="p-4 sm:p-5 flex-1 min-w-0 flex flex-col justify-center">
+            <div className="p-4 flex-1 min-w-0 flex flex-col justify-center">
               <div className="text-xs font-semibold opacity-80 uppercase tracking-wider">
-                {showOpenStatus ? "Open now" : announcementText ? "Highlight" : businessName}
+                {showOpenStatus ? "Open now" : announcementText ? "New Collection" : businessName}
               </div>
-              <p className="text-sm sm:text-base font-bold leading-snug mt-1 line-clamp-2">
+              <p className="text-sm font-bold leading-snug mt-1 line-clamp-2">
                 {bannerHeadline}
               </p>
               {bannerSubPill && (
@@ -307,7 +308,7 @@ function StorefrontCatalogInner({
                     style={{
                       backgroundColor:
                         theme.accentTextHex === "#FFFFFF"
-                          ? "rgba(255,255,255,0.16)"
+                          ? "rgba(255,255,255,0.15)"
                           : "rgba(20,17,15,0.1)",
                     }}
                     className="inline-block px-2.5 py-1 rounded-full text-xs font-semibold"
@@ -319,7 +320,7 @@ function StorefrontCatalogInner({
             </div>
 
             {resolvedBannerImage && (
-              <div className="w-28 sm:w-40 shrink-0 bg-black/10 relative overflow-hidden">
+              <div className="w-28 sm:w-36 shrink-0 bg-white/10 relative overflow-hidden">
                 <img
                   src={resolvedBannerImage}
                   alt={businessName}
@@ -342,8 +343,8 @@ function StorefrontCatalogInner({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={`Search ${businessName}...`}
-                className="w-full h-11 pl-10 pr-9 rounded-xl bg-[#F5F5F4] border border-transparent text-sm text-neutral-950 placeholder:text-neutral-400 focus:outline-none focus:bg-white focus:border-neutral-900 transition-colors"
+                placeholder="Search products..."
+                className="w-full h-11 pl-10 pr-9 rounded-xl bg-[#F5F5F4] text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-neutral-900 transition-colors"
               />
               {searchQuery && (
                 <button
@@ -359,7 +360,7 @@ function StorefrontCatalogInner({
           )}
 
           {/* Category Pills */}
-          {categories.length > 1 && (
+          {products.length > 0 && (
             <div className="flex items-center gap-2 overflow-x-auto pb-3 no-scrollbar">
               {categories.map((cat) => {
                 const active = selectedCategory === cat;

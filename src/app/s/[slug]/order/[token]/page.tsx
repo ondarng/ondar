@@ -6,6 +6,8 @@ import { maskEmail, maskFirstName, maskPhoneLast3 } from "@/lib/orderPrivacy";
 import { getOrderPresentationState } from "@/lib/orderPresentation";
 import { getPublicStoreLogoUrl } from "@/lib/productImageUrl";
 import { StorefrontOrderClient } from "@/components/storefront/customer/StorefrontOrderClient";
+import { FashionStorefrontOrder } from "@/components/storefront/customer/fashion/FashionStorefrontOrder";
+import { resolveTemplateId } from "@/lib/storefront-templates";
 
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
@@ -19,12 +21,13 @@ interface Props {
   searchParams: Promise<{
     reference?: string;
     trxref?: string;
+    previewTemplate?: string;
   }>;
 }
 
 export default async function PublicOrderPage({ params, searchParams }: Props) {
   const { slug, token } = await params;
-  const { reference, trxref } = await searchParams;
+  const { reference, trxref, previewTemplate } = await searchParams;
 
   const cleanSlug = (slug || "").toLowerCase().trim();
   const profile = await prisma.businessProfile.findFirst({
@@ -120,6 +123,44 @@ export default async function PublicOrderPage({ params, searchParams }: Props) {
 
   const publicLogoUrl = getPublicStoreLogoUrl(slug, profile.logoUrl, profile.updatedAt);
   const brandColor = (profile as { brandColor?: string | null }).brandColor ?? null;
+  const activeTemplate = resolveTemplateId(profile.templateId, previewTemplate);
+
+  const initialReviewData = rawOrder.review
+    ? {
+        id: rawOrder.review.id,
+        rating: rawOrder.review.rating,
+        comment: rawOrder.review.comment,
+        merchantReply: rawOrder.review.merchantReply,
+        createdAt: rawOrder.review.createdAt.toISOString(),
+      }
+    : null;
+
+  if (activeTemplate === "fashion") {
+    return (
+      <FashionStorefrontOrder
+        businessName={profile.businessName}
+        storeSlug={slug}
+        city={profile.city}
+        state={profile.state}
+        tagline={profile.description}
+        whatsappNumber={profile.whatsappNumber}
+        phoneNumber={profile.phoneNumber || undefined}
+        instagram={profile.instagram}
+        tiktok={profile.tiktok}
+        twitter={profile.twitter}
+        returnPolicy={profile.returnPolicy}
+        pickupAddress={pickupAddress || undefined}
+        pickupInstructions={pickupInstructions || undefined}
+        logoUrl={publicLogoUrl}
+        brandColor={brandColor}
+        initialOrder={orderDetails}
+        referenceFromUrl={reference || trxref}
+        showReviews={profile.showReviews}
+        initialReview={initialReviewData}
+        previewTemplate={previewTemplate}
+      />
+    );
+  }
 
   return (
     <StorefrontOrderClient
@@ -141,17 +182,7 @@ export default async function PublicOrderPage({ params, searchParams }: Props) {
       initialOrder={orderDetails}
       referenceFromUrl={reference || trxref}
       showReviews={profile.showReviews}
-      initialReview={
-        rawOrder.review
-          ? {
-              id: rawOrder.review.id,
-              rating: rawOrder.review.rating,
-              comment: rawOrder.review.comment,
-              merchantReply: rawOrder.review.merchantReply,
-              createdAt: rawOrder.review.createdAt.toISOString(),
-            }
-          : null
-      }
+      initialReview={initialReviewData}
     />
   );
 }

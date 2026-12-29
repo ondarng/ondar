@@ -20,6 +20,7 @@ import {
 import { StorefrontProductClient } from "@/components/storefront/customer/StorefrontProductClient";
 import { StorefrontCartClient } from "@/components/storefront/customer/StorefrontCartClient";
 import { StorefrontCheckoutClient } from "@/components/storefront/customer/StorefrontCheckoutClient";
+import { StorefrontOrderClient } from "@/components/storefront/customer/StorefrontOrderClient";
 import { generateShopperDeliverySummary } from "@/lib/shipping";
 import { resolveStorefrontAccent } from "@/lib/storefrontTheme";
 
@@ -212,12 +213,73 @@ describe("Storefront Default Template Polish (P0 & P1)", () => {
     );
     expect(html).toContain("https://example.com/logo.png");
     expect(html).toContain("optional — to send your order tracking link");
+    expect(html).toContain("Your name");
+    expect(html).toContain("WhatsApp phone number");
+    expect(html).toContain("Delivery area");
+    expect(html).toContain("Delivery address");
     expect(html).toContain("Delivery note");
+    expect(html).toContain("Store Pickup (Free)");
     expect(html).toContain("Add note or promo code");
     expect(html).toContain("Order summary");
+    expect(html).toContain("Pay ₦15,000 by bank transfer");
     expect(html).toContain("Store policy");
     expect(html).toContain("Optional");
+    expect(html).not.toContain("Checkout powered by ondar");
     expect(html).not.toContain("Required · for tracking link");
     expect(html).not.toContain("Enter promo code");
+  });
+
+  it("renders StorefrontOrderClient transfer and tracking layout matching ondar_storefront_simple.html", () => {
+    const html = renderToStaticMarkup(
+      React.createElement(StorefrontOrderClient, {
+        businessName: "Amara Studio",
+        storeSlug: "amara",
+        brandColor: "#111827",
+        city: "Lekki",
+        state: "Lagos",
+        initialOrder: {
+          id: "ord_100",
+          orderNumber: 4829,
+          publicToken: "tok_4829",
+          orderStatus: "AWAITING_PAYMENT",
+          paymentStatus: "AWAITING_PAYMENT",
+          customerName: "Chiamaka",
+          customerPhone: "***000",
+          deliveryType: "delivery",
+          deliveryFeeKobo: "250000",
+          deliveryArea: "Lekki / Victoria Island",
+          deliveryState: "Lagos",
+          deliveryAddress: null,
+          subtotalKobo: "1850000",
+          processingFeeKobo: "0",
+          totalKobo: "2100000",
+          paymentRoute: "BANK_TRANSFER",
+          holdExpiresAt: new Date(Date.now() + 3600_000).toISOString(),
+          createdAt: new Date().toISOString(),
+          items: [
+            {
+              id: "line_1",
+              name: "Everyday Structured Canvas Tote",
+              priceKobo: "1850000",
+              quantity: 1,
+              lineTotal: "1850000",
+            },
+          ],
+          bankDetails: {
+            bankName: "Guaranty Trust Bank (GTBank)",
+            accountNumber: "0123456789",
+            accountName: "Amara Studio",
+          },
+        },
+      })
+    );
+
+    expect(html).toContain("Transfer ₦21,000");
+    expect(html).toContain("Guaranty Trust Bank (GTBank)");
+    expect(html).toContain("0123456789");
+    expect(html).toContain("I have sent the payment");
+    expect(html).toContain("Buyer details (masked on public link)");
+    expect(html).toContain("Copy order tracking link");
+    expect(html).toContain("Back to Amara Studio");
   });
 });

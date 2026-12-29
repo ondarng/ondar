@@ -13,7 +13,9 @@ import {
   StorefrontCatalogClient,
   type CatalogProduct,
 } from "@/components/storefront/customer/StorefrontCatalogClient";
+import { FashionStorefrontCatalog } from "@/components/storefront/customer/fashion/FashionStorefrontCatalog";
 import { StorefrontBeacon } from "@/components/storefront/StorefrontBeacon";
+import { resolveTemplateId } from "@/lib/storefront-templates";
 
 interface Props {
   params: Promise<{
@@ -21,6 +23,7 @@ interface Props {
   }>;
   searchParams: Promise<{
     previewTemplate?: string;
+    search?: string;
   }>;
 }
 
@@ -108,7 +111,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function PublicStorefrontPage({ params, searchParams }: Props) {
   const { slug } = await params;
-  const { previewTemplate } = await searchParams;
+  const { previewTemplate, search } = await searchParams;
 
   const profile = await getStoreProfile(slug);
 
@@ -209,6 +212,7 @@ export default async function PublicStorefrontPage({ params, searchParams }: Pro
       priceKobo: v.priceKobo ? v.priceKobo.toString() : null,
       stockOnHand: v.stockOnHand,
       stockReserved: v.stockReserved,
+      imageUrl: v.imageUrl || null,
       options: v.options,
     })),
   }));
@@ -220,11 +224,14 @@ export default async function PublicStorefrontPage({ params, searchParams }: Pro
     profile.updatedAt
   );
   const brandColor = (profile as { brandColor?: string | null }).brandColor ?? null;
+  const activeTemplate = resolveTemplateId(profile.templateId, previewTemplate);
+  const CatalogComponent =
+    activeTemplate === "fashion" ? FashionStorefrontCatalog : StorefrontCatalogClient;
 
   return (
     <>
       <StorefrontBeacon slug={slug} />
-      <StorefrontCatalogClient
+      <CatalogComponent
         businessName={profile.businessName}
         storeSlug={slug}
         description={profile.description}
@@ -251,6 +258,7 @@ export default async function PublicStorefrontPage({ params, searchParams }: Pro
         initialBankDetails={bankDetails}
         products={products}
         previewTemplate={previewTemplate}
+        {...(activeTemplate === "fashion" ? { initialSearchOpen: search === "1" } : {})}
       />
     </>
   );

@@ -4,8 +4,10 @@ import { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
 import { getPublicProductImageUrl, getPublicStoreLogoUrl } from "@/lib/productImageUrl";
 import { StorefrontProductClient } from "@/components/storefront/customer/StorefrontProductClient";
+import { FashionStorefrontProduct } from "@/components/storefront/customer/fashion/FashionStorefrontProduct";
 import { StorefrontBeacon } from "@/components/storefront/StorefrontBeacon";
 import { StorefrontPromoBanner } from "@/components/storefront/StorefrontPromoBanner";
+import { resolveTemplateId } from "@/lib/storefront-templates";
 
 interface Props {
   params: Promise<{
@@ -141,18 +143,22 @@ export default async function PublicProductPage({ params, searchParams }: Props)
       priceKobo: v.priceKobo ? v.priceKobo.toString() : null,
       stockOnHand: v.stockOnHand,
       stockReserved: v.stockReserved,
+      imageUrl: v.imageUrl || null,
       options: v.options,
     })),
   };
 
   const publicLogoUrl = getPublicStoreLogoUrl(slug, profile.logoUrl, profile.updatedAt);
   const brandColor = (profile as { brandColor?: string | null }).brandColor ?? null;
+  const activeTemplate = resolveTemplateId(profile.templateId, previewTemplate);
+  const ProductComponent =
+    activeTemplate === "fashion" ? FashionStorefrontProduct : StorefrontProductClient;
 
   return (
     <>
       <StorefrontBeacon slug={slug} />
       <StorefrontPromoBanner storeSlug={slug} />
-      <StorefrontProductClient
+      <ProductComponent
         businessName={profile.businessName}
         storeSlug={slug}
         logoUrl={publicLogoUrl}

@@ -5,7 +5,9 @@ import { prisma } from "@/lib/prisma";
 import { ShippingStateRate } from "@/lib/shipping";
 import { getPublicProductImageUrl, getPublicStoreLogoUrl } from "@/lib/productImageUrl";
 import { StorefrontCheckoutClient } from "@/components/storefront/customer/StorefrontCheckoutClient";
+import { FashionStorefrontCheckout } from "@/components/storefront/customer/fashion/FashionStorefrontCheckout";
 import { StorefrontPromoBanner } from "@/components/storefront/StorefrontPromoBanner";
+import { resolveTemplateId } from "@/lib/storefront-templates";
 
 interface Props {
   params: Promise<{
@@ -42,7 +44,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function PublicCheckoutPage({ params, searchParams }: Props) {
   const { slug } = await params;
-  const { custom, token, product, buy, qty, variant } = await searchParams;
+  const { custom, token, product, buy, qty, variant, previewTemplate } = await searchParams;
   const customToken = custom || token;
 
   const profile = await getCheckoutProfile(slug);
@@ -260,6 +262,40 @@ export default async function PublicCheckoutPage({ params, searchParams }: Props
 
   const publicLogoUrl = getPublicStoreLogoUrl(slug, profile.logoUrl, profile.updatedAt);
   const brandColor = (profile as { brandColor?: string | null }).brandColor ?? null;
+  const activeTemplate = resolveTemplateId(profile.templateId, previewTemplate);
+
+  if (activeTemplate === "fashion") {
+    return (
+      <>
+        <StorefrontPromoBanner storeSlug={slug} />
+        <FashionStorefrontCheckout
+          businessName={profile.businessName}
+          logoUrl={publicLogoUrl}
+          brandColor={brandColor}
+          storeSlug={slug}
+          city={profile.city}
+          state={profile.state}
+          tagline={profile.description}
+          pickupAddress={profile.address}
+          whatsappNumber={profile.whatsappNumber}
+          phoneNumber={profile.phoneNumber || undefined}
+          instagram={profile.instagram}
+          tiktok={profile.tiktok}
+          twitter={profile.twitter}
+          returnPolicy={profile.returnPolicy}
+          deliveryEnabled={profile.deliveryEnabled}
+          pickupEnabled={profile.pickupEnabled}
+          shippingRates={stateRates}
+          initialBankDetails={bankDetails}
+          hasPaystack={hasPaystack}
+          feeBearer={paymentConfig?.feeBearer === "CUSTOMER" ? "CUSTOMER" : "MERCHANT"}
+          customCheckout={customCheckoutData}
+          directItem={directCheckoutItem}
+          previewTemplate={previewTemplate}
+        />
+      </>
+    );
+  }
 
   return (
     <>
@@ -287,6 +323,7 @@ export default async function PublicCheckoutPage({ params, searchParams }: Props
         feeBearer={paymentConfig?.feeBearer === "CUSTOMER" ? "CUSTOMER" : "MERCHANT"}
         customCheckout={customCheckoutData}
         directItem={directCheckoutItem}
+        previewTemplate={previewTemplate}
       />
     </>
   );

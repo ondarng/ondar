@@ -29,6 +29,7 @@ interface TemplateSelectorProps {
 }
 
 export function TemplateSelectorClient({
+  currentTemplateId,
   storeSlug,
   businessName = "My Store",
   description,
@@ -41,6 +42,9 @@ export function TemplateSelectorClient({
 }: TemplateSelectorProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const [selectedTemplate, setSelectedTemplate] = useState<"default" | "fashion">(
+    currentTemplateId === "fashion" ? "fashion" : "default"
+  );
   const [brandColor, setBrandColor] = useState<string>(initialBrandColor || "#14110F");
   const [bannerImageUrl, setBannerImageUrl] = useState<string | null>(initialBannerImageUrl || null);
   const [bannerHeadline, setBannerHeadline] = useState<string>(
@@ -82,6 +86,7 @@ export function TemplateSelectorClient({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          templateId: selectedTemplate,
           brandColor,
           bannerImageUrl,
           announcementText: bannerHeadline.trim() || null,
@@ -131,11 +136,106 @@ export function TemplateSelectorClient({
       </div>
 
       <div className="max-w-md mx-auto px-4 py-5 space-y-5">
+        {/* Storefront Template Picker */}
+        <div className="rounded-2xl border border-neutral-200 bg-white p-4 space-y-3">
+          <div>
+            <h2 className="text-sm font-bold text-neutral-950">Storefront template</h2>
+            <p className="text-xs text-neutral-500 mt-0.5">
+              Applies to your entire storefront from product grid down to bag and checkout.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={() => setSelectedTemplate("default")}
+              className={`p-3 rounded-xl border text-left cursor-pointer transition-colors ${
+                selectedTemplate === "default"
+                  ? "border-neutral-950 bg-neutral-950 text-white"
+                  : "border-neutral-200 bg-white text-neutral-900 hover:bg-neutral-50"
+              }`}
+            >
+              <div className="text-xs font-bold">Ondar Minimal</div>
+              <div
+                className={`text-[11px] mt-0.5 ${
+                  selectedTemplate === "default" ? "text-white/75" : "text-neutral-500"
+                }`}
+              >
+                Clean universal shop
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSelectedTemplate("fashion")}
+              className={`p-3 rounded-xl border text-left cursor-pointer transition-colors ${
+                selectedTemplate === "fashion"
+                  ? "border-neutral-950 bg-neutral-950 text-white"
+                  : "border-neutral-200 bg-[#FDFCFB] text-neutral-900 hover:bg-neutral-50"
+              }`}
+            >
+              <div
+                style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}
+                className="text-xs font-bold tracking-wider uppercase"
+              >
+                Fashion Editorial
+              </div>
+              <div
+                className={`text-[11px] mt-0.5 ${
+                  selectedTemplate === "fashion" ? "text-white/75" : "text-neutral-500"
+                }`}
+              >
+                3:4 lookbook &amp; swatches
+              </div>
+            </button>
+          </div>
+        </div>
+
         {/* Live Mini Storefront Preview */}
         <div className="rounded-2xl border border-neutral-200 bg-white overflow-hidden shadow-xs">
-          <div className="px-3.5 py-2 bg-neutral-50 border-b border-neutral-100 text-[11px] font-semibold text-neutral-500">
-            Live Storefront Preview
+          <div className="px-3.5 py-2 bg-neutral-50 border-b border-neutral-100 text-[11px] font-semibold text-neutral-500 flex items-center justify-between">
+            <span>Live Storefront Preview</span>
+            <span className="uppercase tracking-wider text-[10px] text-neutral-400">
+              {selectedTemplate === "fashion" ? "Fashion Editorial" : "Ondar Minimal"}
+            </span>
           </div>
+          {selectedTemplate === "fashion" ? (
+            <div className="p-3.5 space-y-3 bg-[#FDFCFB]">
+              <div className="flex items-center justify-between border-b border-neutral-200/80 pb-2.5">
+                <span className="text-[11px] text-neutral-500">Search</span>
+                <span
+                  style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}
+                  className="text-xs font-bold tracking-[0.18em] uppercase text-neutral-950 truncate max-w-[160px]"
+                >
+                  {businessName}
+                </span>
+                <span className="text-[10px] font-bold text-neutral-950">
+                  BAG <span className="px-1.5 py-0.5 rounded-full bg-neutral-950 text-white">2</span>
+                </span>
+              </div>
+              <div className="relative rounded-xl overflow-hidden bg-neutral-900 text-white min-h-[104px] flex items-end">
+                {bannerImageUrl && (
+                  <img
+                    src={bannerImageUrl}
+                    alt="Banner"
+                    className="absolute inset-0 w-full h-full object-cover opacity-75"
+                  />
+                )}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
+                <div className="relative z-10 p-3.5">
+                  <div className="text-[9px] uppercase tracking-[0.2em] text-white/75 font-semibold">
+                    {businessName} · {city}
+                  </div>
+                  <p
+                    style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}
+                    className="text-sm leading-snug mt-0.5 line-clamp-2"
+                  >
+                    {bannerHeadline.trim() || description || `Curated Collection by ${businessName}`}
+                  </p>
+                </div>
+              </div>
+            </div>
+          ) : (
           <div className="p-3.5 space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -193,6 +293,7 @@ export function TemplateSelectorClient({
               </div>
             </div>
           </div>
+          )}
         </div>
 
         {/* 1. Brand Color Picker */}

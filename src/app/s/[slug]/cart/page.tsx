@@ -5,7 +5,9 @@ import { prisma } from "@/lib/prisma";
 import { getPublicStoreLogoUrl } from "@/lib/productImageUrl";
 import { generateShopperDeliverySummary, ShippingStateRate } from "@/lib/shipping";
 import { StorefrontCartClient } from "@/components/storefront/customer/StorefrontCartClient";
+import { FashionStorefrontCart } from "@/components/storefront/customer/fashion/FashionStorefrontCart";
 import { StorefrontPromoBanner } from "@/components/storefront/StorefrontPromoBanner";
+import { resolveTemplateId } from "@/lib/storefront-templates";
 
 interface Props {
   params: Promise<{
@@ -95,11 +97,14 @@ export default async function PublicCartPage({ params, searchParams }: Props) {
 
   const publicLogoUrl = getPublicStoreLogoUrl(slug, profile.logoUrl, profile.updatedAt);
   const brandColor = (profile as { brandColor?: string | null }).brandColor ?? null;
+  const activeTemplate = resolveTemplateId(profile.templateId, previewTemplate);
+  const CartComponent =
+    activeTemplate === "fashion" ? FashionStorefrontCart : StorefrontCartClient;
 
   return (
     <>
       <StorefrontPromoBanner storeSlug={slug} />
-      <StorefrontCartClient
+      <CartComponent
         businessName={profile.businessName}
         storeSlug={slug}
         logoUrl={publicLogoUrl}

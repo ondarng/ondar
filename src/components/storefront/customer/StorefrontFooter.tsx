@@ -49,7 +49,7 @@ export function StorefrontFooter({
 
   return (
     <footer className="border-t border-neutral-100 bg-[#FAF9F6] px-4 sm:px-6 py-6 text-xs text-neutral-500">
-      <div className="max-w-5xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="max-w-4xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-3">
           <span className="font-semibold text-neutral-800">{businessName}</span>
           {storeSlug ? (
@@ -57,7 +57,7 @@ export function StorefrontFooter({
               <span className="text-neutral-300">·</span>
               <Link
                 href={`/s/${storeSlug}/policies`}
-                className="min-h-[44px] inline-flex items-center text-neutral-700 font-medium hover:text-neutral-950 hover:underline"
+                className="py-2 text-neutral-700 font-medium hover:text-neutral-950 hover:underline"
               >
                 Store policy
               </Link>
@@ -72,7 +72,7 @@ export function StorefrontFooter({
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`Instagram ${ig.handle}`}
-              className="w-11 h-11 rounded-full border border-neutral-200 bg-white hover:bg-neutral-50 flex items-center justify-center text-neutral-700 hover:text-neutral-950 transition-colors"
+              className="w-10 h-10 rounded-full border border-neutral-200 bg-white hover:bg-neutral-50 flex items-center justify-center text-neutral-700 hover:text-neutral-950 transition-colors"
             >
               <InstagramIcon className="w-4 h-4" />
             </a>
@@ -83,7 +83,7 @@ export function StorefrontFooter({
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`TikTok ${tt.handle}`}
-              className="w-11 h-11 rounded-full border border-neutral-200 bg-white hover:bg-neutral-50 flex items-center justify-center text-neutral-700 hover:text-neutral-950 transition-colors"
+              className="w-10 h-10 rounded-full border border-neutral-200 bg-white hover:bg-neutral-50 flex items-center justify-center text-neutral-700 hover:text-neutral-950 transition-colors"
             >
               <TikTokIcon className="w-4 h-4" />
             </a>
@@ -94,13 +94,13 @@ export function StorefrontFooter({
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`X ${tw.handle}`}
-              className="w-11 h-11 rounded-full border border-neutral-200 bg-white hover:bg-neutral-50 flex items-center justify-center text-neutral-700 hover:text-neutral-950 transition-colors"
+              className="w-10 h-10 rounded-full border border-neutral-200 bg-white hover:bg-neutral-50 flex items-center justify-center text-neutral-700 hover:text-neutral-950 transition-colors"
             >
               <XIcon className="w-3.5 h-3.5" />
             </a>
           )}
-          {(ig || tt || tw) && <span className="text-neutral-300 mx-1">·</span>}
-          <span>
+          {(ig || tt || tw) && <span className="text-neutral-300 ml-1">·</span>}
+          <span className="ml-1">
             Powered by <strong className="text-neutral-800">Ondar</strong>
           </span>
         </div>

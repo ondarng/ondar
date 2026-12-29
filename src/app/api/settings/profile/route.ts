@@ -80,7 +80,15 @@ export async function POST(req: NextRequest) {
       dispatchNote,
       brandColor,
       bannerImageUrl,
+      templateId,
     } = body;
+
+    if (templateId !== undefined && !isTemplateId(templateId)) {
+      return NextResponse.json(
+        { success: false, error: "Choose a valid storefront template." },
+        { status: 400 }
+      );
+    }
 
     let normalizedWhatsapp: string | undefined;
     if (whatsappNumber !== undefined && String(whatsappNumber).trim()) {
@@ -203,6 +211,7 @@ export async function POST(req: NextRequest) {
         ...(dispatchNote !== undefined ? { dispatchNote: dispatchNote?.trim() || null } : {}),
         ...(normalizedBrandColor !== undefined ? { brandColor: normalizedBrandColor } : {}),
         ...(bannerImageUrl !== undefined ? { bannerImageUrl: bannerCheck.value } : {}),
+        ...(templateId !== undefined ? { templateId } : {}),
       },
       create: {
         merchantId: merchant.id,
@@ -226,6 +235,7 @@ export async function POST(req: NextRequest) {
         returnPolicy: returnPolicy?.trim() || undefined,
         ...(normalizedBrandColor !== undefined ? { brandColor: normalizedBrandColor } : {}),
         ...(bannerImageUrl !== undefined ? { bannerImageUrl: bannerCheck.value } : {}),
+        ...(templateId !== undefined ? { templateId } : {}),
       },
     });
 

@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { ShoppingBag, Minus, Plus, X } from "lucide-react";
+import { ShoppingBag } from "lucide-react";
 import { handleProductImageError } from "@/lib/productImageUrl";
 import { StorefrontHeader } from "./StorefrontHeader";
 import { StorefrontFooter } from "./StorefrontFooter";
@@ -64,7 +64,7 @@ function CartContent({
   coveragePreview,
   previewTemplate,
 }: StorefrontCartClientProps) {
-  const { items, totalCount, subtotalNaira, removeItem, updateQuantity, isLoaded } = useCart();
+  const { items, totalCount, subtotalNaira, updateQuantity, isLoaded } = useCart();
   const theme = resolveStorefrontAccent(brandColor);
 
   const storeUrl = previewTemplate
@@ -88,7 +88,7 @@ function CartContent({
           previewTemplate={previewTemplate}
         />
 
-        <main className="max-w-xl mx-auto px-4 pt-4 pb-24">
+        <main className="max-w-xl mx-auto px-4 pt-4 pb-12">
           <div className="flex items-center justify-between mb-4">
             <Link
               href={storeUrl}
@@ -109,20 +109,18 @@ function CartContent({
               </p>
             </div>
           ) : items.length === 0 ? (
-            <div className="space-y-4">
-              <div className="py-16 px-4 text-center border border-dashed border-neutral-200 rounded-2xl">
-                <p className="text-sm font-bold text-neutral-900">Your bag is empty</p>
-                <p className="text-xs text-neutral-500 mt-1">
-                  {coveragePreview || "Ask the seller about delivery."}
-                </p>
-                <Link
-                  href={storeUrl}
-                  style={{ backgroundColor: theme.accentHex, color: theme.accentTextHex }}
-                  className="mt-4 h-11 px-5 rounded-full inline-flex items-center justify-center text-xs font-semibold"
-                >
-                  Browse products
-                </Link>
-              </div>
+            <div className="py-16 px-4 text-center border border-dashed border-neutral-200 rounded-2xl">
+              <p className="text-sm font-bold text-neutral-900">Your bag is empty</p>
+              <p className="text-xs text-neutral-500 mt-1">
+                {coveragePreview || "Ask the seller about delivery."}
+              </p>
+              <Link
+                href={storeUrl}
+                style={{ backgroundColor: theme.accentHex, color: theme.accentTextHex }}
+                className="mt-4 h-11 px-5 rounded-full inline-flex items-center justify-center text-xs font-semibold"
+              >
+                Browse products
+              </Link>
             </div>
           ) : (
             <>
@@ -167,7 +165,7 @@ function CartContent({
                         aria-label={`Decrease ${item.productName} quantity`}
                         className="w-10 h-11 flex items-center justify-center text-neutral-600 font-bold cursor-pointer"
                       >
-                        <Minus className="w-3.5 h-3.5" />
+                        −
                       </button>
                       <span className="w-6 text-center text-xs font-bold tabular-nums">
                         {item.quantity}
@@ -178,23 +176,14 @@ function CartContent({
                         aria-label={`Increase ${item.productName} quantity`}
                         className="w-10 h-11 flex items-center justify-center text-neutral-600 font-bold cursor-pointer"
                       >
-                        <Plus className="w-3.5 h-3.5" />
+                        +
                       </button>
                     </div>
-
-                    <button
-                      type="button"
-                      onClick={() => removeItem(item.id)}
-                      aria-label={`Remove ${item.productName} from bag`}
-                      className="w-10 h-11 rounded-xl text-neutral-400 hover:text-red-600 flex items-center justify-center shrink-0 cursor-pointer"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
                   </div>
                 ))}
               </div>
 
-              <div className="mt-5 rounded-2xl bg-[#FAF9F6] border border-neutral-200/70 p-4 space-y-2 text-sm">
+              <div className="mt-5 rounded-2xl bg-[#FAF9F6] p-4 space-y-2 text-sm">
                 <div className="flex justify-between text-neutral-600">
                   <span>Subtotal</span>
                   <span className="font-bold text-neutral-950 tabular-nums">₦{subtotalNaira}</span>

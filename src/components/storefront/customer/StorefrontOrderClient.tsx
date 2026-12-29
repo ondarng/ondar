@@ -1,35 +1,14 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import {
-  Check,
-  CheckCircle2,
-  Clock,
-  ArrowRight,
-  MessageCircle,
-  AlertTriangle,
-  Info,
-  Loader2,
-  Copy,
-  Package,
-  Truck,
-  Building2,
-  RefreshCw,
-  MapPin,
-  ExternalLink,
-  FileText,
-  ShieldCheck,
-  Star,
-  Download,
-  Printer,
-} from "lucide-react";
+import { Download, Loader2, Printer, RefreshCw, Star } from "lucide-react";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 import { CartProvider } from "@/context/StorefrontCartContext";
 import { StorefrontHeader } from "./StorefrontHeader";
 import { StorefrontFooter } from "./StorefrontFooter";
 import { StorefrontFloatingWhatsapp } from "../StorefrontFloatingWhatsapp";
-import { StorefrontSocialLinks } from "../StorefrontSocialLinks";
+import { resolveStorefrontAccent } from "@/lib/storefrontTheme";
 import { getOrderTrackingUrl } from "@/lib/urls";
 import { getOrderPresentationState } from "@/lib/orderPresentation";
 import { captureReceiptElementAsPng } from "@/lib/receiptImage";
@@ -142,13 +121,13 @@ function OrderContent({
   showReviews = true,
   initialReview = null,
 }: StorefrontOrderClientProps) {
+  const theme = resolveStorefrontAccent(brandColor);
   const [order, setOrder] = useState<OrderDetails>(initialOrder);
   const [isVerifying, setIsVerifying] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isPaying, setIsPaying] = useState(false);
   const [isClaimingPayment, setIsClaimingPayment] = useState(false);
-  const [copiedField, setCopiedField] = useState<string | null>(null);
-  const [lastRefreshedAt, setLastRefreshedAt] = useState<Date>(new Date());
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
   const receiptCardRef = useRef<HTMLDivElement | null>(null);
   const [isSavingReceipt, setIsSavingReceipt] = useState(false);
 
@@ -163,6 +142,13 @@ function OrderContent({
   const [reviewComment, setReviewComment] = useState("");
   const [isSubmittingReview, setIsSubmittingReview] = useState(false);
   const [reviewError, setReviewError] = useState<string | null>(null);
+
+  const showToast = (msg: string) => {
+    setToastMsg(msg);
+    setTimeout(() => {
+      setToastMsg((curr) => (curr === msg ? null : curr));
+    }, 1800);
+  };
 
   const handleSubmitReview = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -190,7 +176,6 @@ function OrderContent({
     }
   };
 
-  // Function to refresh order from backend
   const refreshOrder = useCallback(
     async (isManual = false) => {
       if (isManual) setIsRefreshing(true);
@@ -206,11 +191,10 @@ function OrderContent({
               ...data.order,
               bankDetails: data.order.bankDetails || prev.bankDetails,
             }));
-            setLastRefreshedAt(new Date());
           }
         }
-      } catch (err) {
-        console.error("Failed to refresh order status:", err);
+      } catch {
+        // ignore transient refresh error
       } finally {
         if (isManual) setIsRefreshing(false);
       }
@@ -218,9 +202,7 @@ function OrderContent({
     [order.publicToken]
   );
 
-  // Auto-poll order status every 12 seconds so customer sees merchant updates in real time
   useEffect(() => {
-    // If order is completed or cancelled, no need for rapid polling
     if (order.orderStatus === "COMPLETED" || order.orderStatus === "CANCELLED") {
       return;
     }
@@ -230,7 +212,6 @@ function OrderContent({
     return () => clearInterval(interval);
   }, [order.orderStatus, refreshOrder]);
 
-  // Auto-verify if Paystack redirected back with reference
   useEffect(() => {
     if (referenceFromUrl && order.paymentStatus !== "PAID") {
       setIsVerifying(true);
@@ -245,18 +226,11 @@ function OrderContent({
             }));
           }
         })
-        .catch((err) => console.error("Verification error:", err))
+        .catch(() => {})
         .finally(() => setIsVerifying(false));
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [referenceFromUrl]);
-
-  const copyToClipboard = (text: string, fieldKey: string) => {
-    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(text);
-      setCopiedField(fieldKey);
-      setTimeout(() => setCopiedField(null), 2500);
-    }
-  };
 
   const handleMarkPaymentSent = async () => {
     setIsClaimingPayment(true);
@@ -271,12 +245,13 @@ function OrderContent({
           ...prev,
           orderStatus: "PAYMENT_SENT",
         }));
+        showToast("Payment marked sent");
         await refreshOrder(false);
       } else {
-        alert("Unable to update payment status. Please try again.");
+        showToast("Unable to update payment status");
       }
     } catch {
-      alert("Network error reporting payment.");
+      showToast("Network error reporting payment");
     } finally {
       setIsClaimingPayment(false);
     }
@@ -298,22 +273,33 @@ function OrderContent({
       if (data.authorizationUrl) {
         window.location.href = data.authorizationUrl;
       } else {
-        alert(data.error || "Failed to initialize payment");
+        showToast(data.error || "Failed to initialize payment");
         setIsPaying(false);
       }
     } catch {
-      alert("Payment initialization error. Please try again.");
+      showToast("Payment initialization error");
       setIsPaying(false);
     }
   };
 
   const formatNaira = (koboStr: string) => {
-    const val = Math.round(Number(koboStr) / 100);
+    const val = Math.max(0, Math.round(Number(koboStr || 0) / 100));
     return `₦${val.toLocaleString("en-NG")}`;
   };
 
   const presentation = getOrderPresentationState(order);
-  const { isPaid, isPaymentSent, isAwaitingPayment, isPackaging, isReadyPickup, isOutForDelivery, isCompleted, isCancelled, isExpired, showBankDetails, canSubmitPaymentSent } = presentation;
+  const {
+    isPaid,
+    isPaymentSent,
+    isPackaging,
+    isReadyPickup,
+    isOutForDelivery,
+    isCompleted,
+    isCancelled,
+    isExpired,
+    showBankDetails,
+    canSubmitPaymentSent,
+  } = presentation;
 
   const isPickup = order.deliveryType === "pickup";
 
@@ -330,10 +316,16 @@ function OrderContent({
     cleanWhatsapp,
     `Hello ${businessName}, I'm checking on my order #OND-${order.orderNumber}.`
   );
+  const whatsappReceiptUrl = getWhatsappChatUrl(
+    cleanWhatsapp,
+    `Hi ${businessName}, I just transferred ${formatNaira(order.totalKobo)} for Order #OND-${order.orderNumber}. Attaching my receipt below.`
+  );
 
-  const displayCustomerPhone = order.customerPhone?.includes("•")
+  const displayCustomerPhone = order.customerPhone?.includes("•") || order.customerPhone?.includes("*")
     ? order.customerPhone
     : formatNigerianDisplayPhone(order.customerPhone);
+
+  const isTransferStage = Boolean(showBankDetails && canSubmitPaymentSent);
 
   return (
     <div className="min-h-screen bg-white flex flex-col justify-between text-neutral-950 antialiased">
@@ -343,238 +335,159 @@ function OrderContent({
           storeSlug={storeSlug}
           city={city}
           state={state}
-          subtitle={tagline || "Live order tracking"}
+          subtitle={tagline}
           logoUrl={logoUrl}
           brandColor={brandColor}
         />
 
-        <main className="w-full max-w-xl mx-auto px-4 pt-4 pb-16 space-y-4">
-          {/* Top Bar with Live Refresh */}
-          <div className="flex items-center justify-between">
-            <Link
-              href={`/s/${storeSlug}`}
-              className="text-xs font-bold text-neutral-600 hover:text-neutral-900 transition-colors"
-            >
-              ← Back to store
-            </Link>
+        <main className="max-w-md mx-auto px-4 pt-6 pb-12 space-y-5">
+          {/* Status Pill + Live Refresh */}
+          <div className="flex items-center justify-between gap-2">
+            {isCompleted ? (
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
+                <span>✓ Completed &amp; delivered</span>
+              </div>
+            ) : isOutForDelivery ? (
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-800 text-xs font-semibold">
+                <span>Out for delivery</span>
+              </div>
+            ) : isReadyPickup ? (
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold">
+                <span>Ready for pickup</span>
+              </div>
+            ) : isPackaging ? (
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
+                <span>✓ Paid · Preparing order</span>
+              </div>
+            ) : isPaymentSent ? (
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
+                <span>✓ Payment marked sent</span>
+              </div>
+            ) : isCancelled || isExpired ? (
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-50 border border-red-200 text-red-700 text-xs font-semibold">
+                <span>Order cancelled</span>
+              </div>
+            ) : (
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold">
+                <span>⏱ Awaiting payment</span>
+              </div>
+            )}
+
             <button
               type="button"
               onClick={() => refreshOrder(true)}
               disabled={isRefreshing}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-700 text-[11px] font-semibold transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-600 text-[11px] font-semibold cursor-pointer"
             >
-              <RefreshCw
-                className={`w-3 h-3 text-[#00A859] ${isRefreshing ? "animate-spin" : ""}`}
-              />
-              <span>{isRefreshing ? "Updating..." : "Refresh status"}</span>
+              <RefreshCw className={`w-3 h-3 ${isRefreshing ? "animate-spin" : ""}`} />
+              <span>{isRefreshing ? "Updating..." : "Refresh"}</span>
             </button>
           </div>
 
-          {/* Verification banner if just redirected */}
           {isVerifying && (
-            <div className="bg-[#EBF3EF] border border-[#C5DFD2] rounded-2xl p-4 flex items-center gap-3 animate-in fade-in">
-              <Loader2 className="w-5 h-5 text-[#00A859] animate-spin shrink-0" />
-              <p className="text-[13px] font-semibold text-[#005c31]">
-                Verifying your payment with Paystack...
-              </p>
+            <div className="rounded-2xl border border-neutral-200 bg-[#FAF9F6] p-3.5 flex items-center gap-2.5 text-xs font-semibold text-neutral-800">
+              <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+              <span>Verifying your payment...</span>
             </div>
           )}
 
-          {/* ============================================================== */}
-          {/* MERCHANT LOGO + STATUS CARD */}
-          {/* ============================================================== */}
-          {logoUrl && (
-            <div className="flex justify-center pt-1">
-              <img
-                src={logoUrl}
-                alt={`${businessName} logo`}
-                className="w-16 h-16 rounded-2xl object-cover border border-neutral-100 shadow-xs"
-              />
-            </div>
-          )}
+          {/* Heading */}
+          <div>
+            <h1 className="text-xl font-bold text-neutral-950">
+              {isTransferStage
+                ? `Transfer ${formatNaira(order.totalKobo)}`
+                : `Order #OND-${order.orderNumber}`}
+            </h1>
+            <p className="text-xs text-neutral-500 mt-1 leading-relaxed">
+              {isTransferStage
+                ? `Order #OND-${order.orderNumber} · Money goes directly to the seller's bank account.`
+                : `${presentation.heading}. ${presentation.description}`}
+            </p>
 
-          {/* ============================================================== */}
-          {/* CURRENT HERO STATUS CARD */}
-          {/* ============================================================== */}
-          <div className="bg-white rounded-3xl p-5 border border-neutral-200 shadow-2xs space-y-3.5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-neutral-500">
-                Order #OND-{order.orderNumber}
-              </span>
-              {/* Dynamic Status Badge */}
-              {isCompleted ? (
-                <span className="px-2.5 py-1 rounded-full bg-[#E8F8EF] border border-[#A7F3D0] text-[#00A859] text-[11px] font-bold">
-                  ✓ Completed & Delivered
-                </span>
-              ) : isOutForDelivery ? (
-                <span className="px-2.5 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-[11px] font-bold flex items-center gap-1 animate-pulse">
-                  <Truck className="w-3 h-3" />
-                  <span>Out for delivery</span>
-                </span>
-              ) : isReadyPickup ? (
-                <span className="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-bold flex items-center gap-1 animate-pulse">
-                  <Building2 className="w-3 h-3" />
-                  <span>Ready for pickup</span>
-                </span>
-              ) : isPackaging ? (
-                <span className="px-2.5 py-1 rounded-full bg-[#E8F8EF] border border-[#A7F3D0] text-[#00A859] text-[11px] font-bold flex items-center gap-1 animate-pulse">
-                  <Package className="w-3 h-3" />
-                  <span>Paid · Packaging items</span>
-                </span>
-              ) : isPaymentSent ? (
-                <span className="px-2.5 py-1 rounded-full bg-[#FEF3C7] border border-[#FDE68A] text-[#92400E] text-[11px] font-bold">
-                  Payment reported · Confirming
-                </span>
-              ) : isCancelled || isExpired ? (
-                <span className="px-2.5 py-1 rounded-full bg-red-50 border border-red-200 text-red-700 text-[11px] font-bold">
-                  Order Cancelled
-                </span>
-              ) : (
-                <span className="px-2.5 py-1 rounded-full bg-[#FEF3C7] border border-[#FDE68A] text-[#92400E] text-[11px] font-bold">
-                  Awaiting payment
-                </span>
-              )}
-            </div>
-
-            <div>
-              <h1 className="text-xl font-black text-neutral-900 tracking-tight">{presentation.heading}</h1>
-              <p className="text-xs text-neutral-500 mt-1 leading-relaxed">{presentation.description}</p>
-              {(isCancelled || isExpired) && (
-                <div className="pt-3 flex flex-wrap gap-2">
-                  <Link
-                    href={`/s/${storeSlug}`}
-                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-bold transition-colors"
-                  >
-                    <span>Order again</span>
-                  </Link>
-                  <a
-                    href={whatsappChatUrl || `/s/${storeSlug}`}
-                    target={whatsappChatUrl ? "_blank" : undefined}
-                    rel={whatsappChatUrl ? "noopener noreferrer" : undefined}
-                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-xs font-bold transition-colors"
-                  >
-                    <WhatsAppIcon className="w-3.5 h-3.5 text-[#25D366]" />
-                    <span>Chat with seller</span>
-                  </a>
-                </div>
-              )}
-            </div>
-
-            {/* Hold Timer or Last Updated Note */}
-            <div className="pt-2 border-t border-neutral-100 flex items-center justify-between text-[11px] text-neutral-400">
-              <span>Placed {orderDate}</span>
-              <span className="font-mono">
-                Updated {lastRefreshedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-              </span>
-            </div>
+            {(isCancelled || isExpired) && (
+              <div className="pt-3 flex flex-wrap gap-2">
+                <Link
+                  href={`/s/${storeSlug}`}
+                  style={{ backgroundColor: theme.accentHex, color: theme.accentTextHex }}
+                  className="inline-flex items-center justify-center h-10 px-4 rounded-xl text-xs font-bold"
+                >
+                  Order again
+                </Link>
+                <a
+                  href={whatsappChatUrl !== "#" ? whatsappChatUrl : `/s/${storeSlug}`}
+                  target={whatsappChatUrl !== "#" ? "_blank" : undefined}
+                  rel={whatsappChatUrl !== "#" ? "noopener noreferrer" : undefined}
+                  className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-xl border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-800 text-xs font-bold"
+                >
+                  <WhatsAppIcon className="w-3.5 h-3.5 text-[#25D366]" />
+                  <span>Chat with seller</span>
+                </a>
+              </div>
+            )}
           </div>
 
-          {/* ============================================================== */}
-          {/* BANK TRANSFER DETAILS CARD (If awaiting payment) */}
-          {/* ============================================================== */}
+          {/* Clean Bank Account Card (when awaiting payment) */}
           {showBankDetails && order.bankDetails && (
-            <div className="bg-white border border-neutral-200 rounded-3xl p-5 space-y-3.5 shadow-2xs">
-              <div className="flex items-center justify-between pb-2 border-b border-neutral-100">
-                <span className="text-xs font-bold text-neutral-900 flex items-center gap-1.5">
-                  <Building2 className="w-4 h-4 text-[#00A859]" />
-                  <span>Vendor Bank Account</span>
-                </span>
-                <span className="text-[11px] font-bold text-[#00A859] px-2 py-0.5 rounded-full bg-[#E8F8EF]">
-                  Verified by NIBSS
-                </span>
-              </div>
-
-              <div className="space-y-3">
-                {/* Account Number */}
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="text-xs font-bold text-neutral-500">Account Number</span>
-                    <button
-                      type="button"
-                      onClick={() => copyToClipboard(order.bankDetails!.accountNumber, "account")}
-                      className="text-xs font-bold text-[#00A859] flex items-center gap-1 hover:underline cursor-pointer"
-                    >
-                      {copiedField === "account" ? (
-                        <>
-                          <Check className="w-3.5 h-3.5" />
-                          <span>Copied</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="w-3.5 h-3.5" />
-                          <span>Copy number</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-                  <p className="text-xl font-black font-mono tracking-wider text-neutral-900 select-all">
-                    {order.bankDetails.accountNumber}
-                  </p>
-                </div>
-
-                {/* Bank Name */}
-                <div>
-                  <span className="text-xs font-bold text-neutral-500 block mb-0.5">Bank Name</span>
-                  <p className="text-sm font-bold text-neutral-900">{order.bankDetails.bankName}</p>
-                </div>
-
-                {/* Account Name */}
-                <div>
-                  <span className="text-xs font-bold text-neutral-500 block mb-0.5">Account Name</span>
-                  <p className="text-sm font-bold text-neutral-900">{order.bankDetails.accountName}</p>
-                </div>
-
-                {/* Amount to transfer */}
-                <div className="pt-2 border-t border-neutral-100 flex items-center justify-between">
+            <div className="space-y-4">
+              <div className="rounded-2xl border border-neutral-200 bg-[#FAF9F6] p-4 space-y-3.5">
+                <div className="flex items-center justify-between">
                   <div>
-                    <span className="text-xs font-bold text-neutral-500 block mb-0.5">Amount to Pay</span>
-                    <p className="text-base font-black text-neutral-900">
-                      {formatNaira(order.totalKobo)}
-                    </p>
+                    <div className="text-xs text-neutral-500">Bank</div>
+                    <div className="text-sm font-bold text-neutral-900">
+                      {order.bankDetails.bankName}
+                    </div>
+                  </div>
+                  <span className="text-xs font-semibold text-neutral-500">
+                    #OND-{order.orderNumber}
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between pt-2 border-t border-neutral-200/70">
+                  <div>
+                    <div className="text-xs text-neutral-500">Account number</div>
+                    <div className="text-lg font-extrabold tracking-wider text-neutral-950 tabular-nums select-all">
+                      {order.bankDetails.accountNumber}
+                    </div>
                   </div>
                   <button
                     type="button"
-                    onClick={() => copyToClipboard((Number(order.totalKobo) / 100).toString(), "amount")}
-                    className="text-xs font-bold text-[#00A859] flex items-center gap-1 hover:underline cursor-pointer"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(order.bankDetails!.accountNumber);
+                      showToast(`Copied ${order.bankDetails!.accountNumber}`);
+                    }}
+                    className="h-11 px-4 rounded-xl bg-white border border-neutral-300 hover:bg-neutral-50 text-xs font-bold text-neutral-900 cursor-pointer"
                   >
-                    {copiedField === "amount" ? (
-                      <>
-                        <Check className="w-3.5 h-3.5" />
-                        <span>Copied</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-3.5 h-3.5" />
-                        <span>Copy amount</span>
-                      </>
-                    )}
+                    Copy
                   </button>
+                </div>
+
+                <div className="flex items-center justify-between pt-2 border-t border-neutral-200/70">
+                  <div>
+                    <div className="text-xs text-neutral-500">Account name</div>
+                    <div className="text-sm font-bold text-neutral-900">
+                      {order.bankDetails.accountName}
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-xs text-neutral-500">Amount</div>
+                    <div className="text-sm font-extrabold text-neutral-950 tabular-nums">
+                      {formatNaira(order.totalKobo)}
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              {/* Action Buttons for Bank Transfer */}
-              <div className="pt-2 border-t border-neutral-100 space-y-2">
-                {canSubmitPaymentSent ? (
+              <div className="space-y-2.5">
+                {canSubmitPaymentSent && (
                   <button
                     type="button"
                     onClick={handleMarkPaymentSent}
                     disabled={isClaimingPayment}
-                    className="w-full h-11 bg-[#00A859] hover:bg-[#008f4c] disabled:opacity-75 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-2xs"
+                    style={{ backgroundColor: theme.accentHex, color: theme.accentTextHex }}
+                    className="w-full h-13 py-3.5 rounded-2xl text-sm font-bold cursor-pointer disabled:opacity-60"
                   >
-                    {isClaimingPayment ? (
-                      <span>Updating status...</span>
-                    ) : (
-                      <>
-                        <CheckCircle2 className="w-4 h-4 stroke-[2.2]" />
-                        <span>I have sent the payment</span>
-                      </>
-                    )}
+                    {isClaimingPayment ? "Updating..." : "I have sent the payment"}
                   </button>
-                ) : (
-                  <div className="p-3 rounded-xl bg-[#E8F8EF] border border-[#A7F3D0] text-[#00A859] text-xs font-bold text-center flex items-center justify-center gap-1.5">
-                    <CheckCircle2 className="w-4 h-4" />
-                    <span>Payment Reported · Awaiting Merchant Confirmation</span>
-                  </div>
                 )}
 
                 {order.paymentRoute === "PAYSTACK" && !isPaid && (
@@ -582,271 +495,164 @@ function OrderContent({
                     type="button"
                     onClick={handleCompletePaystackPayment}
                     disabled={isPaying}
-                    className="w-full h-11 bg-neutral-900 hover:bg-neutral-800 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                    style={{ backgroundColor: theme.accentHex, color: theme.accentTextHex }}
+                    className="w-full h-12 rounded-2xl text-xs font-bold cursor-pointer disabled:opacity-60"
                   >
-                    {isPaying ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                    ) : (
-                      <>
-                        <ArrowRight className="w-4 h-4" />
-                        <span>Pay with Debit Card / Paystack</span>
-                      </>
-                    )}
+                    {isPaying ? "Connecting..." : `Pay ${formatNaira(order.totalKobo)} with Paystack`}
                   </button>
+                )}
+
+                {whatsappReceiptUrl !== "#" && (
+                  <a
+                    href={whatsappReceiptUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full h-11 rounded-2xl border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-800 text-xs font-semibold flex items-center justify-center"
+                  >
+                    Send receipt on WhatsApp
+                  </a>
                 )}
               </div>
             </div>
           )}
 
-          {/* ============================================================== */}
-          {/* REAL 5-STAGE LIVE TIMELINE STEPPER */}
-          {/* ============================================================== */}
-          <div className="bg-white rounded-3xl p-5 border border-neutral-200 shadow-2xs space-y-4">
-            <h2 className="text-sm font-bold text-neutral-900 tracking-tight">
-              Order Timeline & Progress
-            </h2>
-
-            <div className="space-y-6 relative pl-7 before:absolute before:left-3 before:top-2 before:bottom-2 before:w-0.5 before:bg-neutral-200">
-              {/* STAGE 1: Order Placed */}
-              <div className="relative">
-                <span className="absolute -left-7 top-0.5 w-6 h-6 rounded-full bg-[#00A859] flex items-center justify-center text-white ring-4 ring-white shadow-xs">
-                  <Check className="w-3.5 h-3.5 stroke-[3]" />
+          {/* Clean Status Stepper */}
+          <div className="rounded-2xl border border-neutral-200 p-4 space-y-3 text-xs">
+            <div className="flex items-center gap-3">
+              <span className="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold shrink-0">
+                ✓
+              </span>
+              <div>
+                <span className="font-semibold text-neutral-900 block">
+                  Order placed &amp; stock reserved
                 </span>
-                <p className="text-xs font-bold text-neutral-900">Order placed</p>
-                <p className="text-[11px] text-neutral-500 mt-0.5">{orderDate}</p>
+                <span className="text-[11px] text-neutral-500">{orderDate}</span>
               </div>
+            </div>
 
-              {/* STAGE 2: Payment Confirmation */}
-              <div className="relative">
-                <span
-                  className={`absolute -left-7 top-0.5 w-6 h-6 rounded-full flex items-center justify-center text-white ring-4 ring-white shadow-xs ${
-                    isPaid
-                      ? "bg-[#00A859]"
-                      : isPaymentSent
-                      ? "bg-amber-500 animate-pulse"
-                      : "bg-neutral-200 text-neutral-400"
-                  }`}
-                >
-                  {isPaid ? (
-                    <Check className="w-3.5 h-3.5 stroke-[3]" />
-                  ) : isPaymentSent ? (
-                    <Clock className="w-3 h-3 stroke-[2.5]" />
-                  ) : (
-                    <span className="w-2 h-2 rounded-full bg-neutral-400" />
-                  )}
-                </span>
-                <p className="text-xs font-bold text-neutral-900">
-                  {isPaid
-                    ? "Payment confirmed & verified"
+            <div className="flex items-center gap-3">
+              <span
+                className={`w-5 h-5 rounded-full flex items-center justify-center font-bold shrink-0 ${
+                  isPaid
+                    ? "bg-emerald-600 text-white"
                     : isPaymentSent
-                    ? "Payment reported · Verifying"
-                    : "Payment verification"}
-                </p>
-                <p className="text-[11px] text-neutral-500 mt-0.5">
-                  {isPaid
-                    ? "Payment verified by store"
-                    : isPaymentSent
-                    ? "Store is verifying bank transfer"
-                    : "Waiting for payment"}
-                </p>
-              </div>
+                    ? "bg-amber-500 text-white"
+                    : "border border-neutral-300 text-neutral-400"
+                }`}
+              >
+                {isPaid ? "✓" : "2"}
+              </span>
+              <span
+                className={
+                  isPaid || isPaymentSent
+                    ? "font-semibold text-neutral-900"
+                    : "text-neutral-400"
+                }
+              >
+                {isPaid
+                  ? "Payment confirmed by seller"
+                  : isPaymentSent
+                  ? "Awaiting seller payment confirmation"
+                  : "Payment confirmation"}
+              </span>
+            </div>
 
-              {/* STAGE 3: Packaging & Preparation */}
-              <div className="relative">
-                <span
-                  className={`absolute -left-7 top-0.5 w-6 h-6 rounded-full flex items-center justify-center text-white ring-4 ring-white shadow-xs ${
-                    isPackaging
-                      ? "bg-[#00A859] animate-pulse"
-                      : isReadyPickup || isOutForDelivery || isCompleted
-                      ? "bg-[#00A859]"
-                      : "bg-neutral-200 text-neutral-400"
-                  }`}
-                >
-                  {isReadyPickup || isOutForDelivery || isCompleted ? (
-                    <Check className="w-3.5 h-3.5 stroke-[3]" />
-                  ) : isPackaging ? (
-                    <Package className="w-3 h-3 stroke-[2.5]" />
-                  ) : (
-                    <span className="w-2 h-2 rounded-full bg-neutral-400" />
-                  )}
-                </span>
-                <p className="text-xs font-bold text-neutral-900">
-                  {isPackaging ? "Packaging in progress" : "Order packaged & prepared"}
-                </p>
-                <p className="text-[11px] text-neutral-500 mt-0.5">
-                  {isPackaging
-                    ? "Store is packing your items now"
-                    : isReadyPickup || isOutForDelivery || isCompleted
-                    ? "Items packed and ready"
-                    : "Starts after payment verification"}
-                </p>
-              </div>
-
-              {/* STAGE 4: Out for Delivery or Ready for Pickup */}
-              <div className="relative">
-                <span
-                  className={`absolute -left-7 top-0.5 w-6 h-6 rounded-full flex items-center justify-center text-white ring-4 ring-white shadow-xs ${
-                    isOutForDelivery || isReadyPickup
-                      ? "bg-[#00A859] animate-pulse"
-                      : isCompleted
-                      ? "bg-[#00A859]"
-                      : "bg-neutral-200 text-neutral-400"
-                  }`}
-                >
-                  {isCompleted ? (
-                    <Check className="w-3.5 h-3.5 stroke-[3]" />
-                  ) : isOutForDelivery ? (
-                    <Truck className="w-3 h-3 stroke-[2.5]" />
-                  ) : isReadyPickup ? (
-                    <Building2 className="w-3 h-3 stroke-[2.5]" />
-                  ) : (
-                    <span className="w-2 h-2 rounded-full bg-neutral-400" />
-                  )}
-                </span>
-                <p className="text-xs font-bold text-neutral-900">
-                  {isPickup ? "Ready for store pickup" : "Out for delivery"}
-                </p>
-                <p className="text-[11px] text-neutral-500 mt-0.5">
-                  {isPickup
-                    ? isReadyPickup
-                      ? "Ready now! Collect at store location"
-                      : isCompleted
-                      ? "Collected from store"
-                      : "Pending packaging completion"
-                    : isOutForDelivery
-                    ? "Handed to rider · On the way to you"
-                    : isCompleted
-                    ? "Delivered to address"
-                    : "Pending rider dispatch"}
-                </p>
-              </div>
-
-              {/* STAGE 5: Order Completed */}
-              <div className="relative">
-                <span
-                  className={`absolute -left-7 top-0.5 w-6 h-6 rounded-full flex items-center justify-center text-white ring-4 ring-white shadow-xs ${
-                    isCompleted ? "bg-[#00A859]" : "bg-neutral-200 text-neutral-400"
-                  }`}
-                >
-                  {isCompleted ? (
-                    <Check className="w-3.5 h-3.5 stroke-[3]" />
-                  ) : (
-                    <span className="w-2 h-2 rounded-full bg-neutral-400" />
-                  )}
-                </span>
-                <p className="text-xs font-bold text-neutral-900">Completed & Delivered</p>
-                <p className="text-[11px] text-neutral-500 mt-0.5">
-                  {isCompleted
-                    ? "Order completed successfully"
-                    : isPickup
-                    ? "Marked after pickup collection"
-                    : "Marked after safe delivery handoff"}
-                </p>
-              </div>
+            <div className="flex items-center gap-3">
+              <span
+                className={`w-5 h-5 rounded-full flex items-center justify-center font-bold shrink-0 ${
+                  isCompleted
+                    ? "bg-emerald-600 text-white"
+                    : isPackaging || isReadyPickup || isOutForDelivery
+                    ? "bg-amber-500 text-white"
+                    : "border border-neutral-300 text-neutral-400"
+                }`}
+              >
+                {isCompleted ? "✓" : "3"}
+              </span>
+              <span
+                className={
+                  isPackaging || isReadyPickup || isOutForDelivery || isCompleted
+                    ? "font-semibold text-neutral-900"
+                    : "text-neutral-400"
+                }
+              >
+                {isCompleted
+                  ? isPickup
+                    ? "Picked up & completed"
+                    : "Delivered & completed"
+                  : isOutForDelivery
+                  ? "Out for delivery"
+                  : isReadyPickup
+                  ? "Ready for store pickup"
+                  : isPackaging
+                  ? "Preparing your items"
+                  : "Dispatched / Ready for pickup"}
+              </span>
             </div>
           </div>
 
-          {/* ============================================================== */}
-          {/* OFFICIAL RECEIPT (AVAILABLE AFTER DELIVERY / COMPLETION) */}
-          {/* ============================================================== */}
+          {/* Official Store Receipt (Available after completion & payment) */}
           {isCompleted && (isPaid || order.paymentStatus === "PARTIALLY_REFUNDED") && (
             <div className="space-y-2.5">
               <div
                 ref={receiptCardRef}
-                className="bg-white rounded-3xl overflow-hidden border border-neutral-200 shadow-2xs print:shadow-none print:border-neutral-300"
+                className="bg-white rounded-2xl overflow-hidden border border-neutral-200 p-4 space-y-3.5 print:border-neutral-300"
               >
-                <div className="h-1.5 bg-[#00A859]" />
-                <div className="p-5 space-y-4">
-                  <div className="flex items-start justify-between gap-3 pb-3.5 border-b border-dashed border-neutral-200">
-                    <div className="flex items-center gap-3 min-w-0">
-                      {safeLogoSrc ? (
-                        <img
-                          src={safeLogoSrc}
-                          alt={businessName || "Store logo"}
-                          className="w-10 h-10 rounded-xl object-cover bg-neutral-50 border border-neutral-200/70 shrink-0"
-                        />
-                      ) : (
-                        <div className="w-10 h-10 rounded-xl bg-[#E8F8EF] text-[#00A859] flex items-center justify-center font-black text-sm shrink-0">
-                          {(businessName || "O").slice(0, 1).toUpperCase()}
-                        </div>
-                      )}
-                      <div className="min-w-0">
-                        <p className="text-sm font-black text-neutral-900 truncate">
-                          {businessName}
-                        </p>
-                        <p className="text-[11px] font-semibold text-neutral-500">
-                          Official Store Receipt &middot; {storeSlug}.ondar.ng
-                        </p>
-                      </div>
-                    </div>
-                    <span className="px-2.5 py-1 rounded-full bg-[#E8F8EF] border border-[#B3E8CE] text-[#00703C] text-[10px] font-black tracking-wider uppercase shrink-0">
-                      Paid
-                    </span>
+                <div className="flex items-start justify-between gap-3 pb-3 border-b border-dashed border-neutral-200">
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-neutral-950 truncate">
+                      {businessName}
+                    </p>
+                    <p className="text-[11px] text-neutral-500">
+                      Official Store Receipt · {storeSlug}.ondar.ng
+                    </p>
                   </div>
+                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold uppercase shrink-0">
+                    Paid
+                  </span>
+                </div>
 
-                  <div className="grid grid-cols-2 gap-3 bg-neutral-50 rounded-2xl p-3 text-xs">
-                    <div>
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">
-                        Receipt No.
-                      </p>
-                      <p className="font-extrabold text-neutral-900 mt-0.5">
-                        #OND-{order.orderNumber}
-                      </p>
-                      <p className="text-[11px] text-neutral-500 mt-0.5">{orderDate}</p>
-                    </div>
-                    <div>
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">
-                        Billed To
-                      </p>
-                      <p className="font-bold text-neutral-900 mt-0.5 truncate">
-                        {order.customerName}
-                      </p>
-                      {displayCustomerPhone && (
-                        <p className="text-[11px] text-neutral-500 mt-0.5">
-                          {displayCustomerPhone}
-                        </p>
-                      )}
-                    </div>
+                <div className="grid grid-cols-2 gap-3 bg-[#FAF9F6] rounded-xl p-3 text-xs">
+                  <div>
+                    <p className="text-[10px] font-semibold uppercase text-neutral-400">
+                      Receipt No.
+                    </p>
+                    <p className="font-bold text-neutral-950 mt-0.5">
+                      #OND-{order.orderNumber}
+                    </p>
+                    <p className="text-[11px] text-neutral-500 mt-0.5">{orderDate}</p>
                   </div>
-
-                  <div className="space-y-2 text-xs">
-                    {order.items.map((item) => (
-                      <div key={item.id} className="flex justify-between items-start gap-3">
-                        <div className="min-w-0">
-                          <p className="font-semibold text-neutral-900">
-                            {item.name} &times; {item.quantity}
-                          </p>
-                          <p className="text-[11px] text-neutral-500">
-                            {formatNaira(item.priceKobo)} each
-                          </p>
-                        </div>
-                        <span className="font-bold text-neutral-900 shrink-0">
-                          {formatNaira(item.lineTotal)}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="pt-3 border-t border-neutral-100 space-y-1.5 text-xs">
-                    <div className="flex justify-between text-neutral-600">
-                      <span>Subtotal</span>
-                      <span>{formatNaira(order.subtotalKobo)}</span>
-                    </div>
-                    <div className="flex justify-between text-neutral-600">
-                      <span>Delivery</span>
-                      <span>{isPickup ? "₦0 (Pickup)" : formatNaira(order.deliveryFeeKobo)}</span>
-                    </div>
-                    {Number(order.processingFeeKobo) > 0 && (
-                      <div className="flex justify-between text-neutral-600">
-                        <span>Processing fee</span>
-                        <span>{formatNaira(order.processingFeeKobo)}</span>
-                      </div>
+                  <div>
+                    <p className="text-[10px] font-semibold uppercase text-neutral-400">
+                      Billed To
+                    </p>
+                    <p className="font-bold text-neutral-950 mt-0.5 truncate">
+                      {order.customerName}
+                    </p>
+                    {displayCustomerPhone && (
+                      <p className="text-[11px] text-neutral-500 mt-0.5">
+                        {displayCustomerPhone}
+                      </p>
                     )}
-                    <div className="flex justify-between text-sm font-black text-neutral-900 pt-2 border-t border-neutral-100">
-                      <span>Total Paid</span>
-                      <span>{formatNaira(order.totalKobo)}</span>
-                    </div>
                   </div>
+                </div>
+
+                <div className="space-y-2 text-xs">
+                  {order.items.map((item) => (
+                    <div key={item.id} className="flex justify-between items-start gap-3">
+                      <span className="text-neutral-800">
+                        {item.quantity}× {item.name}
+                      </span>
+                      <span className="font-bold text-neutral-950 tabular-nums shrink-0">
+                        {formatNaira(item.lineTotal)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="pt-2.5 border-t border-neutral-100 flex justify-between text-sm font-bold text-neutral-950">
+                  <span>Total Paid</span>
+                  <span className="tabular-nums">{formatNaira(order.totalKobo)}</span>
                 </div>
               </div>
 
@@ -896,7 +702,8 @@ function OrderContent({
                       setIsSavingReceipt(false);
                     }
                   }}
-                  className="h-11 bg-[#00A859] hover:bg-[#00924c] disabled:opacity-60 text-white rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
+                  style={{ backgroundColor: theme.accentHex, color: theme.accentTextHex }}
+                  className="h-11 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
                 >
                   {isSavingReceipt ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -908,7 +715,7 @@ function OrderContent({
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="h-11 bg-white hover:bg-neutral-50 text-neutral-800 border border-neutral-200 rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
+                  className="h-11 bg-white hover:bg-neutral-50 text-neutral-800 border border-neutral-300 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <Printer className="w-3.5 h-3.5 text-neutral-600" />
                   <span>Print / PDF</span>
@@ -917,41 +724,24 @@ function OrderContent({
             </div>
           )}
 
-          {/* ============================================================== */}
-          {/* VERIFIED BUYER RATING & REVIEW (ONLY WHEN COMPLETED) */}
-          {/* ============================================================== */}
+          {/* Verified Buyer Review (Only when completed) */}
           {isCompleted && showReviews !== false && (
-            <div className="bg-white rounded-3xl p-5 border border-neutral-200 shadow-2xs space-y-3">
+            <div className="rounded-2xl border border-neutral-200 bg-white p-4 space-y-3">
               {submittedReview ? (
-                <div className="space-y-2">
+                <div className="space-y-1.5 text-xs">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-bold text-neutral-900">Your Verified Review</h3>
-                    <span className="px-2 py-0.5 rounded-full bg-[#E8F8EF] text-[#007A41] text-[10px] font-bold">
-                      Submitted
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <Star
-                        key={star}
-                        className={`w-4 h-4 ${
-                          star <= submittedReview.rating
-                            ? "text-amber-400 fill-amber-400"
-                            : "text-neutral-200"
-                        }`}
-                      />
-                    ))}
-                    <span className="text-xs font-bold text-neutral-700 ml-1">
-                      {submittedReview.rating}/5
+                    <span className="font-bold text-neutral-900">Your Verified Review</span>
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-[10px] font-bold">
+                      {submittedReview.rating}/5 ★
                     </span>
                   </div>
                   {submittedReview.comment && (
-                    <p className="text-xs text-neutral-700 leading-relaxed">
+                    <p className="text-neutral-700 leading-relaxed">
                       &ldquo;{submittedReview.comment}&rdquo;
                     </p>
                   )}
                   {submittedReview.merchantReply && (
-                    <div className="mt-2 p-3 rounded-2xl bg-neutral-50 border border-neutral-200/70 text-xs">
+                    <div className="mt-2 p-3 rounded-xl bg-[#FAF9F6] border border-neutral-200/70">
                       <p className="text-[10px] font-bold text-neutral-500 uppercase">
                         Reply from {businessName}
                       </p>
@@ -967,18 +757,17 @@ function OrderContent({
                       Share your experience with {businessName}.
                     </p>
                   </div>
-
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1.5">
                     {[1, 2, 3, 4, 5].map((star) => (
                       <button
                         key={star}
                         type="button"
                         onClick={() => setReviewRating(star)}
-                        className="p-1 cursor-pointer transition-transform hover:scale-110"
+                        className="p-1 cursor-pointer"
                         aria-label={`Rate ${star} stars`}
                       >
                         <Star
-                          className={`w-7 h-7 ${
+                          className={`w-6 h-6 ${
                             star <= reviewRating
                               ? "text-amber-400 fill-amber-400"
                               : "text-neutral-200"
@@ -987,24 +776,22 @@ function OrderContent({
                       </button>
                     ))}
                   </div>
-
                   <textarea
-                    rows={3}
+                    rows={2}
                     value={reviewComment}
                     onChange={(e) => setReviewComment(e.target.value)}
                     placeholder="Optional: How was the item quality and delivery?"
                     maxLength={500}
-                    className="w-full p-3 rounded-2xl border border-neutral-200 text-xs focus:outline-none focus:border-[#00A859]"
+                    className="w-full p-3 rounded-xl border border-neutral-300 bg-white text-xs text-neutral-950 focus:outline-none focus:border-neutral-900 resize-none"
                   />
-
                   {reviewError && (
                     <p className="text-xs text-red-600 font-semibold">{reviewError}</p>
                   )}
-
                   <button
                     type="submit"
                     disabled={isSubmittingReview}
-                    className="w-full h-11 rounded-2xl bg-[#00A859] hover:bg-[#00964E] disabled:opacity-50 text-white font-bold text-xs flex items-center justify-center gap-2 cursor-pointer"
+                    style={{ backgroundColor: theme.accentHex, color: theme.accentTextHex }}
+                    className="w-full h-11 rounded-xl font-semibold text-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                   >
                     {isSubmittingReview && <Loader2 className="w-4 h-4 animate-spin" />}
                     <span>Submit Verified Review</span>
@@ -1014,192 +801,86 @@ function OrderContent({
             </div>
           )}
 
-          {/* ============================================================== */}
-          {/* DELIVERY OR PICKUP INSTRUCTIONS */}
-          {/* ============================================================== */}
-          <div className="bg-white rounded-3xl p-5 border border-neutral-200 shadow-2xs space-y-3">
-            <h3 className="text-sm font-bold text-neutral-900">
-              {isPickup ? "Pickup Details" : "Delivery Details"}
-            </h3>
-
-            <div className="space-y-2 text-xs">
-              <div className="flex justify-between text-neutral-600">
-                <span>Customer</span>
-                <span className="font-semibold text-neutral-900">{order.customerName}</span>
+          {/* Masked Public Tracking & Order Summary */}
+          <div className="rounded-2xl bg-[#FAF9F6] border border-neutral-200/80 p-4 space-y-2.5 text-xs text-neutral-600">
+            <div>
+              <div className="font-semibold text-neutral-900">
+                Buyer details (masked on public link)
               </div>
-              <div className="flex justify-between text-neutral-600">
-                <span>Phone</span>
-                <span className="font-semibold text-neutral-900">{displayCustomerPhone}</span>
+              <div className="mt-0.5">
+                {order.customerName}
+                {displayCustomerPhone ? ` · ${displayCustomerPhone}` : ""} ·{" "}
+                {isPickup
+                  ? `${city} Pickup`
+                  : order.deliveryArea
+                  ? `${order.deliveryArea}${order.deliveryState ? `, ${order.deliveryState}` : ""}`
+                  : "Delivery"}
               </div>
-              {order.customerEmail && (
-                <div className="flex justify-between text-neutral-600">
-                  <span>Email</span>
-                  <span className="font-semibold text-neutral-900">{order.customerEmail}</span>
+              {isPickup && isPaid && pickupAddress && (
+                <div className="mt-2 pt-2 border-t border-neutral-200/70 text-neutral-800">
+                  <strong>Pickup address:</strong> {pickupAddress}
+                  {pickupInstructions ? ` (${pickupInstructions})` : ""}
                 </div>
               )}
-
-              {isPickup ? (
-                <>
-                  <div className="flex justify-between text-neutral-600">
-                    <span>Pickup City</span>
-                    <span className="font-semibold text-neutral-900">{city}</span>
-                  </div>
-
-                  {isPaid && pickupAddress ? (
-                    <div className="mt-2 pt-2.5 border-t border-neutral-100 space-y-1">
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-[#00A859]">
-                        Exact Pickup Address:
-                      </p>
-                      <p className="text-xs font-medium text-neutral-900 leading-relaxed bg-[#E8F8EF]/40 p-3 rounded-xl border border-[#A7F3D0]/60">
-                        {pickupAddress}
-                      </p>
-                      {pickupInstructions && (
-                        <p className="text-[11px] text-neutral-500 italic pt-1">
-                          Note: {pickupInstructions}
-                        </p>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="mt-2 pt-2.5 border-t border-neutral-100 text-[11px] text-neutral-500 italic">
-                      Full street address is revealed here once payment is confirmed.
-                    </div>
-                  )}
-                </>
-              ) : (
-                <>
-                  <div className="flex justify-between text-neutral-600">
-                    <span>Delivery Area</span>
-                    <span className="font-semibold text-neutral-900">
-                      {order.deliveryArea ? `${order.deliveryArea}, ${order.deliveryState || "Lagos"}` : "Standard delivery"}
-                    </span>
-                  </div>
-                  {order.deliveryAddress && (
-                    <div className="flex justify-between text-neutral-600">
-                      <span>Street Address</span>
-                      <span className="font-semibold text-neutral-900 text-right max-w-[240px]">
-                        {order.deliveryAddress}
-                      </span>
-                    </div>
-                  )}
-                </>
-              )}
             </div>
-          </div>
 
-          {/* ============================================================== */}
-          {/* ORDER ITEMS & FINANCIAL SUMMARY */}
-          {/* ============================================================== */}
-          <div className="bg-white rounded-3xl p-5 border border-neutral-200 shadow-2xs space-y-3">
-            <h3 className="text-sm font-bold text-neutral-900">Order Items</h3>
-
-            <div className="space-y-3">
+            <div className="pt-2 border-t border-neutral-200/70 space-y-1">
               {order.items.map((item) => (
-                <div key={item.id} className="flex justify-between items-start text-xs">
-                  <div>
-                    <p className="font-semibold text-neutral-900">
-                      {item.name} × {item.quantity}
-                    </p>
-                    <p className="text-[11px] text-neutral-500">
-                      {formatNaira(item.priceKobo)} each
-                    </p>
-                  </div>
-                  <span className="font-bold text-neutral-900">{formatNaira(item.lineTotal)}</span>
+                <div key={item.id} className="flex justify-between text-neutral-700">
+                  <span className="truncate pr-2">
+                    {item.quantity}× {item.name}
+                  </span>
+                  <span className="tabular-nums font-medium shrink-0">
+                    {formatNaira(item.lineTotal)}
+                  </span>
                 </div>
               ))}
-            </div>
-
-            <div className="pt-3 border-t border-neutral-100 space-y-2 text-xs">
-              <div className="flex justify-between text-neutral-600">
-                <span>Subtotal</span>
-                <span>{formatNaira(order.subtotalKobo)}</span>
-              </div>
-              <div className="flex justify-between text-neutral-600">
-                <span>Delivery</span>
-                <span>{isPickup ? "₦0 (Pickup)" : formatNaira(order.deliveryFeeKobo)}</span>
-              </div>
-              {Number(order.processingFeeKobo) > 0 && (
-                <div className="flex justify-between text-neutral-600">
-                  <span>Processing fee</span>
-                  <span>{formatNaira(order.processingFeeKobo)}</span>
-                </div>
-              )}
-              <div className="flex justify-between text-sm font-black text-neutral-900 pt-2 border-t border-neutral-100">
-                <span>{isPaid ? "Total paid" : "Total to pay"}</span>
-                <span>{formatNaira(order.totalKobo)}</span>
+              <div className="flex justify-between font-bold text-neutral-950 pt-1">
+                <span>{isPaid ? "Total paid" : "Total"}</span>
+                <span className="tabular-nums">{formatNaira(order.totalKobo)}</span>
               </div>
             </div>
           </div>
 
-          {/* ============================================================== */}
-          {/* DIRECT SUPPORT & POLICIES BUTTONS */}
-          {/* ============================================================== */}
-          <div className="space-y-2.5 pt-1">
-            <a
-              href={whatsappChatUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full h-12 bg-[#25D366] hover:bg-[#20ba59] text-white rounded-2xl text-xs font-bold flex items-center justify-center gap-2 transition-colors shadow-2xs"
+          {/* Primary Tracking & Store Actions */}
+          <div className="space-y-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                const { fullUrl } = getOrderTrackingUrl(storeSlug, order.publicToken);
+                navigator.clipboard?.writeText(fullUrl);
+                showToast("Tracking link copied!");
+              }}
+              style={{ backgroundColor: theme.accentHex, color: theme.accentTextHex }}
+              className="w-full h-11 rounded-xl text-xs font-semibold cursor-pointer"
             >
-              <WhatsAppIcon className="w-4 h-4 text-white" />
-              <span>Contact Store on WhatsApp</span>
-            </a>
+              Copy order tracking link
+            </button>
 
-            <div className="flex items-center gap-2">
-              <Link
-                href={`/s/${storeSlug}/policies`}
-                className="flex-1 h-11 bg-white hover:bg-neutral-50 text-neutral-800 border border-neutral-200 rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors shadow-2xs"
-              >
-                <FileText className="w-3.5 h-3.5 text-[#00A859]" />
-                <span>Store Policies & Returns</span>
-              </Link>
-
-              <button
-                type="button"
-                onClick={() =>
-                  copyToClipboard(
-                    getOrderTrackingUrl(storeSlug, order.publicToken).fullUrl,
-                    "orderLink"
-                  )
-                }
-                className="h-11 px-4 bg-white hover:bg-neutral-50 text-neutral-800 border border-neutral-200 rounded-2xl text-xs font-bold flex items-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
-              >
-                {copiedField === "orderLink" ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 text-[#00A859]" />
-                    <span>Copied!</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3.5 h-3.5 text-neutral-500" />
-                    <span>Copy Link</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-
-          <div className="pt-2 pb-4 text-center space-y-3">
-            <p className="text-[11px] text-neutral-400 leading-relaxed">
-              Need help with your order? Contact <strong className="text-neutral-700">{businessName}</strong> directly for support.
-            </p>
-            <StorefrontSocialLinks
-              instagram={instagram}
-              tiktok={tiktok}
-              twitter={twitter}
-              whatsappNumber={whatsappNumber || phoneNumber}
-              variant="pills"
-              className="justify-center"
-            />
+            <Link
+              href={`/s/${storeSlug}`}
+              className="w-full h-11 rounded-xl border border-neutral-300 bg-white hover:bg-neutral-50 text-xs font-bold text-neutral-800 flex items-center justify-center"
+            >
+              Back to {businessName}
+            </Link>
           </div>
         </main>
       </div>
 
-      <StorefrontFloatingWhatsapp
-        whatsappNumber={whatsappNumber}
-        phoneNumber={phoneNumber}
-        businessName={businessName}
-        bottomOffsetClass="bottom-5"
-      />
+      {!isTransferStage && (
+        <StorefrontFloatingWhatsapp
+          whatsappNumber={whatsappNumber}
+          phoneNumber={phoneNumber}
+          businessName={businessName}
+          bottomOffsetClass="bottom-5"
+        />
+      )}
+
+      {toastMsg && (
+        <div className="pointer-events-none fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-neutral-900 text-white text-xs font-semibold shadow-lg">
+          {toastMsg}
+        </div>
+      )}
 
       <StorefrontFooter
         businessName={businessName}

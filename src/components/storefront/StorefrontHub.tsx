@@ -53,6 +53,7 @@ export interface StorefrontHubProps {
   logoUrl?: string | null;
   bannerImageUrl?: string | null;
   brandColor?: string | null;
+  templateId?: string | null;
   returnPolicy: string;
   deliveryCoverage?: string;
   activeProducts: StorefrontProduct[];
@@ -87,6 +88,7 @@ export function StorefrontHub({
   logoUrl: initialLogoUrl,
   bannerImageUrl: initialBannerImageUrl,
   brandColor: initialBrandColor,
+  templateId: initialTemplateId = "default",
   returnPolicy: initialReturnPolicy,
   deliveryCoverage = "Lagos - Ikeja, Yaba and Lekki",
   activeProducts,
@@ -106,6 +108,9 @@ export function StorefrontHub({
   const [currentDescription, setCurrentDescription] = useState(initialDescription || "");
   const [currentBannerUrl, setCurrentBannerUrl] = useState(initialBannerImageUrl || null);
   const [currentBrandColor, setCurrentBrandColor] = useState(initialBrandColor || "#14110F");
+  const [currentTemplateId, setCurrentTemplateId] = useState<string>(
+    initialTemplateId || "default"
+  );
   const [isCanvasModalOpen, setIsCanvasModalOpen] = useState(false);
   const [isStoreShareOpen, setIsStoreShareOpen] = useState(false);
 
@@ -1163,15 +1168,23 @@ export function StorefrontHub({
         initialDescription={currentDescription}
         initialBannerUrl={currentBannerUrl}
         initialBrandColor={currentBrandColor}
+        initialTemplateId={currentTemplateId}
         initialLogoUrl={initialLogoUrl}
         initialCity={city}
         initialState={state}
         storeSlug={storeSlug}
-        onSaved={({ businessName: bName, description: bDesc, bannerUrl: bBanner, brandColor: bColor }) => {
+        onSaved={({
+          businessName: bName,
+          description: bDesc,
+          bannerUrl: bBanner,
+          brandColor: bColor,
+          templateId: bTpl,
+        }) => {
           setCurrentBusinessName(bName);
           setCurrentDescription(bDesc);
           setCurrentBannerUrl(bBanner);
           setCurrentBrandColor(bColor);
+          if (bTpl) setCurrentTemplateId(bTpl);
         }}
       />
 

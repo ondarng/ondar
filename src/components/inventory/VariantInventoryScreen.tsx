@@ -44,6 +44,7 @@ export function VariantInventoryScreen({
   // Quick adjust modal state
   const [adjustingVariant, setAdjustingVariant] = useState<VariantItem | null>(null);
   const [adjustDelta, setAdjustDelta] = useState("1");
+  const [bulkStockInput, setBulkStockInput] = useState("");
 
   // Totals computed across all variants
   const totals = useMemo(() => {
@@ -78,6 +79,18 @@ export function VariantInventoryScreen({
     setVariants((prev) =>
       prev.map((v) => (v.id === id ? { ...v, ...updates } : v))
     );
+  };
+
+  const handleApplyBulkStock = () => {
+    const val = parseInt(bulkStockInput, 10);
+    if (isNaN(val) || val < 0) return;
+    setVariants((prev) =>
+      prev.map((v) => {
+        const res = (v as any).stockReserved || 0;
+        return { ...v, stockOnHand: Math.max(res, val) };
+      })
+    );
+    setBulkStockInput("");
   };
 
   const handleAdjustStock = (direction: 1 | -1) => {
@@ -187,6 +200,34 @@ export function VariantInventoryScreen({
           </p>
         </div>
 
+        {/* Bulk Stock Setter */}
+        {variants.length > 1 && (
+          <div className="rounded-2xl border border-neutral-200 bg-[#FAF9F6] p-3 mb-4 flex items-center justify-between gap-2">
+            <span className="text-xs font-bold text-neutral-800 shrink-0">
+              Set all stock:
+            </span>
+            <div className="flex items-center gap-2 flex-1 justify-end">
+              <input
+                type="number"
+                min={0}
+                inputMode="numeric"
+                value={bulkStockInput}
+                onChange={(e) => setBulkStockInput(e.target.value.replace(/[^0-9]/g, ""))}
+                placeholder="e.g. 10"
+                className="w-20 h-9 px-2.5 rounded-xl border border-neutral-300 bg-white text-xs font-bold text-center text-neutral-950 outline-none focus:border-[#00A859]"
+              />
+              <button
+                type="button"
+                disabled={!bulkStockInput.trim()}
+                onClick={handleApplyBulkStock}
+                className="h-9 px-3 rounded-xl bg-neutral-900 hover:bg-neutral-800 disabled:opacity-40 text-white text-xs font-bold cursor-pointer shrink-0"
+              >
+                Apply to all
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* List of Variant Accordion Cards */}
         <div className="space-y-3.5 mb-8">
           {variants.map((v) => {
@@ -229,29 +270,67 @@ export function VariantInventoryScreen({
                   </span>
                 </div>
 
-                {/* 3 Mini Metrics */}
-                <div className="grid grid-cols-3 gap-2 py-2 border-t border-neutral-100 text-xs">
-                  <div>
-                    <span className="text-neutral-400 block text-[11px]">On hand</span>
-                    <span className="font-bold text-neutral-900 text-[13px]">
-                      {v.stockOnHand || 0}
-                    </span>
+                {/* 3 Mini Metrics + Inline 1-Tap Stock Stepper */}
+                <div className="flex items-center justify-between gap-3 py-2.5 border-t border-neutral-100 text-xs">
+                  <div className="flex items-center gap-4">
+                    <div>
+                      <span className="text-neutral-400 block text-[11px]">Reserved</span>
+                      <span className="font-bold text-neutral-900 text-[13px] tabular-nums">
+                        {reserved}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-neutral-400 block text-[11px]">Available</span>
+                      <span
+                        className={`font-bold text-[13px] tabular-nums ${
+                          isOutOfStock ? "text-[#C2414A]" : "text-[#00A859]"
+                        }`}
+                      >
+                        {available}
+                      </span>
+                    </div>
                   </div>
-                  <div>
-                    <span className="text-neutral-400 block text-[11px]">Reserved</span>
-                    <span className="font-bold text-neutral-900 text-[13px]">
-                      {reserved}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-neutral-400 block text-[11px]">Available</span>
-                    <span
-                      className={`font-bold text-[13px] ${
-                        isOutOfStock ? "text-[#C2414A]" : "text-[#00A859]"
-                      }`}
+
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[11px] text-neutral-400 mr-1">On hand</span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateVariant(v.id, {
+                          stockOnHand: Math.max(reserved, (v.stockOnHand || 0) - 1),
+                        })
+                      }
+                      aria-label={`Decrease ${v.title} stock`}
+                      className="w-8 h-8 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-50 text-sm font-bold text-neutral-700 flex items-center justify-center cursor-pointer"
                     >
-                      {available}
-                    </span>
+                      −
+                    </button>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      aria-label={`${v.title} on hand stock`}
+                      value={String(v.stockOnHand ?? 0)}
+                      onChange={(e) => {
+                        const raw = e.target.value.replace(/[^0-9]/g, "");
+                        const num = raw === "" ? 0 : parseInt(raw, 10);
+                        updateVariant(v.id, {
+                          stockOnHand: Math.max(reserved, num),
+                        });
+                      }}
+                      className="w-12 h-8 rounded-lg border border-neutral-200 bg-[#FAF9F6] text-center text-xs font-extrabold tabular-nums text-neutral-950 outline-none focus:border-[#00A859] focus:bg-white"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateVariant(v.id, {
+                          stockOnHand: (v.stockOnHand || 0) + 1,
+                        })
+                      }
+                      aria-label={`Increase ${v.title} stock`}
+                      className="w-8 h-8 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-50 text-sm font-bold text-neutral-700 flex items-center justify-center cursor-pointer"
+                    >
+                      +
+                    </button>
                   </div>
                 </div>
 

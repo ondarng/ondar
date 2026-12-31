@@ -149,8 +149,13 @@ export function AddProductFlow({
 
     const cleanPrice = priceNaira.replace(/,/g, "").trim();
     const parsedPrice = parseFloat(cleanPrice);
+    const hasVariants = variantItems.length > 0;
+    const totalVariantStock = variantItems.reduce(
+      (acc, v) => acc + (v.stockOnHand || 0),
+      0
+    );
 
-    if (trackStock) {
+    if (trackStock && !hasVariants) {
       const parsedStock = parseInt(startingStock, 10);
       if (isNaN(parsedStock) || parsedStock < 0) {
         setError("Please enter a valid starting stock.");
@@ -171,7 +176,11 @@ export function AddProductFlow({
         body: JSON.stringify({
           name: name.trim(),
           priceNaira: isNaN(parsedPrice) ? "0" : parsedPrice.toString(),
-          stockQuantity: trackStock ? startingStock : "0",
+          stockQuantity: !trackStock
+            ? "0"
+            : hasVariants
+            ? String(totalVariantStock)
+            : startingStock,
           trackStock,
           photoUrl: images[0] || null,
           images,
@@ -476,9 +485,9 @@ export function AddProductFlow({
           </div>
 
           {/* ============================================================== */}
-          {/* 5. STARTING STOCK */}
+          {/* 5. STARTING STOCK (hidden when variants hold stock)            */}
           {/* ============================================================== */}
-          {trackStock && (
+          {trackStock && variantItems.length === 0 && (
             <div>
               <label className="block text-sm font-bold text-neutral-900 mb-2">
                 Starting stock
@@ -494,6 +503,27 @@ export function AddProductFlow({
               <p className="text-[13px] text-neutral-500 font-normal mt-1.5 leading-snug">
                 Units you have now. Reserved stock starts at 0.
               </p>
+            </div>
+          )}
+
+          {trackStock && variantItems.length > 0 && (
+            <div className="rounded-2xl border border-neutral-200 bg-[#FAF9F6] px-4 py-3 flex items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-bold text-neutral-900">
+                  Stock held per variant
+                </p>
+                <p className="text-[12px] text-neutral-500 mt-0.5">
+                  {variantItems.reduce((acc, v) => acc + (v.stockOnHand || 0), 0)} total units across{" "}
+                  {variantItems.length} combination{variantItems.length === 1 ? "" : "s"}.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSubView("variants")}
+                className="text-xs font-bold text-[#00A859] hover:underline shrink-0 cursor-pointer"
+              >
+                Edit stock
+              </button>
             </div>
           )}
 

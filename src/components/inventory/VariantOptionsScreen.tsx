@@ -7,6 +7,7 @@ import {
   Info,
   Pencil,
   Plus,
+  Trash2,
   X,
 } from "lucide-react";
 import { VariantInventoryScreen } from "./VariantInventoryScreen";
@@ -94,6 +95,18 @@ export function VariantOptionsScreen({
 
     return current;
   }, [groups]);
+
+  // Remove an entire option group (e.g. Colour, Size)
+  const removeGroup = (groupId: string) => {
+    setGroups((prev) => prev.filter((g) => g.id !== groupId));
+    if (addingValueForId === groupId) {
+      setAddingValueForId(null);
+      setNewValueInput("");
+    }
+    if (editingGroupId === groupId) {
+      setEditingGroupId(null);
+    }
+  };
 
   // Remove a value from a group
   const removeValue = (groupId: string, valToRemove: string) => {
@@ -344,17 +357,29 @@ export function VariantOptionsScreen({
                   </p>
                 )}
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditingGroupId(group.id);
-                    setEditingGroupName(group.name);
-                  }}
-                  className="p-1 text-[#00A859] hover:text-[#00964E] transition-colors cursor-pointer"
-                  title="Edit option name"
-                >
-                  <Pencil className="w-4 h-4 stroke-[2.5]" />
-                </button>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingGroupId(group.id);
+                      setEditingGroupName(group.name);
+                    }}
+                    className="p-1.5 text-[#00A859] hover:text-[#00964E] transition-colors cursor-pointer"
+                    title="Edit option name"
+                    aria-label={`Edit ${group.name}`}
+                  >
+                    <Pencil className="w-4 h-4 stroke-[2.5]" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => removeGroup(group.id)}
+                    className="p-1.5 text-neutral-400 hover:text-red-600 transition-colors cursor-pointer"
+                    title={`Delete ${group.name}`}
+                    aria-label={`Delete ${group.name}`}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
 
               {/* Values Pills */}
@@ -368,7 +393,7 @@ export function VariantOptionsScreen({
                     <button
                       type="button"
                       onClick={() => removeValue(group.id, val)}
-                      className="text-neutral-400 hover:text-neutral-800 transition-colors p-0.5 cursor-pointer"
+                      className="text-neutral-500 hover:text-red-600 transition-colors p-1 -mr-1 cursor-pointer"
                       aria-label={`Remove ${val}`}
                     >
                       <X className="w-3.5 h-3.5" />
@@ -511,14 +536,26 @@ export function VariantOptionsScreen({
 
         {/* Bottom CTA Button */}
         <div className="mt-2">
-          <button
-            type="button"
-            disabled={combinations.length === 0}
-            onClick={() => setStep("inventory")}
-            className="w-full h-[52px] rounded-2xl bg-[#00A859] hover:bg-[#00964E] text-white font-bold text-[15px] flex items-center justify-center transition-all cursor-pointer shadow-sm active:scale-[0.99] disabled:opacity-50"
-          >
-            Continue to variant inventory
-          </button>
+          {combinations.length === 0 ? (
+            <button
+              type="button"
+              onClick={() => {
+                onSave([], []);
+                onBack();
+              }}
+              className="w-full h-[52px] rounded-2xl bg-neutral-900 hover:bg-neutral-800 text-white font-bold text-[15px] flex items-center justify-center transition-all cursor-pointer shadow-sm active:scale-[0.99]"
+            >
+              Save without variants
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setStep("inventory")}
+              className="w-full h-[52px] rounded-2xl bg-[#00A859] hover:bg-[#00964E] text-white font-bold text-[15px] flex items-center justify-center transition-all cursor-pointer shadow-sm active:scale-[0.99]"
+            >
+              Continue to variant inventory
+            </button>
+          )}
         </div>
       </div>
     </div>

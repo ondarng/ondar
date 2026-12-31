@@ -13,6 +13,7 @@ import { getOrderTrackingUrl } from "@/lib/urls";
 import { formatTrackingCode } from "@/lib/trackingCode";
 import { getOrderPresentationState } from "@/lib/orderPresentation";
 import { captureReceiptElementAsPng } from "@/lib/receiptImage";
+import { OfficialReceiptCard } from "@/components/receipts/OfficialReceiptCard";
 import {
   formatToWhatsappNumber,
   formatNigerianDisplayPhone,
@@ -597,74 +598,32 @@ function OrderContent({
           {/* Official Store Receipt (Available after completion & payment) */}
           {isCompleted && (isPaid || order.paymentStatus === "PARTIALLY_REFUNDED") && (
             <div className="space-y-2.5">
-              <div
+              <OfficialReceiptCard
                 ref={receiptCardRef}
-                className="bg-white rounded-2xl overflow-hidden border border-neutral-200 p-4 space-y-3.5 print:border-neutral-300"
-              >
-                <div className="flex items-start justify-between gap-3 pb-3 border-b border-dashed border-neutral-200">
-                  <div className="min-w-0">
-                    <p className="text-sm font-bold text-neutral-950 truncate">
-                      {businessName}
-                    </p>
-                    <p className="text-[11px] text-neutral-500">
-                      Official Store Receipt · {storeSlug}.ondar.ng
-                    </p>
-                  </div>
-                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold uppercase shrink-0">
-                    Paid
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3 bg-[#FAF9F6] rounded-xl p-3 text-xs">
-                  <div>
-                    <p className="text-[10px] font-semibold uppercase text-neutral-400">
-                      Receipt No.
-                    </p>
-                    <p className="font-bold text-neutral-950 mt-0.5">
-                      #OND-{order.orderNumber}
-                    </p>
-                    <p className="text-[11px] text-neutral-500 mt-0.5">{orderDate}</p>
-                  </div>
-                  <div>
-                    <p className="text-[10px] font-semibold uppercase text-neutral-400">
-                      Billed To
-                    </p>
-                    <p className="font-bold text-neutral-950 mt-0.5 truncate">
-                      {order.customerName}
-                    </p>
-                    {displayCustomerPhone && (
-                      <p className="text-[11px] text-neutral-500 mt-0.5">
-                        {displayCustomerPhone}
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                <div className="space-y-2 text-xs">
-                  {order.items.map((item) => (
-                    <div key={item.id} className="flex justify-between items-start gap-3">
-                      <span className="text-neutral-800">
-                        {item.quantity}× {item.name}
-                      </span>
-                      <span className="font-bold text-neutral-950 tabular-nums shrink-0">
-                        {formatNaira(item.lineTotal)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="pt-2.5 border-t border-neutral-100 flex justify-between text-sm font-bold text-neutral-950">
-                  <span>Total Paid</span>
-                  <span className="tabular-nums flex items-center gap-1.5">
-                    {Number(order.discountKobo || 0) > 0 && (
-                      <span className="text-xs font-medium text-neutral-400 line-through">
-                        {formatNaira(String(Number(order.totalKobo) + Number(order.discountKobo)))}
-                      </span>
-                    )}
-                    <span>{formatNaira(order.totalKobo)}</span>
-                  </span>
-                </div>
-              </div>
+                businessName={businessName || "Ondar Store"}
+                storeSlug={storeSlug}
+                logoUrl={safeLogoSrc}
+                orderNumber={order.orderNumber}
+                publicToken={order.publicToken}
+                orderDate={orderDate}
+                customerName={order.customerName}
+                customerPhone={displayCustomerPhone}
+                deliveryType={order.deliveryType}
+                deliveryArea={order.deliveryArea}
+                deliveryAddress={order.deliveryAddress}
+                paymentMethodLabel={
+                  order.paymentRoute === "BANK_TRANSFER"
+                    ? "Bank Transfer"
+                    : order.paymentRoute || "Paid"
+                }
+                items={order.items}
+                subtotalKobo={order.subtotalKobo}
+                discountKobo={order.discountKobo}
+                promoCode={order.promoCode}
+                deliveryFeeKobo={order.deliveryFeeKobo}
+                processingFeeKobo={order.processingFeeKobo}
+                totalKobo={order.totalKobo}
+              />
 
               <div className="grid grid-cols-2 gap-2 print:hidden">
                 <button

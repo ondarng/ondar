@@ -22,6 +22,8 @@ import {
 } from "@/lib/phone";
 import { computePaystackProcessingFeeKobo } from "@/lib/fees";
 import { computeFlashSaleUnitPrice, type PublicFlashPromo } from "@/lib/flashSalePrice";
+import { OfficialReceiptCard } from "@/components/receipts/OfficialReceiptCard";
+import { TrackingCodeCallout } from "@/components/receipts/TrackingCodeCallout";
 
 export interface CustomCheckoutItem {
   productId: string;
@@ -901,9 +903,57 @@ function CheckoutContent({
               </h1>
               <p className="text-xs text-neutral-500 mt-1 leading-relaxed">
                 {businessName} has been notified to confirm your ₦{totalFormatted} transfer.
-                {email.trim() ? ` Tracking link sent to ${email.trim()}.` : ""}
+                {email.trim() ? ` Tracking code & link sent to ${email.trim()}.` : ""}
               </p>
             </div>
+
+            {publicToken && createdOrderNumber && (
+              <TrackingCodeCallout
+                storeSlug={storeSlug}
+                orderNumber={createdOrderNumber}
+                publicToken={publicToken}
+                previewTemplate={previewTemplate}
+              />
+            )}
+
+            {placedOrderSnapshot && publicToken && createdOrderNumber && (
+              <OfficialReceiptCard
+                businessName={businessName}
+                storeSlug={storeSlug}
+                logoUrl={logoUrl}
+                orderNumber={createdOrderNumber}
+                publicToken={publicToken}
+                orderDate={new Date().toLocaleDateString("en-NG", {
+                  day: "numeric",
+                  month: "short",
+                  year: "numeric",
+                })}
+                customerName={fullName.trim()}
+                customerPhone={phone.trim()}
+                customerEmail={email.trim() || null}
+                deliveryType={deliveryType}
+                deliveryArea={selectedArea}
+                deliveryAddress={streetAddress.trim()}
+                paymentMethodLabel={hasPaystack ? "Paystack" : "Bank Transfer"}
+                paymentStatusText="Payment Marked Sent — Awaiting Confirmation"
+                paymentStatusTone="pending"
+                items={placedOrderSnapshot.items.map((it) => ({
+                  id: it.id,
+                  name: it.variantTitle
+                    ? `${it.productName} — ${it.variantTitle}`
+                    : it.productName,
+                  quantity: it.quantity,
+                  priceKobo: String(it.priceKobo),
+                  lineTotal: String(it.priceKobo * it.quantity),
+                }))}
+                subtotalKobo={String(placedOrderSnapshot.subtotalKobo)}
+                discountKobo={String(placedOrderSnapshot.discountKobo)}
+                promoCode={appliedPromo?.code || activeFlashPromo?.code || null}
+                deliveryFeeKobo={String(placedOrderSnapshot.deliveryFeeKobo)}
+                processingFeeKobo={String(placedOrderSnapshot.processingFeeKobo)}
+                totalKobo={String(placedOrderSnapshot.totalKobo)}
+              />
+            )}
 
             {/* Clean Status Stepper */}
             <div className="rounded-2xl border border-neutral-200 p-4 space-y-3 text-xs">

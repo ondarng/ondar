@@ -11,6 +11,7 @@ import {
   getWhatsappChatUrl,
 } from "@/lib/phone";
 import { captureReceiptElementAsPng } from "@/lib/receiptImage";
+import { OfficialReceiptCard } from "@/components/receipts/OfficialReceiptCard";
 import { getOrderTrackingUrl } from "@/lib/urls";
 import { formatTrackingCode } from "@/lib/trackingCode";
 import { resolveStorefrontAccent } from "@/lib/storefrontTheme";
@@ -635,45 +636,33 @@ function FashionOrderInner({
           {/* Official Receipt when completed */}
           {isCompleted && (isPaid || order.paymentStatus === "PARTIALLY_REFUNDED") && (
             <div className="space-y-2.5">
-              <div
+              <OfficialReceiptCard
                 ref={receiptCardRef}
-                className="rounded-xl border border-neutral-200 bg-white p-5 space-y-3 text-xs"
-              >
-                <div className="flex items-center justify-between pb-3 border-b border-neutral-200">
-                  <div>
-                    <p
-                      style={FASHION_EDITORIAL_FONT}
-                      className="text-sm font-bold uppercase tracking-wider text-neutral-950"
-                    >
-                      {businessName}
-                    </p>
-                    <p className="text-[11px] text-neutral-500">
-                      Official Receipt · #OND-{order.orderNumber}
-                    </p>
-                  </div>
-                  <span className="px-2.5 py-0.5 rounded-full bg-neutral-950 text-white text-[10px] font-bold uppercase tracking-wider">
-                    Paid
-                  </span>
-                </div>
-                <div className="flex justify-between text-neutral-600">
-                  <span>Billed to</span>
-                  <span className="font-semibold text-neutral-950">
-                    {order.customerName}
-                    {displayCustomerPhone ? ` · ${displayCustomerPhone}` : ""}
-                  </span>
-                </div>
-                <div className="flex justify-between font-bold text-neutral-950 pt-2 border-t border-neutral-100">
-                  <span>Total Paid</span>
-                  <span className="tabular-nums flex items-center gap-1.5">
-                    {Number(order.discountKobo || 0) > 0 && (
-                      <span className="text-neutral-400 font-medium line-through">
-                        {formatNaira(String(Number(order.totalKobo) + Number(order.discountKobo)))}
-                      </span>
-                    )}
-                    <span>{formatNaira(order.totalKobo)}</span>
-                  </span>
-                </div>
-              </div>
+                businessName={businessName || "Ondar Store"}
+                storeSlug={storeSlug}
+                logoUrl={safeLogoSrc}
+                orderNumber={order.orderNumber}
+                publicToken={order.publicToken}
+                orderDate={orderDate}
+                customerName={order.customerName}
+                customerPhone={displayCustomerPhone}
+                deliveryType={order.deliveryType}
+                deliveryArea={order.deliveryArea}
+                deliveryAddress={order.deliveryAddress}
+                paymentMethodLabel={
+                  order.paymentRoute === "BANK_TRANSFER"
+                    ? "Bank Transfer"
+                    : order.paymentRoute || "Paid"
+                }
+                items={order.items}
+                subtotalKobo={order.subtotalKobo}
+                discountKobo={order.discountKobo}
+                promoCode={order.promoCode}
+                deliveryFeeKobo={order.deliveryFeeKobo}
+                processingFeeKobo={order.processingFeeKobo}
+                totalKobo={order.totalKobo}
+                isFashion
+              />
 
               <div className="grid grid-cols-2 gap-2 print:hidden">
                 <button

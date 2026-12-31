@@ -8,6 +8,8 @@ import { CartProvider, useCart } from "@/context/StorefrontCartContext";
 import { computePaystackProcessingFeeKobo } from "@/lib/fees";
 import { computeFlashSaleUnitPrice, type PublicFlashPromo } from "@/lib/flashSalePrice";
 import { resolveStorefrontAccent } from "@/lib/storefrontTheme";
+import { OfficialReceiptCard } from "@/components/receipts/OfficialReceiptCard";
+import { TrackingCodeCallout } from "@/components/receipts/TrackingCodeCallout";
 import {
   formatNigerianInputSubscriber,
   formatToWhatsappNumber,
@@ -75,6 +77,7 @@ export function FashionStorefrontCheckout(props: FashionStorefrontCheckoutProps)
 function FashionCheckoutInner({
   businessName,
   storeSlug,
+  logoUrl,
   brandColor,
   city = "Lagos",
   state = "Lagos",
@@ -933,6 +936,55 @@ function FashionCheckoutInner({
             </div>
 
             {/* Post-Order Live Tracking Card (shown strictly after order is placed) */}
+            {publicToken && createdOrderNumber && (
+              <TrackingCodeCallout
+                storeSlug={storeSlug}
+                orderNumber={createdOrderNumber}
+                publicToken={publicToken}
+                previewTemplate={previewTemplate}
+              />
+            )}
+
+            {isPaymentSent && placedOrderSnapshot && publicToken && createdOrderNumber && (
+              <OfficialReceiptCard
+                businessName={businessName}
+                storeSlug={storeSlug}
+                logoUrl={logoUrl}
+                orderNumber={createdOrderNumber}
+                publicToken={publicToken}
+                orderDate={new Date().toLocaleDateString("en-NG", {
+                  day: "numeric",
+                  month: "short",
+                  year: "numeric",
+                })}
+                customerName={fullName.trim()}
+                customerPhone={phone.trim()}
+                customerEmail={email.trim() || null}
+                deliveryType={deliveryType}
+                deliveryArea={selectedArea}
+                deliveryAddress={streetAddress.trim()}
+                paymentMethodLabel={hasPaystack ? "Paystack" : "Bank Transfer"}
+                paymentStatusText="Payment Marked Sent — Awaiting Confirmation"
+                paymentStatusTone="pending"
+                items={placedOrderSnapshot.items.map((it) => ({
+                  id: it.id,
+                  name: it.variantTitle
+                    ? `${it.productName} — ${it.variantTitle}`
+                    : it.productName,
+                  quantity: it.quantity,
+                  priceKobo: String(it.priceKobo),
+                  lineTotal: String(it.priceKobo * it.quantity),
+                }))}
+                subtotalKobo={String(placedOrderSnapshot.subtotalKobo)}
+                discountKobo={String(placedOrderSnapshot.discountKobo)}
+                promoCode={appliedPromo?.code || activeFlashPromo?.code || null}
+                deliveryFeeKobo={String(placedOrderSnapshot.deliveryFeeKobo)}
+                processingFeeKobo={String(placedOrderSnapshot.processingFeeKobo)}
+                totalKobo={String(placedOrderSnapshot.totalKobo)}
+                isFashion
+              />
+            )}
+
             {liveTrackingHref && (
               <div className="rounded-xl border border-neutral-200 bg-white p-5 space-y-3.5">
                 <div className="flex items-center justify-between">

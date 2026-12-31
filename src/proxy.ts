@@ -29,21 +29,12 @@ export function proxy(req: NextRequest) {
     }
   }
 
-  if (!currentHost.endsWith(`.${rootDomain}`)) {
+  // If the pathname already starts with /s/ or /domain/, don't double-prefix it
+  if (url.pathname.startsWith("/s/") || url.pathname.startsWith("/domain/")) {
     return NextResponse.next();
   }
 
-  const subdomain = currentHost.replace(`.${rootDomain}`, "").toLowerCase().trim();
-  if (!subdomain || subdomain === "www" || subdomain === "app") {
-    return NextResponse.next();
-  }
-
-  // If the pathname already starts with /s/, don't double-prefix it!
-  if (url.pathname.startsWith("/s/")) {
-    return NextResponse.next();
-  }
-
-  // Prevent routing core merchant/auth screens on store subdomains
+  // Prevent routing core merchant/auth screens on store subdomains or custom domains
   const isCoreAppRoute =
     url.pathname.startsWith("/dashboard") ||
     url.pathname.startsWith("/login") ||
@@ -57,7 +48,43 @@ export function proxy(req: NextRequest) {
     url.pathname.startsWith("/admin") ||
     url.pathname.startsWith("/academy") ||
     url.pathname.startsWith("/help") ||
-    url.pathname.startsWith("/debts");
+    url.pathname.startsWith("/debts") ||
+    url.pathname.startsWith("/claim") ||
+    url.pathname.startsWith("/analytics") ||
+    url.pathname.startsWith("/storefront");
+
+  // Custom domain routing (e.g. amarastudio.com -> /domain/amarastudio.com/...)
+  const normalizedHost = currentHost.toLowerCase();
+  const isPlatformHost =
+    !normalizedHost ||
+    normalizedHost === rootDomain ||
+    normalizedHost === `www.${rootDomain}` ||
+    normalizedHost === "localhost" ||
+    normalizedHost === "127.0.0.1" ||
+    normalizedHost.endsWith(".vercel.app") ||
+    normalizedHost.endsWith(".netlify.app");
+
+  if (!normalizedHost.endsWith(`.${rootDomain}`)) {
+    if (isPlatformHost) {
+      return NextResponse.next();
+    }
+    if (isCoreAppRoute) {
+      return NextResponse.redirect(new URL(url.pathname + search, `https://${rootDomain}`));
+    }
+    const cleanCustomHost = normalizedHost.startsWith("www.")
+      ? normalizedHost.slice(4)
+      : normalizedHost;
+    const rewritePath =
+      url.pathname === "/"
+        ? `/domain/${encodeURIComponent(cleanCustomHost)}${search}`
+        : `/domain/${encodeURIComponent(cleanCustomHost)}${url.pathname}${search}`;
+    return NextResponse.rewrite(new URL(rewritePath, req.url));
+  }
+
+  const subdomain = normalizedHost.replace(`.${rootDomain}`, "").trim();
+  if (!subdomain || subdomain === "www" || subdomain === "app") {
+    return NextResponse.next();
+  }
 
   if (isCoreAppRoute) {
     const targetUrl = new URL(url.pathname + search, `https://${rootDomain}`);

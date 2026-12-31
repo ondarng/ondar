@@ -118,8 +118,10 @@ model BusinessProfile {
   showReviews    Boolean  @default(true)
   showOpenStatus Boolean  @default(false)
   dispatchNote   String?
-  brandColor     String?
-  bannerImageUrl String?
+  brandColor           String?
+  bannerImageUrl       String?
+  customDomain         String?  @unique
+  customDomainVerified Boolean  @default(false)
 
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt

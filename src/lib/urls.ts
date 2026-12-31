@@ -13,10 +13,26 @@ export function getStoreUrls(
   slug: string,
   productSlug?: string,
   serverHost?: string,
-  serverProto?: string
+  serverProto?: string,
+  customDomain?: string | null
 ) {
   const cleanSlug = (slug || "shop").toLowerCase().trim().replace(/[^a-z0-9-]/g, "") || "shop";
   const cleanProductSlug = (productSlug || "product").toLowerCase().trim().replace(/[^a-z0-9-]/g, "") || "product";
+
+  const cleanCustomDomain = customDomain?.toLowerCase().trim().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+  if (cleanCustomDomain) {
+    const displayStore = cleanCustomDomain;
+    const fullStore = `https://${cleanCustomDomain}`;
+    const displayProduct = `${cleanCustomDomain}/p/${cleanProductSlug}`;
+    const fullProduct = `https://${displayProduct}`;
+    return {
+      isLocalhost: false,
+      displayStore,
+      fullStore,
+      displayProduct,
+      fullProduct,
+    };
+  }
 
   // Check if we are running in browser or given server host
   const isBrowser = typeof window !== "undefined";
@@ -88,17 +104,17 @@ export function getCustomCheckoutUrl(
   slug: string,
   token: string,
   serverHost?: string,
-  serverProto?: string
+  serverProto?: string,
+  customDomain?: string | null
 ) {
   const cleanSlug = (slug || "shop").toLowerCase().trim().replace(/[^a-z0-9-]/g, "") || "shop";
-  const urls = getStoreUrls(cleanSlug, undefined, serverHost, serverProto);
+  const urls = getStoreUrls(cleanSlug, undefined, serverHost, serverProto, customDomain);
 
   if (!urls.isLocalhost) {
-    const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "ondar.ng";
     return {
       isLocalhost: false,
-      displayUrl: `${cleanSlug}.${rootDomain}/checkout?custom=${token}`,
-      fullUrl: `https://${cleanSlug}.${rootDomain}/checkout?custom=${token}`,
+      displayUrl: `${urls.displayStore}/checkout?custom=${token}`,
+      fullUrl: `${urls.fullStore}/checkout?custom=${token}`,
     };
   }
 
@@ -117,17 +133,17 @@ export function getOrderTrackingUrl(
   slug: string,
   publicToken: string,
   serverHost?: string,
-  serverProto?: string
+  serverProto?: string,
+  customDomain?: string | null
 ) {
   const cleanSlug = (slug || "shop").toLowerCase().trim().replace(/[^a-z0-9-]/g, "") || "shop";
-  const urls = getStoreUrls(cleanSlug, undefined, serverHost, serverProto);
+  const urls = getStoreUrls(cleanSlug, undefined, serverHost, serverProto, customDomain);
 
   if (!urls.isLocalhost) {
-    const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "ondar.ng";
     return {
       isLocalhost: false,
-      displayUrl: `${cleanSlug}.${rootDomain}/order/${publicToken}`,
-      fullUrl: `https://${cleanSlug}.${rootDomain}/order/${publicToken}`,
+      displayUrl: `${urls.displayStore}/order/${publicToken}`,
+      fullUrl: `${urls.fullStore}/order/${publicToken}`,
     };
   }
 

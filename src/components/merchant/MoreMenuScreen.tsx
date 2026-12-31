@@ -12,6 +12,7 @@ import {
   Copy,
   CreditCard,
   ExternalLink,
+  Globe,
   GraduationCap,
   Headphones,
   HelpCircle,
@@ -246,6 +247,26 @@ export function MoreMenuScreen({
               </div>
               <ChevronRight className="w-4 h-4 text-neutral-400 group-hover:text-neutral-700 transition-colors flex-shrink-0" />
             </Link>
+
+            {/* Custom Domain */}
+            <Link prefetch={true} href="/settings/domain"
+              className="p-3.5 flex items-center justify-between hover:bg-neutral-50 transition-colors group cursor-pointer"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-[#E8F8EF] flex items-center justify-center text-[#00A859] flex-shrink-0">
+                  <Globe className="w-5 h-5 stroke-[2]" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-neutral-900 group-hover:text-[#00A859] transition-colors">
+                    Custom Domain
+                  </p>
+                  <p className="text-xs text-neutral-500 mt-0.5 font-normal truncate">
+                    Connect your own .com or .com.ng domain
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-neutral-400 group-hover:text-neutral-700 transition-colors flex-shrink-0" />
+            </Link>
           </div>
         </div>
 
@@ -334,6 +355,26 @@ export function MoreMenuScreen({
               </div>
               <ChevronRight className="w-4 h-4 text-neutral-400 group-hover:text-neutral-700 transition-colors flex-shrink-0" />
             </Link>
+
+            {/* Custom Domain */}
+            <Link prefetch={true} href="/settings/domain"
+              className="p-3.5 flex items-center justify-between hover:bg-neutral-50 transition-colors group cursor-pointer"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-[#E8F8EF] flex items-center justify-center text-[#00A859] flex-shrink-0">
+                  <Globe className="w-5 h-5 stroke-[2]" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-neutral-900 group-hover:text-[#00A859] transition-colors">
+                    Custom Domain
+                  </p>
+                  <p className="text-xs text-neutral-500 mt-0.5 font-normal truncate">
+                    Connect your own .com or .com.ng domain
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-neutral-400 group-hover:text-neutral-700 transition-colors flex-shrink-0" />
+            </Link>
           </div>
         </div>
 
@@ -364,6 +405,26 @@ export function MoreMenuScreen({
               </div>
               <ChevronRight className="w-4 h-4 text-neutral-400 group-hover:text-neutral-700 transition-colors flex-shrink-0" />
             </Link>
+
+            {/* Custom Domain */}
+            <Link prefetch={true} href="/settings/domain"
+              className="p-3.5 flex items-center justify-between hover:bg-neutral-50 transition-colors group cursor-pointer"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-[#E8F8EF] flex items-center justify-center text-[#00A859] flex-shrink-0">
+                  <Globe className="w-5 h-5 stroke-[2]" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-neutral-900 group-hover:text-[#00A859] transition-colors">
+                    Custom Domain
+                  </p>
+                  <p className="text-xs text-neutral-500 mt-0.5 font-normal truncate">
+                    Connect your own .com or .com.ng domain
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-neutral-400 group-hover:text-neutral-700 transition-colors flex-shrink-0" />
+            </Link>
           </div>
         </div>
 
@@ -387,6 +448,26 @@ export function MoreMenuScreen({
                   </p>
                   <p className="text-xs text-neutral-500 mt-0.5 font-normal truncate">
                     Delivery rates, states, and coverage zones
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-neutral-400 group-hover:text-neutral-700 transition-colors flex-shrink-0" />
+            </Link>
+
+            {/* Custom Domain */}
+            <Link prefetch={true} href="/settings/domain"
+              className="p-3.5 flex items-center justify-between hover:bg-neutral-50 transition-colors group cursor-pointer"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-[#E8F8EF] flex items-center justify-center text-[#00A859] flex-shrink-0">
+                  <Globe className="w-5 h-5 stroke-[2]" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-neutral-900 group-hover:text-[#00A859] transition-colors">
+                    Custom Domain
+                  </p>
+                  <p className="text-xs text-neutral-500 mt-0.5 font-normal truncate">
+                    Connect your own .com or .com.ng domain
                   </p>
                 </div>
               </div>
@@ -457,6 +538,26 @@ export function MoreMenuScreen({
                   </p>
                   <p className="text-xs text-neutral-500 mt-0.5 font-normal truncate">
                     Playbooks to grow your online sales
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-neutral-400 group-hover:text-neutral-700 transition-colors flex-shrink-0" />
+            </Link>
+
+            {/* Custom Domain */}
+            <Link prefetch={true} href="/settings/domain"
+              className="p-3.5 flex items-center justify-between hover:bg-neutral-50 transition-colors group cursor-pointer"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-[#E8F8EF] flex items-center justify-center text-[#00A859] flex-shrink-0">
+                  <Globe className="w-5 h-5 stroke-[2]" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-neutral-900 group-hover:text-[#00A859] transition-colors">
+                    Custom Domain
+                  </p>
+                  <p className="text-xs text-neutral-500 mt-0.5 font-normal truncate">
+                    Connect your own .com or .com.ng domain
                   </p>
                 </div>
               </div>

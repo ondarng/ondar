@@ -120,6 +120,7 @@ model BusinessProfile {
   dispatchNote   String?
   brandColor           String?
   bannerImageUrl       String?
+  bannerOverlayEnabled Boolean  @default(true)
   customDomain         String?  @unique
   customDomainVerified Boolean  @default(false)
 

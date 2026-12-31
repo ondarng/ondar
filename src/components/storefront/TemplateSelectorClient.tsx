@@ -24,6 +24,7 @@ interface TemplateSelectorProps {
   logoUrl?: string | null;
   brandColor?: string | null;
   bannerImageUrl?: string | null;
+  bannerOverlayEnabled?: boolean;
   city?: string;
   state?: string;
 }
@@ -37,6 +38,7 @@ export function TemplateSelectorClient({
   logoUrl,
   brandColor: initialBrandColor,
   bannerImageUrl: initialBannerImageUrl,
+  bannerOverlayEnabled: initialBannerOverlayEnabled = true,
   city = "Lagos",
   state = "Nigeria",
 }: TemplateSelectorProps) {
@@ -47,6 +49,9 @@ export function TemplateSelectorClient({
   );
   const [brandColor, setBrandColor] = useState<string>(initialBrandColor || "#14110F");
   const [bannerImageUrl, setBannerImageUrl] = useState<string | null>(initialBannerImageUrl || null);
+  const [bannerOverlayEnabled, setBannerOverlayEnabled] = useState<boolean>(
+    initialBannerOverlayEnabled
+  );
   const [bannerHeadline, setBannerHeadline] = useState<string>(
     initialAnnouncement || description || ""
   );
@@ -89,6 +94,7 @@ export function TemplateSelectorClient({
           templateId: selectedTemplate,
           brandColor,
           bannerImageUrl,
+          bannerOverlayEnabled,
           announcementText: bannerHeadline.trim() || null,
         }),
       });
@@ -218,21 +224,27 @@ export function TemplateSelectorClient({
                   <img
                     src={bannerImageUrl}
                     alt="Banner"
-                    className="absolute inset-0 w-full h-full object-cover opacity-75"
+                    className={`absolute inset-0 w-full h-full object-cover ${
+                      bannerOverlayEnabled ? "opacity-75" : "opacity-100"
+                    }`}
                   />
                 )}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
-                <div className="relative z-10 p-3.5">
-                  <div className="text-[9px] uppercase tracking-[0.2em] text-white/75 font-semibold">
-                    {businessName} · {city}
-                  </div>
-                  <p
-                    style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}
-                    className="text-sm leading-snug mt-0.5 line-clamp-2"
-                  >
-                    {bannerHeadline.trim() || description || `Curated Collection by ${businessName}`}
-                  </p>
-                </div>
+                {(bannerOverlayEnabled || !bannerImageUrl) && (
+                  <>
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
+                    <div className="relative z-10 p-3.5">
+                      <div className="text-[9px] uppercase tracking-[0.2em] text-white/75 font-semibold">
+                        {businessName} · {city}
+                      </div>
+                      <p
+                        style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}
+                        className="text-sm leading-snug mt-0.5 line-clamp-2"
+                      >
+                        {bannerHeadline.trim() || description || `Curated Collection by ${businessName}`}
+                      </p>
+                    </div>
+                  </>
+                )}
               </div>
             </div>
           ) : (
@@ -398,19 +410,65 @@ export function TemplateSelectorClient({
             )}
           </button>
 
-          <div>
-            <label className="block text-xs font-semibold text-neutral-700 mb-1">
-              Banner text <span className="font-normal text-neutral-400">(optional)</span>
+          <div className="space-y-1.5">
+            <label className="block text-xs font-semibold text-neutral-700">
+              Banner style
             </label>
-            <input
-              type="text"
-              value={bannerHeadline}
-              onChange={(e) => setBannerHeadline(e.target.value)}
-              maxLength={120}
-              placeholder={`Browse and order directly from ${businessName}.`}
-              className="w-full h-11 px-3.5 rounded-xl border border-neutral-200 bg-white text-sm text-neutral-950 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900"
-            />
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setBannerOverlayEnabled(true)}
+                className={`p-2.5 rounded-xl border text-left cursor-pointer transition-colors ${
+                  bannerOverlayEnabled
+                    ? "border-neutral-950 bg-neutral-950 text-white"
+                    : "border-neutral-200 bg-white text-neutral-700 hover:border-neutral-400"
+                }`}
+              >
+                <div className="text-xs font-bold">Ondar Overlay</div>
+                <div
+                  className={`text-[10.5px] mt-0.5 ${
+                    bannerOverlayEnabled ? "text-white/75" : "text-neutral-500"
+                  }`}
+                >
+                  Text + subtle dimming
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => setBannerOverlayEnabled(false)}
+                className={`p-2.5 rounded-xl border text-left cursor-pointer transition-colors ${
+                  !bannerOverlayEnabled
+                    ? "border-neutral-950 bg-neutral-950 text-white"
+                    : "border-neutral-200 bg-white text-neutral-700 hover:border-neutral-400"
+                }`}
+              >
+                <div className="text-xs font-bold">Clean Banner</div>
+                <div
+                  className={`text-[10.5px] mt-0.5 ${
+                    !bannerOverlayEnabled ? "text-white/75" : "text-neutral-500"
+                  }`}
+                >
+                  Full control, no overlay
+                </div>
+              </button>
+            </div>
           </div>
+
+          {bannerOverlayEnabled && (
+            <div>
+              <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                Banner text <span className="font-normal text-neutral-400">(optional)</span>
+              </label>
+              <input
+                type="text"
+                value={bannerHeadline}
+                onChange={(e) => setBannerHeadline(e.target.value)}
+                maxLength={120}
+                placeholder={`Browse and order directly from ${businessName}.`}
+                className="w-full h-11 px-3.5 rounded-xl border border-neutral-200 bg-white text-sm text-neutral-950 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900"
+              />
+            </div>
+          )}
         </div>
 
         {savedSuccess && (

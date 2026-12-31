@@ -69,6 +69,7 @@ function FashionCatalogInner({
   showOpenStatus = false,
   dispatchNote = null,
   bannerImageUrl,
+  bannerOverlayEnabled = true,
   brandColor,
   city = "Lagos",
   state = "Lagos",
@@ -312,24 +313,30 @@ function FashionCatalogInner({
                 alt={businessName}
                 decoding="async"
                 onError={handleProductImageError}
-                className="absolute inset-0 w-full h-full object-cover opacity-80"
+                className={`absolute inset-0 w-full h-full object-cover ${
+                  bannerOverlayEnabled ? "opacity-80" : "opacity-100"
+                }`}
               />
             )}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-black/10" />
-            <div className="relative z-10 p-5 sm:p-7 space-y-1.5 max-w-xl">
-              <div className="text-[11px] uppercase tracking-[0.2em] text-white/75 font-semibold">
-                {bannerEyebrow}
-              </div>
-              <h1
-                style={FASHION_EDITORIAL_FONT}
-                className="text-2xl sm:text-3xl font-normal tracking-tight leading-snug line-clamp-2"
-              >
-                {bannerHeadline}
-              </h1>
-              {bannerSubtext && (
-                <p className="text-xs text-white/80 line-clamp-1">{bannerSubtext}</p>
-              )}
-            </div>
+            {(bannerOverlayEnabled || !resolvedBannerImage) && (
+              <>
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-black/10" />
+                <div className="relative z-10 p-5 sm:p-7 space-y-1.5 max-w-xl">
+                  <div className="text-[11px] uppercase tracking-[0.2em] text-white/75 font-semibold">
+                    {bannerEyebrow}
+                  </div>
+                  <h1
+                    style={FASHION_EDITORIAL_FONT}
+                    className="text-2xl sm:text-3xl font-normal tracking-tight leading-snug line-clamp-2"
+                  >
+                    {bannerHeadline}
+                  </h1>
+                  {bannerSubtext && (
+                    <p className="text-xs text-white/80 line-clamp-1">{bannerSubtext}</p>
+                  )}
+                </div>
+              </>
+            )}
           </section>
 
           {/* Editorial Underline Category Tabs */}

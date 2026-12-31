@@ -66,6 +66,7 @@ export interface StorefrontCatalogClientProps {
   dispatchNote?: string | null;
   logoUrl?: string | null;
   bannerImageUrl?: string | null;
+  bannerOverlayEnabled?: boolean;
   brandColor?: string | null;
   city?: string;
   state?: string;
@@ -127,6 +128,7 @@ function StorefrontCatalogInner({
   dispatchNote = null,
   logoUrl,
   bannerImageUrl,
+  bannerOverlayEnabled = true,
   brandColor,
   city = "Lagos",
   state = "Lagos",
@@ -343,49 +345,62 @@ function StorefrontCatalogInner({
 
         <main className="w-full max-w-4xl mx-auto px-4 sm:px-6 pt-4 pb-24">
           {/* Storefront Banner with Image */}
-          <section
-            style={{ backgroundColor: theme.accentHex, color: theme.accentTextHex }}
-            className="mb-4 rounded-2xl overflow-hidden flex items-stretch justify-between gap-3 relative min-h-[120px]"
-          >
-            <div className="p-4 flex-1 min-w-0 flex flex-col justify-center">
-              <div className="text-xs font-semibold opacity-80 uppercase tracking-wider">
-                {showOpenStatus ? "Open now" : announcementText ? "New Collection" : businessName}
+          {!bannerOverlayEnabled && resolvedBannerImage ? (
+            <section className="mb-4 rounded-2xl overflow-hidden border border-neutral-200 bg-neutral-100 aspect-[16/9] sm:aspect-[21/9]">
+              <img
+                src={resolvedBannerImage}
+                alt={businessName}
+                loading="lazy"
+                decoding="async"
+                onError={handleProductImageError}
+                className="w-full h-full object-cover"
+              />
+            </section>
+          ) : (
+            <section
+              style={{ backgroundColor: theme.accentHex, color: theme.accentTextHex }}
+              className="mb-4 rounded-2xl overflow-hidden flex items-stretch justify-between gap-3 relative min-h-[120px]"
+            >
+              <div className="p-4 flex-1 min-w-0 flex flex-col justify-center">
+                <div className="text-xs font-semibold opacity-80 uppercase tracking-wider">
+                  {showOpenStatus ? "Open now" : announcementText ? "New Collection" : businessName}
+                </div>
+                <p className="text-sm font-bold leading-snug mt-1 line-clamp-2">
+                  {bannerHeadline}
+                </p>
+                {bannerSubPill && (
+                  <div className="mt-2.5">
+                    <span
+                      style={{
+                        backgroundColor:
+                          theme.accentTextHex === "#FFFFFF"
+                            ? "rgba(255,255,255,0.15)"
+                            : "rgba(20,17,15,0.1)",
+                      }}
+                      className="inline-block px-2.5 py-1 rounded-full text-xs font-semibold"
+                    >
+                      {bannerSubPill}
+                    </span>
+                  </div>
+                )}
               </div>
-              <p className="text-sm font-bold leading-snug mt-1 line-clamp-2">
-                {bannerHeadline}
-              </p>
-              {bannerSubPill && (
-                <div className="mt-2.5">
-                  <span
-                    style={{
-                      backgroundColor:
-                        theme.accentTextHex === "#FFFFFF"
-                          ? "rgba(255,255,255,0.15)"
-                          : "rgba(20,17,15,0.1)",
-                    }}
-                    className="inline-block px-2.5 py-1 rounded-full text-xs font-semibold"
-                  >
-                    {bannerSubPill}
-                  </span>
+
+              {resolvedBannerImage && (
+                <div className="w-28 sm:w-36 shrink-0 bg-white/10 relative overflow-hidden">
+                  <img
+                    src={resolvedBannerImage}
+                    alt={businessName}
+                    width={160}
+                    height={160}
+                    loading="lazy"
+                    decoding="async"
+                    onError={handleProductImageError}
+                    className="w-full h-full object-cover"
+                  />
                 </div>
               )}
-            </div>
-
-            {resolvedBannerImage && (
-              <div className="w-28 sm:w-36 shrink-0 bg-white/10 relative overflow-hidden">
-                <img
-                  src={resolvedBannerImage}
-                  alt={businessName}
-                  width={160}
-                  height={160}
-                  loading="lazy"
-                  decoding="async"
-                  onError={handleProductImageError}
-                  className="w-full h-full object-cover"
-                />
-              </div>
-            )}
-          </section>
+            </section>
+          )}
 
           {/* Search Input (44px height) */}
           {products.length > 0 && (

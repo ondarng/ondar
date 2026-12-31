@@ -244,6 +244,7 @@ export default async function PublicStorefrontPage({ params, searchParams }: Pro
         dispatchNote={(profile as any).dispatchNote ?? null}
         logoUrl={publicLogoUrl}
         bannerImageUrl={publicBannerUrl}
+        bannerOverlayEnabled={(profile as { bannerOverlayEnabled?: boolean }).bannerOverlayEnabled ?? true}
         brandColor={brandColor}
         city={profile.city}
         state={profile.state}

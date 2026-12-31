@@ -80,6 +80,7 @@ export async function POST(req: NextRequest) {
       dispatchNote,
       brandColor,
       bannerImageUrl,
+      bannerOverlayEnabled,
       templateId,
     } = body;
 
@@ -211,6 +212,7 @@ export async function POST(req: NextRequest) {
         ...(dispatchNote !== undefined ? { dispatchNote: dispatchNote?.trim() || null } : {}),
         ...(normalizedBrandColor !== undefined ? { brandColor: normalizedBrandColor } : {}),
         ...(bannerImageUrl !== undefined ? { bannerImageUrl: bannerCheck.value } : {}),
+        ...(typeof bannerOverlayEnabled === "boolean" ? { bannerOverlayEnabled } : {}),
         ...(templateId !== undefined ? { templateId } : {}),
       },
       create: {
@@ -235,6 +237,7 @@ export async function POST(req: NextRequest) {
         returnPolicy: returnPolicy?.trim() || undefined,
         ...(normalizedBrandColor !== undefined ? { brandColor: normalizedBrandColor } : {}),
         ...(bannerImageUrl !== undefined ? { bannerImageUrl: bannerCheck.value } : {}),
+        ...(typeof bannerOverlayEnabled === "boolean" ? { bannerOverlayEnabled } : {}),
         ...(templateId !== undefined ? { templateId } : {}),
       },
     });

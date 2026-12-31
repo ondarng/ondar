@@ -25,6 +25,8 @@ export interface CustomerOrderTrackingParams {
   deliveryType: string;
   deliveryArea?: string | null;
   trackingUrl: string;
+  trackingCode?: string;
+  trackPageUrl?: string;
   paymentRoute: string;
   bankDetails?: {
     bankName: string;
@@ -149,6 +151,8 @@ export function buildCustomerOrderTrackingHtml(params: CustomerOrderTrackingPara
   const safeCustomerName = escapeHtml(params.customerName);
   const safeDeliveryArea = escapeHtml(params.deliveryArea);
   const safeTrackingUrl = escapeHtml(params.trackingUrl);
+  const safeTrackingCode = params.trackingCode ? escapeHtml(params.trackingCode) : "";
+  const safeTrackPageUrl = params.trackPageUrl ? escapeHtml(params.trackPageUrl) : "";
 
   const subject = `Your order #OND-${params.orderNumber} from ${params.storeName} — Tracking & Receipt`;
 
@@ -176,8 +180,21 @@ export function buildCustomerOrderTrackingHtml(params: CustomerOrderTrackingPara
             </p>
             <h2 style="margin: 0 0 10px; font-size: 20px; font-weight: 800;">Thanks for your order, ${safeCustomerName}!</h2>
             <p style="margin: 0 0 14px; font-size: 14px; line-height: 1.6; color: #525252;">
-              Your order #OND-${params.orderNumber} has been placed and your items are reserved for ${CONFIG.HOLD_HOURS} hours. Use the link below anytime to track your order status and view your receipt.
+              Your order #OND-${params.orderNumber} has been placed and your items are reserved for ${CONFIG.HOLD_HOURS} hours. Use your tracking code or link below anytime to track your order status and view your receipt.
             </p>
+            ${
+              safeTrackingCode
+                ? `<div style="background: #FAF9F6; border: 1px dashed #D4D4D4; border-radius: 12px; padding: 12px 16px; margin-bottom: 14px; text-align: center;">
+                    <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #737373;">Your Tracking Code</div>
+                    <div style="font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 18px; font-weight: 800; letter-spacing: 0.08em; color: #171717; margin-top: 4px;">${safeTrackingCode}</div>
+                    ${
+                      safeTrackPageUrl
+                        ? `<div style="font-size: 11px; color: #737373; margin-top: 4px;">Enter anytime at <a href="${safeTrackPageUrl}" style="color: #00A859; font-weight: 600; text-decoration: none;">${safeTrackPageUrl}</a></div>`
+                        : ""
+                    }
+                  </div>`
+                : ""
+            }
             <div style="background: #F5F5F5; border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; font-size: 13px;">
               <div><strong>Total:</strong> ₦${totalNaira}</div>
               <div><strong>Fulfilment:</strong> ${
@@ -194,7 +211,9 @@ export function buildCustomerOrderTrackingHtml(params: CustomerOrderTrackingPara
           </div>
         `;
 
-  const text = `Thanks for your order #OND-${params.orderNumber} from ${params.storeName}!\nTotal: ₦${totalNaira}\nTrack your order & receipt: ${params.trackingUrl}`;
+  const text = `Thanks for your order #OND-${params.orderNumber} from ${params.storeName}!\nTotal: ₦${totalNaira}${
+    params.trackingCode ? `\nTracking Code: ${params.trackingCode}` : ""
+  }\nTrack your order & receipt: ${params.trackingUrl}`;
 
   return { subject, html, text };
 }

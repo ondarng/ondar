@@ -1420,11 +1420,11 @@ function CheckoutContent({
                   >
                     Email{" "}
                     <span className="font-normal text-neutral-500">
-                      (optional — to send your order tracking link)
+                      (to send your tracking code &amp; order updates)
                     </span>
                   </label>
-                  <span className="text-[11px] text-neutral-400 font-medium">
-                    Optional
+                  <span className="text-[11px] text-[#008751] font-semibold">
+                    Recommended
                   </span>
                 </div>
                 <input

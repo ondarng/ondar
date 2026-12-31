@@ -6,6 +6,7 @@ import { handleProductImageError } from "@/lib/productImageUrl";
 import { CartProvider, useCart } from "@/context/StorefrontCartContext";
 import { generateShopperDeliverySummary } from "@/lib/shipping";
 import { computeFlashSaleUnitPrice, type PublicFlashPromo } from "@/lib/flashSalePrice";
+import { resolveStorefrontAccent } from "@/lib/storefrontTheme";
 import { getWhatsappChatUrl } from "@/lib/phone";
 import { StorefrontFloatingWhatsapp } from "../../StorefrontFloatingWhatsapp";
 import { StorefrontPromoBanner } from "../../StorefrontPromoBanner";
@@ -68,6 +69,7 @@ function FashionCatalogInner({
   showOpenStatus = false,
   dispatchNote = null,
   bannerImageUrl,
+  brandColor,
   city = "Lagos",
   state = "Lagos",
   whatsappNumber,
@@ -87,6 +89,8 @@ function FashionCatalogInner({
   initialSearchOpen = false,
 }: StorefrontCatalogClientProps & { initialSearchOpen?: boolean }) {
   const { addItem } = useCart();
+  const theme = resolveStorefrontAccent(brandColor);
+  const hasCustomAccent = Boolean(brandColor && brandColor.trim());
 
   const [searchOpen, setSearchOpen] = useState(initialSearchOpen);
   const [searchQuery, setSearchQuery] = useState("");
@@ -270,6 +274,7 @@ function FashionCatalogInner({
           businessName={businessName}
           storeSlug={storeSlug}
           previewTemplate={previewTemplate}
+          brandColor={hasCustomAccent ? theme.accentHex : undefined}
           onToggleSearch={() => setSearchOpen((prev) => !prev)}
         />
 
@@ -337,6 +342,11 @@ function FashionCatalogInner({
                     key={cat}
                     type="button"
                     onClick={() => setSelectedCategory(cat)}
+                    style={
+                      active && hasCustomAccent
+                        ? { borderColor: theme.accentHex, color: theme.accentHex }
+                        : undefined
+                    }
                     className={`h-11 text-xs uppercase tracking-widest shrink-0 cursor-pointer border-b-2 transition-colors ${
                       active
                         ? "border-neutral-950 font-bold text-neutral-950"
@@ -364,6 +374,11 @@ function FashionCatalogInner({
                   href={waEmptyUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  style={
+                    hasCustomAccent
+                      ? { backgroundColor: theme.accentHex, color: theme.accentTextHex }
+                      : undefined
+                  }
                   className="inline-flex items-center justify-center px-5 h-11 rounded-lg bg-neutral-950 text-white text-xs font-bold uppercase tracking-wider"
                 >
                   Message on WhatsApp

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ShoppingBag } from "lucide-react";
 import { handleProductImageError } from "@/lib/productImageUrl";
 import { computeFlashSaleUnitPrice, type PublicFlashPromo } from "@/lib/flashSalePrice";
+import { resolveStorefrontAccent } from "@/lib/storefrontTheme";
 import { CartProvider, useCart } from "@/context/StorefrontCartContext";
 import { StorefrontFloatingWhatsapp } from "../../StorefrontFloatingWhatsapp";
 import {
@@ -46,6 +47,7 @@ export function FashionStorefrontCart(props: FashionStorefrontCartProps) {
 function FashionCartInner({
   businessName,
   storeSlug,
+  brandColor,
   city = "Lagos",
   state = "Lagos",
   whatsappNumber,
@@ -61,6 +63,8 @@ function FashionCartInner({
 }: FashionStorefrontCartProps) {
   const { items, totalCount, subtotalNaira, updateQuantity, isLoaded } = useCart();
   const [policyOpen, setPolicyOpen] = useState(false);
+  const theme = resolveStorefrontAccent(brandColor);
+  const hasCustomAccent = Boolean(brandColor && brandColor.trim());
 
   const flashTotals = React.useMemo(() => {
     let orig = 0;
@@ -92,6 +96,7 @@ function FashionCartInner({
           businessName={businessName}
           storeSlug={storeSlug}
           previewTemplate={previewTemplate}
+          brandColor={hasCustomAccent ? theme.accentHex : undefined}
         />
 
         <main className="max-w-2xl mx-auto px-4 sm:px-6 pt-4 pb-16 space-y-5">
@@ -254,6 +259,11 @@ function FashionCartInner({
                 </p>
                 <Link
                   href={checkoutHref}
+                  style={
+                    hasCustomAccent
+                      ? { backgroundColor: theme.accentHex, color: theme.accentTextHex }
+                      : undefined
+                  }
                   className="w-full h-12 rounded-lg bg-neutral-950 hover:bg-neutral-800 text-white text-xs font-bold uppercase tracking-wider flex items-center justify-center transition-colors"
                 >
                   Proceed to checkout

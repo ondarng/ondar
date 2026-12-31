@@ -44,6 +44,7 @@ export interface FashionHeaderProps {
   businessName: string;
   storeSlug: string;
   previewTemplate?: string;
+  brandColor?: string | null;
   onToggleSearch?: () => void;
 }
 
@@ -51,12 +52,16 @@ export function FashionHeader({
   businessName,
   storeSlug,
   previewTemplate,
+  brandColor,
   onToggleSearch,
 }: FashionHeaderProps) {
   const { totalCount } = useCart();
   const homeHref = buildFashionHref(`/s/${storeSlug}`, previewTemplate);
   const searchHomeHref = buildFashionHref(`/s/${storeSlug}?search=1`, previewTemplate);
   const bagHref = buildFashionHref(`/s/${storeSlug}/cart`, previewTemplate);
+  const badgeStyle = brandColor
+    ? { backgroundColor: brandColor, color: "#FFFFFF" }
+    : undefined;
 
   return (
     <header className="sticky top-0 z-30 bg-[#FDFCFB]/95 backdrop-blur border-b border-neutral-200/80">
@@ -99,7 +104,10 @@ export function FashionHeader({
             className="h-11 pl-3 inline-flex items-center justify-end gap-1.5 text-xs font-semibold text-neutral-900 hover:text-neutral-950"
           >
             <span>BAG</span>
-            <span className="px-1.5 py-0.5 rounded-full bg-neutral-950 text-white text-[10px] font-bold tabular-nums min-w-[20px] text-center">
+            <span
+              style={badgeStyle}
+              className="px-1.5 py-0.5 rounded-full bg-neutral-950 text-white text-[10px] font-bold tabular-nums min-w-[20px] text-center"
+            >
               {totalCount}
             </span>
           </Link>

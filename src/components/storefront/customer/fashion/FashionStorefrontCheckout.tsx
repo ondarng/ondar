@@ -7,6 +7,7 @@ import { CONFIG } from "@/lib/config";
 import { CartProvider, useCart } from "@/context/StorefrontCartContext";
 import { computePaystackProcessingFeeKobo } from "@/lib/fees";
 import { computeFlashSaleUnitPrice, type PublicFlashPromo } from "@/lib/flashSalePrice";
+import { resolveStorefrontAccent } from "@/lib/storefrontTheme";
 import {
   formatNigerianInputSubscriber,
   formatToWhatsappNumber,
@@ -74,6 +75,7 @@ export function FashionStorefrontCheckout(props: FashionStorefrontCheckoutProps)
 function FashionCheckoutInner({
   businessName,
   storeSlug,
+  brandColor,
   city = "Lagos",
   state = "Lagos",
   pickupAddress,
@@ -104,6 +106,8 @@ function FashionCheckoutInner({
 
   const [policyOpen, setPolicyOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const theme = resolveStorefrontAccent(brandColor);
+  const hasCustomAccent = Boolean(brandColor && brandColor.trim());
 
   const isCustomDeal = Boolean(
     customCheckout?.status === "ACTIVE" && customCheckout.items.length > 0
@@ -773,6 +777,7 @@ function FashionCheckoutInner({
           businessName={businessName}
           storeSlug={storeSlug}
           previewTemplate={previewTemplate}
+          brandColor={hasCustomAccent ? theme.accentHex : undefined}
         />
 
         {isBrokenCustomDeal ? (
@@ -1073,7 +1078,7 @@ function FashionCheckoutInner({
                 <input
                   id="customer-email-input"
                   type="email"
-                  placeholder="Email (optional, for order tracking link)"
+                  placeholder="Email (recommended — for tracking code)"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full h-11 px-3 rounded-lg border border-neutral-300 bg-white text-xs text-neutral-950 placeholder:text-neutral-400 outline-none focus:border-neutral-950"
@@ -1382,6 +1387,11 @@ function FashionCheckoutInner({
                 <button
                   type="submit"
                   disabled={isSubmitting}
+                  style={
+                    hasCustomAccent
+                      ? { backgroundColor: theme.accentHex, color: theme.accentTextHex }
+                      : undefined
+                  }
                   className="w-full h-12 rounded-lg bg-neutral-950 hover:bg-neutral-800 disabled:opacity-50 text-white text-xs font-bold uppercase tracking-wider cursor-pointer transition-colors flex items-center justify-center gap-2"
                 >
                   {isSubmitting ? (

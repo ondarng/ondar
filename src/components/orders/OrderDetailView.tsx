@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { formatToWhatsappNumber, getWhatsappChatUrl } from "@/lib/phone";
 import { getOrderTrackingUrl } from "@/lib/urls";
+import { formatTrackingCode } from "@/lib/trackingCode";
 import { captureReceiptElementAsPng } from "@/lib/receiptImage";
 
 export interface OrderItemLine {
@@ -1282,7 +1283,10 @@ export function OrderDetailView({
                 </button>
                 <a
                   href={`https://wa.me/${formatToWhatsappNumber(order.customerPhone)}?text=${encodeURIComponent(
-                    `Hi ${order.customerName.split(" ")[0]}, here is your live order tracking link for Order #${order.orderNumber}: ${paymentLink}`
+                    `Hi ${order.customerName.split(" ")[0]}, here is your tracking code (${formatTrackingCode(
+                      order.orderNumber,
+                      order.publicToken
+                    )}) and live order tracking link for Order #${order.orderNumber}: ${paymentLink}`
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"

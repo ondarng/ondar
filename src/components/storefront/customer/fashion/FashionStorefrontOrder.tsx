@@ -12,6 +12,8 @@ import {
 } from "@/lib/phone";
 import { captureReceiptElementAsPng } from "@/lib/receiptImage";
 import { getOrderTrackingUrl } from "@/lib/urls";
+import { formatTrackingCode } from "@/lib/trackingCode";
+import { resolveStorefrontAccent } from "@/lib/storefrontTheme";
 import { StorefrontFloatingWhatsapp } from "../../StorefrontFloatingWhatsapp";
 import type { OrderDetails } from "../StorefrontOrderClient";
 import {
@@ -62,6 +64,7 @@ export function FashionStorefrontOrder(props: FashionStorefrontOrderProps) {
 function FashionOrderInner({
   businessName,
   storeSlug,
+  brandColor,
   city = "Lagos",
   state = "Lagos",
   whatsappNumber,
@@ -80,6 +83,8 @@ function FashionOrderInner({
   previewTemplate,
 }: FashionStorefrontOrderProps) {
   const [order, setOrder] = useState<OrderDetails>(initialOrder);
+  const theme = resolveStorefrontAccent(brandColor);
+  const hasCustomAccent = Boolean(brandColor && brandColor.trim());
   const [policyOpen, setPolicyOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -299,6 +304,7 @@ function FashionOrderInner({
           businessName={businessName}
           storeSlug={storeSlug}
           previewTemplate={previewTemplate}
+          brandColor={hasCustomAccent ? theme.accentHex : undefined}
         />
 
         <main className="max-w-xl mx-auto px-4 sm:px-6 pt-4 pb-16 space-y-4">
@@ -454,10 +460,26 @@ function FashionOrderInner({
 
           {/* Live Order Tracking Timeline */}
           <div className="rounded-xl border border-neutral-200 bg-white p-5 space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-neutral-500">
-                Live Order Tracking
-              </h2>
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h2 className="text-xs font-bold uppercase tracking-wider text-neutral-500">
+                  Live Order Tracking
+                </h2>
+                <p className="text-[11px] text-neutral-500 mt-0.5">
+                  Code:{" "}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const code = formatTrackingCode(order.orderNumber, order.publicToken);
+                      navigator.clipboard?.writeText(code);
+                      showToast("Tracking code copied");
+                    }}
+                    className="font-mono font-bold text-neutral-950 underline cursor-pointer"
+                  >
+                    {formatTrackingCode(order.orderNumber, order.publicToken)}
+                  </button>
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() => {

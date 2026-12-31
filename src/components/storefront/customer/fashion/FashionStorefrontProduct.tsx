@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { handleProductImageError } from "@/lib/productImageUrl";
 import { CartProvider, useCart } from "@/context/StorefrontCartContext";
 import { computeFlashSaleUnitPrice } from "@/lib/flashSalePrice";
+import { resolveStorefrontAccent } from "@/lib/storefrontTheme";
 import { getWhatsappChatUrl } from "@/lib/phone";
 import { StorefrontFloatingWhatsapp } from "../../StorefrontFloatingWhatsapp";
 import { FormattedDescription } from "../FormattedDescription";
@@ -42,6 +43,7 @@ export function FashionStorefrontProduct(props: ProductDetailProps) {
 function FashionProductInner({
   businessName,
   storeSlug,
+  brandColor,
   city = "Lagos",
   state = "Lagos",
   whatsappNumber,
@@ -57,6 +59,8 @@ function FashionProductInner({
   const router = useRouter();
   const searchParams = useSearchParams();
   const { addItem } = useCart();
+  const theme = resolveStorefrontAccent(brandColor);
+  const hasCustomAccent = Boolean(brandColor && brandColor.trim());
 
   const [policyOpen, setPolicyOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
@@ -229,6 +233,7 @@ function FashionProductInner({
           businessName={businessName}
           storeSlug={storeSlug}
           previewTemplate={previewTemplate}
+          brandColor={hasCustomAccent ? theme.accentHex : undefined}
         />
 
         <main className="max-w-4xl mx-auto px-4 sm:px-6 pt-3 pb-16 sm:py-6 sm:grid sm:grid-cols-2 sm:gap-8 space-y-5 sm:space-y-0">
@@ -387,6 +392,15 @@ function FashionProductInner({
                         onClick={() =>
                           updateSelection((prev) => ({ ...prev, size: sz }), "size")
                         }
+                        style={
+                          isActive && hasCustomAccent
+                            ? {
+                                backgroundColor: theme.accentHex,
+                                color: theme.accentTextHex,
+                                borderColor: theme.accentHex,
+                              }
+                            : undefined
+                        }
                         className={`h-11 rounded-lg border text-xs font-bold cursor-pointer transition-colors ${
                           isActive
                             ? "bg-neutral-950 text-white border-neutral-950"
@@ -428,6 +442,15 @@ function FashionProductInner({
                             group.key
                           )
                         }
+                        style={
+                          isActive && hasCustomAccent
+                            ? {
+                                backgroundColor: theme.accentHex,
+                                color: theme.accentTextHex,
+                                borderColor: theme.accentHex,
+                              }
+                            : undefined
+                        }
                         className={`h-10 px-3.5 rounded-lg border text-xs font-bold cursor-pointer transition-colors ${
                           isActive
                             ? "bg-neutral-950 text-white border-neutral-950"
@@ -461,6 +484,11 @@ function FashionProductInner({
                   href={preorderWaUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  style={
+                    hasCustomAccent
+                      ? { backgroundColor: theme.accentHex, color: theme.accentTextHex }
+                      : undefined
+                  }
                   className="w-full h-12 rounded-lg bg-neutral-950 text-white text-xs font-bold uppercase tracking-wider flex items-center justify-center"
                 >
                   Pre-order via WhatsApp
@@ -481,6 +509,11 @@ function FashionProductInner({
                 <button
                   type="button"
                   onClick={handleAddToBag}
+                  style={
+                    hasCustomAccent
+                      ? { borderColor: theme.accentHex, color: theme.accentHex }
+                      : undefined
+                  }
                   className="h-12 rounded-lg border border-neutral-950 bg-white hover:bg-neutral-50 text-neutral-950 text-xs font-bold uppercase tracking-wider cursor-pointer transition-colors"
                 >
                   Add to bag
@@ -488,6 +521,11 @@ function FashionProductInner({
                 <button
                   type="button"
                   onClick={handleBuyNow}
+                  style={
+                    hasCustomAccent
+                      ? { backgroundColor: theme.accentHex, color: theme.accentTextHex }
+                      : undefined
+                  }
                   className="h-12 rounded-lg bg-neutral-950 hover:bg-neutral-800 text-white text-xs font-bold uppercase tracking-wider cursor-pointer transition-colors"
                 >
                   Buy now

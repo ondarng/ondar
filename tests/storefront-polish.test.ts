@@ -214,7 +214,8 @@ describe("Storefront Default Template Polish (P0 & P1)", () => {
       })
     );
     expect(html).toContain("https://example.com/logo.png");
-    expect(html).toContain("optional — to send your order tracking link");
+    expect(html).toContain("to send your tracking code");
+    expect(html).toContain("Recommended");
     expect(html).toContain("Your name");
     expect(html).toContain("WhatsApp phone number");
     expect(html).toContain("Delivery area");
@@ -225,7 +226,7 @@ describe("Storefront Default Template Polish (P0 & P1)", () => {
     expect(html).toContain("Order summary");
     expect(html).toContain("Pay ₦15,000 by bank transfer");
     expect(html).toContain("Store policy");
-    expect(html).toContain("Optional");
+    expect(html).toContain("Recommended");
     expect(html).not.toContain("Checkout powered by ondar");
     expect(html).not.toContain("Required · for tracking link");
     expect(html).not.toContain("Enter promo code");

@@ -6,11 +6,8 @@ import { computePaystackProcessingFeeKobo } from "@/lib/fees";
 import { triggerLazyHoldRelease } from "@/lib/holdExpiry";
 import { CONFIG } from "@/lib/config";
 import { computeBillingBannerState } from "@/lib/billingBanner";
-import {
-  adjustItemsAfterFlashDiscount,
-  evaluatePromoForSubtotal,
-  type PromoCartLine,
-} from "@/lib/promo";
+import { evaluatePromoForSubtotal, adjustItemsAfterFlashDiscount, type PromoCartLine } from "@/lib/promo";
+import { formatTrackingCode } from "@/lib/trackingCode";
 import { sendCustomerOrderTrackingEmail, sendMerchantOrderAlertEmail } from "@/lib/orderEmails";
 import { getRequestOrigin } from "@/lib/urls";
 
@@ -452,6 +449,8 @@ export async function POST(req: NextRequest) {
     const origin = process.env.NEXT_PUBLIC_APP_URL || getRequestOrigin(req);
     const baseOrigin = origin.replace(/\/$/, "");
     const trackingUrl = `${baseOrigin}/s/${cleanSlug}/order/${order.publicToken}`;
+    const trackingCode = formatTrackingCode(order.orderNumber, order.publicToken);
+    const trackPageUrl = `${baseOrigin}/s/${cleanSlug}/track`;
     await Promise.all([
       sendMerchantOrderAlertEmail({
         toEmail: profile.merchant.email,
@@ -474,6 +473,8 @@ export async function POST(req: NextRequest) {
         deliveryType: order.deliveryType,
         deliveryArea: order.deliveryArea,
         trackingUrl,
+        trackingCode,
+        trackPageUrl,
         paymentRoute: resolvedPaymentRoute,
         bankDetails: profile.merchant.payoutAccount?.accountNumber
           ? {

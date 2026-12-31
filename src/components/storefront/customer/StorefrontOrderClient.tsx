@@ -10,6 +10,7 @@ import { StorefrontFooter } from "./StorefrontFooter";
 import { StorefrontFloatingWhatsapp } from "../StorefrontFloatingWhatsapp";
 import { resolveStorefrontAccent } from "@/lib/storefrontTheme";
 import { getOrderTrackingUrl } from "@/lib/urls";
+import { formatTrackingCode } from "@/lib/trackingCode";
 import { getOrderPresentationState } from "@/lib/orderPresentation";
 import { captureReceiptElementAsPng } from "@/lib/receiptImage";
 import {
@@ -866,6 +867,29 @@ function OrderContent({
 
           {/* Primary Tracking & Store Actions */}
           <div className="space-y-2.5">
+            <div className="rounded-xl border border-neutral-200 bg-white px-4 py-3 flex items-center justify-between gap-3">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
+                  Tracking Code
+                </p>
+                <p className="text-sm font-mono font-extrabold tracking-wider text-neutral-950 select-all">
+                  {formatTrackingCode(order.orderNumber, order.publicToken)}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard?.writeText(
+                    formatTrackingCode(order.orderNumber, order.publicToken)
+                  );
+                  showToast("Tracking code copied!");
+                }}
+                className="px-3 py-1.5 rounded-lg border border-neutral-200 text-xs font-bold text-neutral-800 hover:bg-neutral-50 cursor-pointer"
+              >
+                Copy code
+              </button>
+            </div>
+
             <button
               type="button"
               onClick={() => {

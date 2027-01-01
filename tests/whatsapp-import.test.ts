@@ -23,4 +23,25 @@ describe("parseWhatsappProductList", () => {
   it("ignores empty lines and headers without prices", () => {
     expect(parseWhatsappProductList("Price list\n\nThank you!")).toEqual([]);
   });
+
+  it("parses real WhatsApp group chat exports with timestamps, k-shorthand, and multi-line captions", () => {
+    const chatExport = `
+[8/22/26, 7:43:23 PM] Denzee.Co: Order above 30k Free delivery
+[12/1/26, 5:01:51 PM] Denzee.Co: <image omitted> SPIDER CROCS
+PRICE: ₦ 40,000
+SIZE: 40 - 45
+[12/8/26, 9:59:17 AM] Denzee.Co: <image omitted> 32k quality baggy jeans
+[12/25/26, 11:29:42 AM] Denzee.Co: <video omitted> Diesel trendy shirt
+23k only
+[11/25/26, 5:43:48 PM] Denzee.Co: [Forwarded] <video omitted> Luxury Polo
+12,000✅✅ instead of 15,000❌❌
+`;
+    const parsed = parseWhatsappProductList(chatExport);
+    expect(parsed).toEqual([
+      { name: "SPIDER CROCS", priceNaira: 40000, stockOnHand: 10 },
+      { name: "quality baggy jeans", priceNaira: 32000, stockOnHand: 10 },
+      { name: "Diesel trendy shirt", priceNaira: 23000, stockOnHand: 10 },
+      { name: "Luxury Polo", priceNaira: 12000, stockOnHand: 10 },
+    ]);
+  });
 });

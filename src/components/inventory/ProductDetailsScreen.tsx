@@ -9,6 +9,7 @@ import {
   History,
   Lock,
   Plus,
+  Share2,
   Store,
 } from "lucide-react";
 import { MerchantBottomNav } from "@/components/merchant/MerchantBottomNav";
@@ -24,6 +25,7 @@ import { InventoryHistoryScreen } from "./InventoryHistoryScreen";
 import { ProductStatusScreen } from "./ProductStatusScreen";
 import { ProductAvailabilityScreen } from "./ProductAvailabilityScreen";
 import { EditProductScreen } from "./EditProductScreen";
+import { ProductShareModal } from "@/components/storefront/ProductShareModal";
 
 interface ProductDetailsScreenProps {
   product: InventoryProduct;
@@ -66,6 +68,7 @@ export function ProductDetailsScreen({
   const isOutOfStock = available <= 0;
 
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
+  const [shareModalOpen, setShareModalOpen] = useState(false);
   const activePhotoUrl = product.images[selectedImageIndex]?.url || product.images[0]?.url;
   const productStoreUrl = `${storefrontUrl}/p/${product.slug}`;
 
@@ -465,6 +468,15 @@ export function ProductDetailsScreen({
             <span>View on storefront</span>
             <ExternalLink className="w-4 h-4 text-neutral-400 group-hover:text-neutral-900 transition-colors" />
           </a>
+
+          <button
+            type="button"
+            onClick={() => setShareModalOpen(true)}
+            className="w-full mt-2 py-2.5 px-3.5 rounded-xl bg-[#E8F8EF] hover:bg-[#D5F3E3] text-[#00A859] text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+          >
+            <Share2 className="w-3.5 h-3.5" />
+            <span>Share product card</span>
+          </button>
         </div>
 
         {/* ============================================================== */}
@@ -488,6 +500,20 @@ export function ProductDetailsScreen({
       </div>
 
       <MerchantBottomNav active="products" pendingBadgeCount={pendingBadgeCount} />
+
+      <ProductShareModal
+        isOpen={shareModalOpen}
+        onClose={() => setShareModalOpen(false)}
+        businessName={merchantName}
+        storeSlug={storeSlug}
+        productName={product.name}
+        productSlug={product.slug}
+        priceText={formatNairaFromKobo(product.priceKobo)}
+        category={product.category}
+        images={product.images}
+        displayUrl={`${storeSlug}.ondar.ng/p/${product.slug}`}
+        fullUrl={productStoreUrl}
+      />
     </div>
   );
 }

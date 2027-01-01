@@ -395,6 +395,7 @@ function FashionProductContent({
         }}
         businessName={businessName}
         storeSlug={storeSlug}
+        variant="fashion-editorial"
       />
 
       <StorefrontFloatingWhatsapp

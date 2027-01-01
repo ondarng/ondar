@@ -52,6 +52,7 @@ export interface StorefrontHubProps {
   description?: string | null;
   logoUrl?: string | null;
   bannerImageUrl?: string | null;
+  bannerOverlayEnabled?: boolean;
   brandColor?: string | null;
   templateId?: string | null;
   returnPolicy: string;
@@ -87,6 +88,7 @@ export function StorefrontHub({
   description: initialDescription,
   logoUrl: initialLogoUrl,
   bannerImageUrl: initialBannerImageUrl,
+  bannerOverlayEnabled: initialBannerOverlayEnabled = true,
   brandColor: initialBrandColor,
   templateId: initialTemplateId = "default",
   returnPolicy: initialReturnPolicy,
@@ -107,6 +109,9 @@ export function StorefrontHub({
   const [currentBusinessName, setCurrentBusinessName] = useState(businessName);
   const [currentDescription, setCurrentDescription] = useState(initialDescription || "");
   const [currentBannerUrl, setCurrentBannerUrl] = useState(initialBannerImageUrl || null);
+  const [currentBannerOverlayEnabled, setCurrentBannerOverlayEnabled] = useState(
+    initialBannerOverlayEnabled
+  );
   const [currentBrandColor, setCurrentBrandColor] = useState(initialBrandColor || "#14110F");
   const [currentTemplateId, setCurrentTemplateId] = useState<string>(
     initialTemplateId || "default"
@@ -1167,6 +1172,7 @@ export function StorefrontHub({
         initialBusinessName={currentBusinessName}
         initialDescription={currentDescription}
         initialBannerUrl={currentBannerUrl}
+        initialBannerOverlayEnabled={currentBannerOverlayEnabled}
         initialBrandColor={currentBrandColor}
         initialTemplateId={currentTemplateId}
         initialLogoUrl={initialLogoUrl}
@@ -1177,12 +1183,14 @@ export function StorefrontHub({
           businessName: bName,
           description: bDesc,
           bannerUrl: bBanner,
+          bannerOverlayEnabled: bOverlay,
           brandColor: bColor,
           templateId: bTpl,
         }) => {
           setCurrentBusinessName(bName);
           setCurrentDescription(bDesc);
           setCurrentBannerUrl(bBanner);
+          if (typeof bOverlay === "boolean") setCurrentBannerOverlayEnabled(bOverlay);
           setCurrentBrandColor(bColor);
           if (bTpl) setCurrentTemplateId(bTpl);
         }}

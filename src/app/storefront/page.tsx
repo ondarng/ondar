@@ -76,6 +76,7 @@ export default async function StorefrontPage({ searchParams }: PageProps) {
       description={business?.description}
       logoUrl={business?.logoUrl}
       bannerImageUrl={(business as { bannerImageUrl?: string | null } | null)?.bannerImageUrl}
+      bannerOverlayEnabled={(business as { bannerOverlayEnabled?: boolean } | null)?.bannerOverlayEnabled ?? true}
       brandColor={(business as { brandColor?: string | null } | null)?.brandColor}
       templateId={business?.templateId || "default"}
       returnPolicy={returnPolicy}

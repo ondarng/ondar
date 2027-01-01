@@ -474,6 +474,7 @@ function LuxeFashionProductContent({
         }}
         businessName={businessName}
         storeSlug={storeSlug}
+        variant="fashion-editorial"
       />
 
       {/* 10. FLOATING WHATSAPP FAB */}

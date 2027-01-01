@@ -60,11 +60,75 @@ export async function POST(req: NextRequest) {
       }
 
       let stockOnHand = 0;
-      if (p.stockQuantity !== undefined && p.stockQuantity !== null && p.stockQuantity !== "") {
-        const sVal = parseInt(String(p.stockQuantity), 10);
+      const rawStockVal =
+        p.stockQuantity !== undefined && p.stockQuantity !== null && p.stockQuantity !== ""
+          ? p.stockQuantity
+          : p.stockOnHand;
+      if (rawStockVal !== undefined && rawStockVal !== null && rawStockVal !== "") {
+        const sVal = parseInt(String(rawStockVal), 10);
         if (!isNaN(sVal) && sVal >= 0) {
           stockOnHand = sVal;
         }
+      }
+
+      const incomingVariants: Array<{
+        title: string;
+        options: Record<string, string>;
+        priceKobo: bigint | null;
+        stockOnHand: number;
+        imageUrl: string | null;
+      }> = [];
+
+      if (Array.isArray(p.variants) && p.variants.length > 0) {
+        for (const v of p.variants) {
+          const color = typeof v?.color === "string" ? v.color.trim() : "";
+          const size = typeof v?.size === "string" ? v.size.trim() : "";
+          const options: Record<string, string> =
+            v?.options && typeof v.options === "object"
+              ? v.options
+              : {
+                  ...(color ? { Colour: color } : {}),
+                  ...(size ? { Size: size } : {}),
+                };
+          const title =
+            (typeof v?.title === "string" && v.title.trim()) ||
+            [color, size].filter(Boolean).join(" / ") ||
+            Object.values(options).filter(Boolean).join(" / ") ||
+            "Standard";
+
+          const vPriceNum =
+            v?.priceNaira !== undefined && v?.priceNaira !== null && v?.priceNaira !== ""
+              ? parseFloat(String(v.priceNaira))
+              : NaN;
+          const vPriceKobo =
+            Number.isFinite(vPriceNum) && vPriceNum > 0
+              ? BigInt(Math.round(vPriceNum * 100))
+              : null;
+
+          const vStockNum = parseInt(String(v?.stockOnHand ?? 0), 10);
+          const vStock = Number.isFinite(vStockNum) && vStockNum >= 0 ? vStockNum : 0;
+
+          let vImageUrl: string | null = null;
+          if (v?.imageUrl) {
+            const vImgCheck = validateImageInput(v.imageUrl, `Row ${rowNum} variant image`);
+            if (!vImgCheck.ok) {
+              return NextResponse.json(
+                { success: false, error: vImgCheck.error },
+                { status: vImgCheck.status }
+              );
+            }
+            vImageUrl = vImgCheck.value;
+          }
+
+          incomingVariants.push({
+            title,
+            options,
+            priceKobo: vPriceKobo,
+            stockOnHand: vStock,
+            imageUrl: vImageUrl,
+          });
+        }
+        stockOnHand = incomingVariants.reduce((sum, v) => sum + v.stockOnHand, 0);
       }
 
       const category = p.category ? String(p.category).trim() : null;
@@ -126,9 +190,22 @@ export async function POST(req: NextRequest) {
                     create: parsedImages,
                   }
                 : undefined,
+            variants:
+              incomingVariants.length > 0
+                ? {
+                    create: incomingVariants.map((v) => ({
+                      title: v.title,
+                      options: v.options,
+                      priceKobo: v.priceKobo,
+                      stockOnHand: v.stockOnHand,
+                      imageUrl: v.imageUrl,
+                    })),
+                  }
+                : undefined,
           },
           include: {
             images: { orderBy: { position: "asc" } },
+            variants: { orderBy: { createdAt: "asc" } },
           },
         });
 

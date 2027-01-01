@@ -665,6 +665,9 @@ function ProductContent({
         }}
         businessName={businessName}
         storeSlug={storeSlug}
+        variant="base"
+        brandColor={brandColor}
+        logoUrl={logoUrl}
       />
     </div>
   );

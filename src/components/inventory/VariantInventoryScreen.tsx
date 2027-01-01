@@ -45,6 +45,27 @@ export function VariantInventoryScreen({
   const [adjustingVariant, setAdjustingVariant] = useState<VariantItem | null>(null);
   const [adjustDelta, setAdjustDelta] = useState("1");
   const [bulkStockInput, setBulkStockInput] = useState("");
+  const [filterQuery, setFilterQuery] = useState("");
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkPriceInput, setBulkPriceInput] = useState("");
+
+  const quickFilterValues = useMemo(() => {
+    const vals = new Set<string>();
+    for (const v of variants) {
+      if (v.options && typeof v.options === "object") {
+        for (const val of Object.values(v.options)) {
+          if (val && typeof val === "string") vals.add(val.trim());
+        }
+      }
+    }
+    return Array.from(vals);
+  }, [variants]);
+
+  const filteredVariants = useMemo(() => {
+    const q = filterQuery.trim().toLowerCase();
+    if (!q) return variants;
+    return variants.filter((v) => v.title.toLowerCase().includes(q));
+  }, [variants, filterQuery]);
 
   // Totals computed across all variants
   const totals = useMemo(() => {
@@ -84,13 +105,34 @@ export function VariantInventoryScreen({
   const handleApplyBulkStock = () => {
     const val = parseInt(bulkStockInput, 10);
     if (isNaN(val) || val < 0) return;
+    const targetIds = selectedIds.length > 0 ? new Set(selectedIds) : null;
     setVariants((prev) =>
       prev.map((v) => {
+        if (targetIds && !targetIds.has(v.id)) return v;
         const res = (v as any).stockReserved || 0;
         return { ...v, stockOnHand: Math.max(res, val) };
       })
     );
     setBulkStockInput("");
+  };
+
+  const handleApplyBulkPrice = () => {
+    const clean = bulkPriceInput.replace(/[^0-9.]/g, "").trim();
+    if (!clean) return;
+    const targetIds =
+      selectedIds.length > 0
+        ? new Set(selectedIds)
+        : new Set(filteredVariants.map((v) => v.id));
+    setVariants((prev) =>
+      prev.map((v) => (targetIds.has(v.id) ? { ...v, priceNaira: clean } : v))
+    );
+    setBulkPriceInput("");
+  };
+
+  const toggleSelectVariant = (id: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
   };
 
   const handleAdjustStock = (direction: 1 | -1) => {
@@ -200,37 +242,148 @@ export function VariantInventoryScreen({
           </p>
         </div>
 
-        {/* Bulk Stock Setter */}
+        {/* Filter + Bulk Price & Stock Controls */}
         {variants.length > 1 && (
-          <div className="rounded-2xl border border-neutral-200 bg-[#FAF9F6] p-3 mb-4 flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-neutral-800 shrink-0">
-              Set all stock:
-            </span>
-            <div className="flex items-center gap-2 flex-1 justify-end">
-              <input
-                type="number"
-                min={0}
-                inputMode="numeric"
-                value={bulkStockInput}
-                onChange={(e) => setBulkStockInput(e.target.value.replace(/[^0-9]/g, ""))}
-                placeholder="e.g. 10"
-                className="w-20 h-9 px-2.5 rounded-xl border border-neutral-300 bg-white text-xs font-bold text-center text-neutral-950 outline-none focus:border-[#00A859]"
-              />
-              <button
-                type="button"
-                disabled={!bulkStockInput.trim()}
-                onClick={handleApplyBulkStock}
-                className="h-9 px-3 rounded-xl bg-neutral-900 hover:bg-neutral-800 disabled:opacity-40 text-white text-xs font-bold cursor-pointer shrink-0"
-              >
-                Apply to all
-              </button>
+          <div className="rounded-2xl border border-neutral-200 bg-[#FAF9F6] p-3.5 mb-4 space-y-3">
+            {/* Filter by option value (e.g. 3XL, Black) */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <input
+                  type="text"
+                  value={filterQuery}
+                  onChange={(e) => setFilterQuery(e.target.value)}
+                  placeholder="Filter variants (e.g. 3XL, Black)"
+                  className="flex-1 h-9 px-3 rounded-xl border border-neutral-300 bg-white text-xs font-medium text-neutral-950 placeholder:text-neutral-400 outline-none focus:border-[#00A859]"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const shownIds = filteredVariants.map((v) => v.id);
+                    const allSelected =
+                      shownIds.length > 0 &&
+                      shownIds.every((id) => selectedIds.includes(id));
+                    if (allSelected) {
+                      setSelectedIds((prev) =>
+                        prev.filter((id) => !shownIds.includes(id))
+                      );
+                    } else {
+                      setSelectedIds((prev) =>
+                        Array.from(new Set([...prev, ...shownIds]))
+                      );
+                    }
+                  }}
+                  className="h-9 px-2.5 rounded-xl border border-neutral-300 bg-white text-[11px] font-bold text-neutral-800 hover:bg-neutral-50 cursor-pointer shrink-0"
+                >
+                  {filteredVariants.length > 0 &&
+                  filteredVariants.every((v) => selectedIds.includes(v.id))
+                    ? "Untick shown"
+                    : `Tick shown (${filteredVariants.length})`}
+                </button>
+              </div>
+
+              {quickFilterValues.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {filterQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setFilterQuery("")}
+                      className="px-2.5 py-1 rounded-full bg-neutral-200 text-neutral-700 text-[11px] font-bold cursor-pointer"
+                    >
+                      All
+                    </button>
+                  )}
+                  {quickFilterValues.map((val) => {
+                    const active = filterQuery.toLowerCase() === val.toLowerCase();
+                    return (
+                      <button
+                        key={val}
+                        type="button"
+                        onClick={() => setFilterQuery(active ? "" : val)}
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-bold border cursor-pointer transition-colors ${
+                          active
+                            ? "bg-neutral-900 text-white border-neutral-900"
+                            : "bg-white text-neutral-700 border-neutral-200 hover:border-neutral-400"
+                        }`}
+                      >
+                        {val}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Bulk Price Override */}
+            <div className="flex items-center justify-between gap-2 pt-2 border-t border-neutral-200/70">
+              <span className="text-xs font-bold text-neutral-800 shrink-0">
+                {selectedIds.length > 0
+                  ? `Price (${selectedIds.length} ticked):`
+                  : filterQuery
+                  ? `Price (${filteredVariants.length} shown):`
+                  : "Set all price:"}
+              </span>
+              <div className="flex items-center gap-2 flex-1 justify-end">
+                <div className="relative">
+                  <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-neutral-500">
+                    ₦
+                  </span>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    value={bulkPriceInput}
+                    onChange={(e) =>
+                      setBulkPriceInput(e.target.value.replace(/[^0-9.]/g, ""))
+                    }
+                    placeholder="e.g. 18000"
+                    className="w-24 h-9 pl-6 pr-2 rounded-xl border border-neutral-300 bg-white text-xs font-bold text-neutral-950 outline-none focus:border-[#00A859]"
+                  />
+                </div>
+                <button
+                  type="button"
+                  disabled={!bulkPriceInput.trim()}
+                  onClick={handleApplyBulkPrice}
+                  className="h-9 px-3 rounded-xl bg-[#00A859] hover:bg-[#00964E] disabled:opacity-40 text-white text-xs font-bold cursor-pointer shrink-0"
+                >
+                  Apply price
+                </button>
+              </div>
+            </div>
+
+            {/* Bulk Stock Setter */}
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold text-neutral-800 shrink-0">
+                {selectedIds.length > 0
+                  ? `Stock (${selectedIds.length} ticked):`
+                  : "Set all stock:"}
+              </span>
+              <div className="flex items-center gap-2 flex-1 justify-end">
+                <input
+                  type="number"
+                  min={0}
+                  inputMode="numeric"
+                  value={bulkStockInput}
+                  onChange={(e) =>
+                    setBulkStockInput(e.target.value.replace(/[^0-9]/g, ""))
+                  }
+                  placeholder="e.g. 10"
+                  className="w-24 h-9 px-2.5 rounded-xl border border-neutral-300 bg-white text-xs font-bold text-center text-neutral-950 outline-none focus:border-[#00A859]"
+                />
+                <button
+                  type="button"
+                  disabled={!bulkStockInput.trim()}
+                  onClick={handleApplyBulkStock}
+                  className="h-9 px-3 rounded-xl bg-neutral-900 hover:bg-neutral-800 disabled:opacity-40 text-white text-xs font-bold cursor-pointer shrink-0"
+                >
+                  Apply stock
+                </button>
+              </div>
             </div>
           </div>
         )}
 
         {/* List of Variant Accordion Cards */}
         <div className="space-y-3.5 mb-8">
-          {variants.map((v) => {
+          {filteredVariants.map((v) => {
             const isExpanded = expandedId === v.id;
             const reserved = (v as any).stockReserved || 0;
             const available = Math.max(0, (v.stockOnHand || 0) - reserved);
@@ -244,11 +397,21 @@ export function VariantInventoryScreen({
                 key={v.id}
                 className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-xs transition-all"
               >
-                {/* Header Row */}
-                <div className="flex items-center justify-between mb-1.5">
-                  <p className="text-[15px] font-bold text-neutral-900">
-                    {v.title}
-                  </p>
+                {/* Header Row with Checkbox */}
+                <div className="flex items-center justify-between mb-1.5 gap-2">
+                  <label className="flex items-center gap-2.5 min-w-0 cursor-pointer">
+                    {variants.length > 1 && (
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.includes(v.id)}
+                        onChange={() => toggleSelectVariant(v.id)}
+                        className="w-4 h-4 accent-[#00A859] rounded cursor-pointer shrink-0"
+                      />
+                    )}
+                    <p className="text-[15px] font-bold text-neutral-900 truncate">
+                      {v.title}
+                    </p>
+                  </label>
                   <span
                     className={`px-2.5 py-0.5 rounded-md text-[11px] font-bold ${
                       isOutOfStock

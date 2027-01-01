@@ -6,14 +6,17 @@ import {
   Check,
   Copy,
   ExternalLink,
+  Share2,
 } from "lucide-react";
 import { formatNairaFromKobo } from "@/lib/inventory";
 import type { InventoryProduct } from "@/app/inventory/InventoryClient";
+import { ProductShareModal } from "@/components/storefront/ProductShareModal";
 
 interface ProductPublishedScreenProps {
   product: InventoryProduct;
   storeSlug: string;
   storefrontUrl: string;
+  businessName?: string;
   onBackToInventory: () => void;
 }
 
@@ -21,9 +24,11 @@ export function ProductPublishedScreen({
   product,
   storeSlug,
   storefrontUrl,
+  businessName,
   onBackToInventory,
 }: ProductPublishedScreenProps) {
   const [copied, setCopied] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
 
   const photoUrl = product.images[0]?.url;
   const productPath = `${storeSlug}.ondar.ng/p/${product.slug}`;
@@ -142,8 +147,17 @@ export function ProductPublishedScreen({
         <div className="space-y-3 mb-4">
           <button
             type="button"
-            onClick={handleViewProduct}
+            onClick={() => setShareOpen(true)}
             className="w-full h-[52px] rounded-2xl bg-[#00A859] hover:bg-[#00964E] text-white font-bold text-[15px] flex items-center justify-center gap-2 transition-all cursor-pointer shadow-sm active:scale-[0.99]"
+          >
+            <Share2 className="w-4 h-4 stroke-[2.5]" />
+            <span>Share product card</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleViewProduct}
+            className="w-full h-[52px] rounded-2xl bg-neutral-900 hover:bg-neutral-800 text-white font-bold text-[15px] flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-[0.99]"
           >
             <ExternalLink className="w-4 h-4 stroke-[2.5]" />
             <span>View product</span>
@@ -162,6 +176,20 @@ export function ProductPublishedScreen({
           You can edit product details or manage stock from Inventory any time.
         </p>
       </div>
+
+      <ProductShareModal
+        isOpen={shareOpen}
+        onClose={() => setShareOpen(false)}
+        businessName={businessName || storeSlug}
+        storeSlug={storeSlug}
+        productName={product.name}
+        productSlug={product.slug}
+        priceText={formatNairaFromKobo(product.priceKobo)}
+        category={product.category}
+        images={product.images}
+        displayUrl={productPath}
+        fullUrl={fullProductUrl}
+      />
     </div>
   );
 }

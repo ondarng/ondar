@@ -11,6 +11,7 @@ export interface StorefrontCanvasModalProps {
   initialBusinessName: string;
   initialDescription?: string | null;
   initialBannerUrl?: string | null;
+  initialBannerOverlayEnabled?: boolean;
   initialBrandColor?: string | null;
   initialTemplateId?: string | null;
   initialLogoUrl?: string | null;
@@ -21,6 +22,7 @@ export interface StorefrontCanvasModalProps {
     businessName: string;
     description: string;
     bannerUrl: string | null;
+    bannerOverlayEnabled?: boolean;
     brandColor: string;
     templateId: string;
   }) => void;
@@ -41,6 +43,7 @@ export function StorefrontCanvasModal({
   initialBusinessName,
   initialDescription,
   initialBannerUrl,
+  initialBannerOverlayEnabled = true,
   initialBrandColor,
   initialTemplateId = "default",
   initialLogoUrl,
@@ -55,6 +58,9 @@ export function StorefrontCanvasModal({
   const [businessName, setBusinessName] = useState(initialBusinessName || "My Store");
   const [description, setDescription] = useState(initialDescription || "");
   const [bannerImage, setBannerImage] = useState<string | null>(initialBannerUrl || null);
+  const [bannerOverlayEnabled, setBannerOverlayEnabled] = useState<boolean>(
+    initialBannerOverlayEnabled
+  );
   const [brandColor, setBrandColor] = useState<string>(initialBrandColor || "#14110F");
   const [templateId, setTemplateId] = useState<"default" | "fashion">(
     initialTemplateId === "fashion" ? "fashion" : "default"
@@ -132,6 +138,7 @@ export function StorefrontCanvasModal({
           description: description.trim(),
           brandColor,
           bannerImageUrl: bannerImage,
+          bannerOverlayEnabled,
         }),
       });
 
@@ -143,6 +150,7 @@ export function StorefrontCanvasModal({
             businessName: businessName.trim(),
             description: description.trim(),
             bannerUrl: bannerImage,
+            bannerOverlayEnabled,
             brandColor,
             templateId,
           });
@@ -414,6 +422,50 @@ export function StorefrontCanvasModal({
               <p className="text-[11px] text-neutral-500 mt-1">
                 If left empty, your store automatically shows your first active product photo.
               </p>
+            </div>
+
+            <div className="pt-2 space-y-1.5">
+              <label className="block text-xs font-bold text-neutral-900">
+                Banner style
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setBannerOverlayEnabled(true)}
+                  className={`p-2.5 rounded-xl border text-left cursor-pointer transition-colors ${
+                    bannerOverlayEnabled
+                      ? "border-neutral-950 bg-neutral-950 text-white"
+                      : "border-neutral-200 bg-white text-neutral-700 hover:border-neutral-400"
+                  }`}
+                >
+                  <div className="text-xs font-bold">Ondar Overlay</div>
+                  <div
+                    className={`text-[10.5px] mt-0.5 ${
+                      bannerOverlayEnabled ? "text-white/75" : "text-neutral-500"
+                    }`}
+                  >
+                    Text + subtle dimming
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBannerOverlayEnabled(false)}
+                  className={`p-2.5 rounded-xl border text-left cursor-pointer transition-colors ${
+                    !bannerOverlayEnabled
+                      ? "border-neutral-950 bg-neutral-950 text-white"
+                      : "border-neutral-200 bg-white text-neutral-700 hover:border-neutral-400"
+                  }`}
+                >
+                  <div className="text-xs font-bold">Clean Banner</div>
+                  <div
+                    className={`text-[10.5px] mt-0.5 ${
+                      !bannerOverlayEnabled ? "text-white/75" : "text-neutral-500"
+                    }`}
+                  >
+                    Full control, no overlay
+                  </div>
+                </button>
+              </div>
             </div>
           </div>
 

@@ -55,6 +55,7 @@ export async function POST() {
     const BATCH_LIMIT = 15;
     let migrated = 0;
     let failed = 0;
+    let lastError: string | null = null;
 
     // 1. ProductImage batch
     const productImages = await prisma.productImage.findMany({
@@ -71,9 +72,11 @@ export async function POST() {
           migrated++;
         } else {
           failed++;
+          lastError = "Product upload returned non-HTTPS URL";
         }
-      } catch {
+      } catch (err: unknown) {
         failed++;
+        lastError = err instanceof Error ? err.message : String(err);
       }
     }
 
@@ -94,9 +97,11 @@ export async function POST() {
             migrated++;
           } else {
             failed++;
+            lastError = "Variant upload returned non-HTTPS URL";
           }
-        } catch {
+        } catch (err: unknown) {
           failed++;
+          lastError = err instanceof Error ? err.message : String(err);
         }
       }
     }
@@ -123,9 +128,11 @@ export async function POST() {
             migrated++;
           } else {
             failed++;
+            lastError = "Logo upload returned non-HTTPS URL";
           }
-        } catch {
+        } catch (err: unknown) {
           failed++;
+          lastError = err instanceof Error ? err.message : String(err);
         }
       }
       if (p.bannerImageUrl?.startsWith("data:image/")) {
@@ -136,9 +143,11 @@ export async function POST() {
             migrated++;
           } else {
             failed++;
+            lastError = "Banner upload returned non-HTTPS URL";
           }
-        } catch {
+        } catch (err: unknown) {
           failed++;
+          lastError = err instanceof Error ? err.message : String(err);
         }
       }
       if (Object.keys(data).length > 0) {
@@ -147,7 +156,7 @@ export async function POST() {
     }
 
     const remaining = await countRemainingBase64Images();
-    return NextResponse.json({ success: true, migrated, failed, remaining });
+    return NextResponse.json({ success: true, migrated, failed, lastError, remaining });
   } catch (error) {
     return handleApiError(error, "POST /api/admin/migrate-cloudinary error:");
   }

@@ -490,6 +490,8 @@ export function AdminDashboardClient({ initialAuthenticated }: { initialAuthenti
           setMigrateStatus(
             left === 0
               ? `Done (${totalMigrated} moved)`
+              : data.lastError
+              ? `Error: ${String(data.lastError).slice(0, 80)}`
               : `Moved ${totalMigrated}, ${left} left`
           );
           break;

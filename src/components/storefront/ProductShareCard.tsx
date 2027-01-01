@@ -226,7 +226,7 @@ export const ProductShareCard = React.forwardRef<
                 <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-neutral-400">
                   Shop piece
                 </p>
-                <p className="text-[11px] font-bold text-neutral-900 truncate mt-0.5">
+                <p className="text-[10.5px] font-bold text-neutral-900 break-all leading-snug mt-0.5">
                   {displayUrl}
                 </p>
               </div>
@@ -373,7 +373,7 @@ export const ProductShareCard = React.forwardRef<
               </p>
               <p
                 style={{ color: accent.accentHex }}
-                className="text-[11px] font-extrabold truncate"
+                className="text-[10.5px] font-extrabold break-all leading-snug"
               >
                 {displayUrl}
               </p>

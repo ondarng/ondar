@@ -119,14 +119,12 @@ function StorefrontPromoBannerInner({
 
       {hasActivePromo && promo && (
         <div className="bg-[#14110F] text-white px-4 py-2.5 text-xs border-b border-[#2B2622]">
-          <div className="max-w-[440px] mx-auto flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <span className="font-semibold truncate">{headline}</span>
-              {promo.appliesToCategory && (
-                <span className="text-[10px] text-white/70 hidden sm:inline">
-                  ({promo.appliesToCategory})
-                </span>
-              )}
+          <div className="max-w-[440px] mx-auto flex items-center justify-between gap-2.5">
+            <div className="flex-1 min-w-0 overflow-hidden whitespace-nowrap">
+              <div className="animate-ondar-marquee font-semibold">
+                {headline}
+                {promo.appliesToCategory ? ` (${promo.appliesToCategory})` : ""}
+              </div>
             </div>
 
             <div className="flex items-center gap-2 shrink-0 ml-auto">

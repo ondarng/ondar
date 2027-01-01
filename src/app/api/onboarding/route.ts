@@ -2,6 +2,7 @@ import { handleApiError } from '@/lib/apiError';
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentMerchant } from "@/lib/auth";
 import { validateImageInput } from "@/lib/imageValidation";
+import { uploadImageDataUrlToCloudinary } from "@/lib/cloudinary";
 import { prisma } from "@/lib/prisma";
 import { CONFIG } from "@/lib/config";
 import { resolveBankAccount } from "@/lib/paystack";
@@ -154,11 +155,15 @@ export async function POST(req: NextRequest) {
         );
       }
 
+      const uploadedLogoUrl = logoCheck.value
+        ? await uploadImageDataUrlToCloudinary(logoCheck.value, "logos")
+        : logoCheck.value;
+
       await prisma.businessProfile.update({
         where: { merchantId: merchant.id },
         data: {
           description: description?.trim() || null,
-          logoUrl: logoCheck.value,
+          logoUrl: uploadedLogoUrl,
           whatsappNumber: phoneCheck.normalized,
           city: city.trim(),
           state: state.trim(),
@@ -239,6 +244,10 @@ export async function POST(req: NextRequest) {
         orderBy: { createdAt: "asc" },
       });
 
+      const uploadedPhotoUrl = photoCheck.value
+        ? await uploadImageDataUrlToCloudinary(photoCheck.value, "products")
+        : photoCheck.value;
+
       let product;
       if (existingProduct) {
         product = await prisma.product.update({
@@ -252,12 +261,12 @@ export async function POST(req: NextRequest) {
           },
         });
 
-        if (photoCheck.value) {
+        if (uploadedPhotoUrl) {
           await prisma.productImage.deleteMany({ where: { productId: product.id } });
           await prisma.productImage.create({
             data: {
               productId: product.id,
-              url: photoCheck.value,
+              url: uploadedPhotoUrl,
               position: 0,
             },
           });
@@ -271,9 +280,9 @@ export async function POST(req: NextRequest) {
             priceKobo,
             stockOnHand: parsedStock,
             status: "ACTIVE",
-            images: photoCheck.value
+            images: uploadedPhotoUrl
               ? {
-                  create: [{ url: photoUrl, position: 0 }],
+                  create: [{ url: uploadedPhotoUrl, position: 0 }],
                 }
               : undefined,
           },

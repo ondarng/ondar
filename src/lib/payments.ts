@@ -1,5 +1,6 @@
 import { PaymentStatus, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { sendPushToMerchant } from "@/lib/pushNotifications";
 
 export type MarkPaidResult = "paid" | "already_processed" | "mismatch" | "not_found";
 
@@ -13,7 +14,15 @@ export async function markOrderPaid(
   amountKobo: bigint,
   currency: string
 ): Promise<MarkPaidResult> {
-  return prisma.$transaction(async (tx) => {
+  let pushPayload: {
+    merchantId: string;
+    orderId: string;
+    orderNumber: number;
+    totalKobo: bigint;
+    customerName: string;
+  } | null = null;
+
+  const result: MarkPaidResult = await prisma.$transaction(async (tx) => {
     const order = await tx.order.findUnique({
       where: { id: orderId },
       include: { lines: true },
@@ -149,6 +158,31 @@ export async function markOrderPaid(
     await tx.orderEvent.create({
       data: { orderId, fromStatus: order.orderStatus, toStatus: nextStatus, actor: "payment-service", note: `Verified payment ${reference}.` },
     });
+    pushPayload = {
+      merchantId: order.merchantId,
+      orderId: order.id,
+      orderNumber: order.orderNumber,
+      totalKobo: order.totalKobo,
+      customerName: order.customerName,
+    };
     return "paid";
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+
+  if (result === "paid" && pushPayload) {
+    const info = pushPayload as {
+      merchantId: string;
+      orderId: string;
+      orderNumber: number;
+      totalKobo: bigint;
+      customerName: string;
+    };
+    await sendPushToMerchant(info.merchantId, {
+      title: `Payment Confirmed — Order #${info.orderNumber}`,
+      body: `${info.customerName} paid ₦${(Number(info.totalKobo) / 100).toLocaleString("en-NG")} via Paystack.`,
+      url: "/orders",
+      tag: `paid-${info.orderId}`,
+    });
+  }
+
+  return result;
 }

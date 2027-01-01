@@ -2,6 +2,7 @@ import { handleApiError } from '@/lib/apiError';
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentMerchant } from "@/lib/auth";
 import { validateImageInput } from "@/lib/imageValidation";
+import { uploadImageDataUrlToCloudinary } from "@/lib/cloudinary";
 import { prisma } from "@/lib/prisma";
 import { RESERVED_SLUGS } from "@/lib/reservedSlugs";
 import { validateAndNormalizeCustomerPhone } from "@/lib/phone";
@@ -135,6 +136,16 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const uploadedLogoUrl =
+      logoUrl !== undefined && logoCheck.value
+        ? await uploadImageDataUrlToCloudinary(logoCheck.value, "logos")
+        : logoCheck.value;
+
+    const uploadedBannerUrl =
+      bannerImageUrl !== undefined && bannerCheck.value
+        ? await uploadImageDataUrlToCloudinary(bannerCheck.value, "banners")
+        : bannerCheck.value;
+
     let normalizedBrandColor: string | null | undefined;
     if (brandColor !== undefined) {
       const trimmedColor = typeof brandColor === "string" ? brandColor.trim() : "";
@@ -196,7 +207,7 @@ export async function POST(req: NextRequest) {
         ...(businessName !== undefined ? { businessName: businessName?.trim() || undefined } : {}),
         ...(validatedSlug !== undefined ? { slug: validatedSlug } : {}),
         ...(description !== undefined ? { description: description?.trim() || null } : {}),
-        ...(logoUrl !== undefined ? { logoUrl: logoCheck.value } : {}),
+        ...(logoUrl !== undefined ? { logoUrl: uploadedLogoUrl } : {}),
         ...(normalizedWhatsapp !== undefined ? { whatsappNumber: normalizedWhatsapp } : {}),
         ...(normalizedSecondary !== undefined ? { secondaryPhone: normalizedSecondary } : {}),
         ...(publicEmail !== undefined ? { publicEmail: publicEmail?.trim() || null } : {}),
@@ -211,7 +222,7 @@ export async function POST(req: NextRequest) {
         ...(typeof showOpenStatus === "boolean" ? { showOpenStatus } : {}),
         ...(dispatchNote !== undefined ? { dispatchNote: dispatchNote?.trim() || null } : {}),
         ...(normalizedBrandColor !== undefined ? { brandColor: normalizedBrandColor } : {}),
-        ...(bannerImageUrl !== undefined ? { bannerImageUrl: bannerCheck.value } : {}),
+        ...(bannerImageUrl !== undefined ? { bannerImageUrl: uploadedBannerUrl } : {}),
         ...(typeof bannerOverlayEnabled === "boolean" ? { bannerOverlayEnabled } : {}),
         ...(templateId !== undefined ? { templateId } : {}),
       },
@@ -224,7 +235,7 @@ export async function POST(req: NextRequest) {
             .trim()
             .replace(/[^a-z0-9-]/g, "") || `shop-${Date.now()}`,
         description: description?.trim() || null,
-        logoUrl: logoUrl || null,
+        logoUrl: uploadedLogoUrl || null,
         whatsappNumber: whatsappNumber?.trim() || "",
         secondaryPhone: secondaryPhone?.trim() || null,
         publicEmail: publicEmail?.trim() || null,
@@ -236,7 +247,7 @@ export async function POST(req: NextRequest) {
         address: address?.trim() || null,
         returnPolicy: returnPolicy?.trim() || undefined,
         ...(normalizedBrandColor !== undefined ? { brandColor: normalizedBrandColor } : {}),
-        ...(bannerImageUrl !== undefined ? { bannerImageUrl: bannerCheck.value } : {}),
+        ...(bannerImageUrl !== undefined ? { bannerImageUrl: uploadedBannerUrl } : {}),
         ...(typeof bannerOverlayEnabled === "boolean" ? { bannerOverlayEnabled } : {}),
         ...(templateId !== undefined ? { templateId } : {}),
       },

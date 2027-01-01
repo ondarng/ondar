@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import * as Sentry from "@sentry/nextjs";
 import { getCurrentMerchant } from "@/lib/auth";
 import { validateImageInput } from "@/lib/imageValidation";
+import { uploadImageDataUrlToCloudinary } from "@/lib/cloudinary";
 import { prisma } from "@/lib/prisma";
 
 export async function POST(req: NextRequest) {
@@ -117,7 +118,7 @@ export async function POST(req: NextRequest) {
                 { status: vImgCheck.status }
               );
             }
-            vImageUrl = vImgCheck.value;
+            vImageUrl = await uploadImageDataUrlToCloudinary(vImgCheck.value, "variants");
           }
 
           incomingVariants.push({
@@ -166,7 +167,10 @@ export async function POST(req: NextRequest) {
           );
         }
         if (imgCheck.value) {
-          parsedImages.push({ url: imgCheck.value, position: parsedImages.length });
+          const uploadedUrl = await uploadImageDataUrlToCloudinary(imgCheck.value, "products");
+          if (uploadedUrl) {
+            parsedImages.push({ url: uploadedUrl, position: parsedImages.length });
+          }
         }
       }
 

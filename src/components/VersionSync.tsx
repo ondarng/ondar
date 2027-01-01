@@ -6,11 +6,15 @@ export function VersionSync() {
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    // Unregister any stale legacy service workers
+    // Unregister any stale legacy service workers, but keep the Ondar push worker (/sw.js)
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.getRegistrations().then((registrations) => {
         for (const reg of registrations) {
-          reg.unregister();
+          const scriptUrl =
+            reg.active?.scriptURL || reg.waiting?.scriptURL || reg.installing?.scriptURL || "";
+          if (!scriptUrl.endsWith("/sw.js")) {
+            reg.unregister();
+          }
         }
       });
     }

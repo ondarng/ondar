@@ -9,6 +9,7 @@ import { computeBillingBannerState } from "@/lib/billingBanner";
 import { evaluatePromoForSubtotal, adjustItemsAfterFlashDiscount, type PromoCartLine } from "@/lib/promo";
 import { formatTrackingCode } from "@/lib/trackingCode";
 import { sendCustomerOrderTrackingEmail, sendMerchantOrderAlertEmail } from "@/lib/orderEmails";
+import { sendPushToMerchant } from "@/lib/pushNotifications";
 import { getRequestOrigin } from "@/lib/urls";
 
 type RequestedItem = { productId?: unknown; variantId?: unknown; quantity?: unknown };
@@ -463,6 +464,12 @@ export async function POST(req: NextRequest) {
         deliveryArea: order.deliveryArea,
         type: "NEW_ORDER",
         ordersUrl: `${baseOrigin}/orders`,
+      }),
+      sendPushToMerchant(profile.merchantId, {
+        title: `New Order #${order.orderNumber} — ₦${(Number(order.totalKobo) / 100).toLocaleString("en-NG")}`,
+        body: `${order.customerName} placed an order on ${profile.businessName}.`,
+        url: "/orders",
+        tag: `order-${order.id}`,
       }),
       sendCustomerOrderTrackingEmail({
         toEmail: order.customerEmail,

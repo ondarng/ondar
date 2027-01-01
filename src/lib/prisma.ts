@@ -39,7 +39,7 @@ function createPrismaClient() {
   let connectionUrl = rawUrl.includes("sslmode=require")
     ? rawUrl.replace("sslmode=require", "sslmode=no-verify")
     : rawUrl;
-  if (connectionUrl.includes(".pooler.supabase.com:5432/")) {
+  if (process.env.NODE_ENV === "production" && connectionUrl.includes(".pooler.supabase.com:5432/")) {
     connectionUrl = connectionUrl.replace(".pooler.supabase.com:5432/", ".pooler.supabase.com:6543/");
   }
 
@@ -51,7 +51,7 @@ function createPrismaClient() {
       min: 0, // Serverless-safe: avoid stale idle sockets after PgBouncer server drops
       max: process.env.NODE_ENV === "production" ? 1 : 3, // 1 connection per serverless lambda to stay well under Supabase pool limits
       idleTimeoutMillis: process.env.NODE_ENV === "production" ? 1500 : 10000,
-      connectionTimeoutMillis: 10000, // 10s allowance for cross-region TLS handshakes
+      connectionTimeoutMillis: process.env.NODE_ENV === "production" ? 10000 : 20000, // Allow extra time for local cross-region DNS/TLS handshakes
       keepAlive: true,
       keepAliveInitialDelayMillis: 1000,
     });

@@ -86,6 +86,7 @@ model Merchant {
   promoCodes      PromoCode[]
   reviews         OrderReview[]
   debts           DebtRecord[]
+  pushSubscriptions PushSubscription[]
 }
 
 model BusinessProfile {
@@ -553,4 +554,18 @@ model DebtPayment {
 
   @@unique([debtId, idempotencyKey])
   @@index([debtId])
+}
+
+model PushSubscription {
+  id         String   @id @default(cuid())
+  merchantId String
+  merchant   Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  endpoint   String   @unique
+  p256dh     String
+  auth       String
+  userAgent  String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([merchantId])
 }

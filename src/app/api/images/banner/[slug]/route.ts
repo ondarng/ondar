@@ -25,6 +25,10 @@ export async function GET(
       return NextResponse.json({ error: "Banner not found" }, { status: 404 });
     }
 
+    if (/^https?:\/\//i.test(bannerUrl)) {
+      return NextResponse.redirect(bannerUrl, 302);
+    }
+
     // Never fetch arbitrary external URLs server-side (SSRF) and only serve stored raster data URLs.
     const match = RASTER_DATA_URL_RE.exec(bannerUrl);
     if (!match) {

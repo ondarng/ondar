@@ -2,6 +2,7 @@ import { handleApiError } from '@/lib/apiError';
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentMerchant } from "@/lib/auth";
 import { validateImageInput } from "@/lib/imageValidation";
+import { uploadImageDataUrlToCloudinary } from "@/lib/cloudinary";
 import { prisma } from "@/lib/prisma";
 import { getOwnedProduct } from "@/lib/owned";
 
@@ -147,7 +148,10 @@ export async function PATCH(
         if (!check.ok) {
           return NextResponse.json({ success: false, error: check.error }, { status: check.status });
         }
-        if (check.value) validatedImages.push(check.value);
+        if (check.value) {
+          const uploadedUrl = await uploadImageDataUrlToCloudinary(check.value, "products");
+          if (uploadedUrl) validatedImages.push(uploadedUrl);
+        }
       }
     }
 
@@ -157,15 +161,21 @@ export async function PATCH(
       if (!check.ok) {
         return NextResponse.json({ success: false, error: check.error }, { status: check.status });
       }
-      validatedPhotoUrl = check.value;
+      validatedPhotoUrl = check.value
+        ? await uploadImageDataUrlToCloudinary(check.value, "products")
+        : check.value;
     }
 
+    const uploadedVariantImageUrls: (string | null)[] = [];
     if (Array.isArray(body.variants)) {
       for (const v of body.variants) {
         const check = validateImageInput(v?.imageUrl, "Variant image");
         if (!check.ok) {
           return NextResponse.json({ success: false, error: check.error }, { status: check.status });
         }
+        uploadedVariantImageUrls.push(
+          check.value ? await uploadImageDataUrlToCloudinary(check.value, "variants") : null
+        );
       }
     }
 
@@ -202,7 +212,9 @@ export async function PATCH(
         });
         const matchedIds = new Set<string>();
 
-        for (const v of incomingVariants as any[]) {
+        for (let vIdx = 0; vIdx < incomingVariants.length; vIdx++) {
+          const v = incomingVariants[vIdx] as any;
+          const variantImgUrl = uploadedVariantImageUrls[vIdx] ?? (v.imageUrl || null);
           const title = String(v.title || "").trim() || "Default";
           const vp = v.priceNaira ? parseFloat(v.priceNaira) : NaN;
           const vc = v.costNaira ? parseFloat(v.costNaira) : NaN;
@@ -239,7 +251,7 @@ export async function PATCH(
                 priceKobo,
                 costKobo,
                 stockOnHand: parsedStock,
-                imageUrl: v.imageUrl || null,
+                imageUrl: variantImgUrl,
                 options: v.options || {},
               },
             });
@@ -253,7 +265,7 @@ export async function PATCH(
                 costKobo,
                 stockOnHand: parsedStock,
                 stockReserved: 0,
-                imageUrl: v.imageUrl || null,
+                imageUrl: variantImgUrl,
                 options: v.options || {},
               },
             });

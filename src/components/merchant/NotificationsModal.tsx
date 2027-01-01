@@ -13,6 +13,7 @@ import {
   Loader2,
   CheckCircle2,
 } from "lucide-react";
+import { PushNotificationToggle } from "./PushNotificationToggle";
 
 export interface MerchantAlert {
   id: string;
@@ -79,6 +80,7 @@ export function NotificationsModal({ isOpen, onClose }: NotificationsModalProps)
 
         {/* Content */}
         <div className="flex-1 overflow-y-auto py-3 space-y-2.5 my-1 pr-1">
+          <PushNotificationToggle />
           {isLoading ? (
             <div className="py-12 flex flex-col items-center justify-center text-neutral-400 gap-2">
               <Loader2 className="w-6 h-6 animate-spin text-[#00A859]" />

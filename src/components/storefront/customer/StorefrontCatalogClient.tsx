@@ -2,8 +2,9 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { Check, Plus, Search, X } from "lucide-react";
+import { Check, Plus, Search, Share2, X } from "lucide-react";
 import { handleProductImageError } from "@/lib/productImageUrl";
+import { ProductShareModal } from "./ProductShareModal";
 import { StorefrontHeader } from "./StorefrontHeader";
 import { StorefrontFooter } from "./StorefrontFooter";
 import { StorefrontFloatingWhatsapp } from "../StorefrontFloatingWhatsapp";
@@ -153,6 +154,7 @@ function StorefrontCatalogInner({
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [justAddedId, setJustAddedId] = useState<string | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [shareProduct, setShareProduct] = useState<CatalogProduct | null>(null);
   const [variantSheetProduct, setVariantSheetProduct] = useState<CatalogProduct | null>(null);
   const [sheetSelection, setSheetSelection] = useState<FashionVariantSelection>({
     color: null,
@@ -557,6 +559,19 @@ function StorefrontCatalogInner({
                         </span>
                       ) : null}
 
+                      <button
+                        type="button"
+                        aria-label={`Share ${p.name}`}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setShareProduct(p);
+                        }}
+                        className="absolute top-2.5 right-2.5 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-neutral-700 hover:text-neutral-950 shadow-sm border border-neutral-200/70 flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
+                      >
+                        <Share2 className="w-3.5 h-3.5" />
+                      </button>
+
                       {!soldOut && !p.isPreorder && (
                         <button
                           type="button"
@@ -918,6 +933,36 @@ function StorefrontCatalogInner({
         twitter={twitter}
         returnPolicy={returnPolicy}
       />
+
+      {shareProduct && (
+        <ProductShareModal
+          isOpen={Boolean(shareProduct)}
+          onClose={() => setShareProduct(null)}
+          product={(() => {
+            const flash = computeFlashSaleUnitPrice(
+              shareProduct.priceKobo,
+              shareProduct.category,
+              activeFlashPromo,
+              shareProduct.id
+            );
+            return {
+              name: shareProduct.name,
+              slug: shareProduct.slug,
+              priceKobo: String(flash.effectiveKobo),
+              compareAtPriceKobo: flash.hasFlashDiscount
+                ? shareProduct.priceKobo
+                : shareProduct.compareAtKobo,
+              imageUrl: shareProduct.images?.[0]?.url,
+              category: shareProduct.category,
+            };
+          })()}
+          businessName={businessName}
+          storeSlug={storeSlug}
+          variant="base"
+          brandColor={brandColor}
+          logoUrl={logoUrl}
+        />
+      )}
     </div>
   );
 }

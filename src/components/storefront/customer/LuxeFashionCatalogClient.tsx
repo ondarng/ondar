@@ -14,8 +14,10 @@ import {
   FileText,
   Clock,
   Heart,
+  Share2,
 } from "lucide-react";
 import { CartProvider, useCart } from "@/context/StorefrontCartContext";
+import { ProductShareModal } from "./ProductShareModal";
 import { StorefrontSocialLinks } from "../StorefrontSocialLinks";
 import { StorefrontFloatingWhatsapp } from "../StorefrontFloatingWhatsapp";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
@@ -69,6 +71,7 @@ function LuxeFashionCatalogContent({
   const [searchQuery, setSearchQuery] = useState("");
   const [showSearch, setShowSearch] = useState(false);
   const [likedProductIds, setLikedProductIds] = useState<Record<string, boolean>>({});
+  const [shareProduct, setShareProduct] = useState<CatalogProduct | null>(null);
 
   const storeUrl = previewTemplate ? `/s/${storeSlug}?previewTemplate=${previewTemplate}` : `/s/${storeSlug}`;
   const cartUrl = previewTemplate ? `/s/${storeSlug}/cart?previewTemplate=${previewTemplate}` : `/s/${storeSlug}/cart`;
@@ -417,6 +420,20 @@ function LuxeFashionCatalogContent({
                     />
                   </button>
 
+                  {/* Share Product Card Trigger */}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setShareProduct(p);
+                    }}
+                    className="absolute top-11 right-2.5 w-7 h-7 rounded-full bg-white/80 backdrop-blur-md flex items-center justify-center text-neutral-700 hover:text-neutral-950 hover:bg-white transition-all shadow-xs cursor-pointer active:scale-90"
+                    aria-label={`Share ${p.name}`}
+                  >
+                    <Share2 className="w-3.5 h-3.5 stroke-[2]" />
+                  </button>
+
                   {/* Quick View / Add Floating Action Button on Hover */}
                   {!isOutOfStock && (
                     <button
@@ -587,6 +604,25 @@ function LuxeFashionCatalogContent({
         businessName={businessName}
         bottomOffsetClass="bottom-6"
       />
+
+      {shareProduct && (
+        <ProductShareModal
+          isOpen={Boolean(shareProduct)}
+          onClose={() => setShareProduct(null)}
+          product={{
+            name: shareProduct.name,
+            slug: shareProduct.slug,
+            priceKobo: shareProduct.priceKobo,
+            compareAtPriceKobo: shareProduct.compareAtKobo,
+            imageUrl: shareProduct.images?.[0]?.url,
+            category: shareProduct.category,
+          }}
+          businessName={businessName}
+          storeSlug={storeSlug}
+          variant="fashion-editorial"
+          logoUrl={logoUrl}
+        />
+      )}
     </div>
   );
 }

@@ -25,6 +25,10 @@ export async function GET(
       return NextResponse.json({ error: "Logo not found" }, { status: 404 });
     }
 
+    if (/^https?:\/\//i.test(logoUrl)) {
+      return NextResponse.redirect(logoUrl, 302);
+    }
+
     // Never fetch arbitrary external URLs server-side (SSRF) and only serve stored raster data URLs.
     const match = RASTER_DATA_URL_RE.exec(logoUrl);
     if (!match) {

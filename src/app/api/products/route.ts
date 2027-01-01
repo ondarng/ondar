@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentMerchant } from "@/lib/auth";
 import { validateImageInput } from "@/lib/imageValidation";
+import { uploadImageDataUrlToCloudinary } from "@/lib/cloudinary";
 import { prisma } from "@/lib/prisma";
 import { handleApiError } from "@/lib/apiError";
 
@@ -143,7 +144,7 @@ export async function POST(req: NextRequest) {
           priceKobo: Number.isFinite(vp) && vp >= 0 ? BigInt(Math.round(vp * 100)) : null,
           costKobo: Number.isFinite(vc) && vc >= 0 ? BigInt(Math.round(vc * 100)) : null,
           stockOnHand: Number.isFinite(rawStock) && rawStock >= 0 ? Math.floor(rawStock) : 0,
-          imageUrl: vImgCheck.value,
+          imageUrl: await uploadImageDataUrlToCloudinary(vImgCheck.value, "variants"),
           options: v.options || {},
         });
       }
@@ -162,7 +163,10 @@ export async function POST(req: NextRequest) {
           return NextResponse.json({ success: false, error: check.error }, { status: check.status });
         }
         if (check.value) {
-          imagesToCreate.push({ url: check.value, position: imagesToCreate.length });
+          const uploadedUrl = await uploadImageDataUrlToCloudinary(check.value, "products");
+          if (uploadedUrl) {
+            imagesToCreate.push({ url: uploadedUrl, position: imagesToCreate.length });
+          }
         }
       }
     } else {
@@ -172,7 +176,10 @@ export async function POST(req: NextRequest) {
           return NextResponse.json({ success: false, error: check.error }, { status: check.status });
         }
         if (check.value) {
-          imagesToCreate.push({ url: check.value, position: 0 });
+          const uploadedUrl = await uploadImageDataUrlToCloudinary(check.value, "products");
+          if (uploadedUrl) {
+            imagesToCreate.push({ url: uploadedUrl, position: 0 });
+          }
         }
       }
       if (Array.isArray(extraImages)) {

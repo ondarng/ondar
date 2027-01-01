@@ -468,6 +468,41 @@ export function AdminDashboardClient({ initialAuthenticated }: { initialAuthenti
     }
   };
 
+  const [isMigratingImages, setIsMigratingImages] = useState(false);
+  const [migrateStatus, setMigrateStatus] = useState<string | null>(null);
+
+  const handleMigrateCloudinary = async () => {
+    if (isMigratingImages) return;
+    setIsMigratingImages(true);
+    setMigrateStatus("Checking...");
+    let totalMigrated = 0;
+    try {
+      while (true) {
+        const res = await fetch("/api/admin/migrate-cloudinary", { method: "POST" });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          setMigrateStatus(data.error || "Migration failed");
+          break;
+        }
+        totalMigrated += data.migrated || 0;
+        const left = data.remaining?.total ?? 0;
+        if (left === 0 || ((data.migrated || 0) === 0 && (data.failed || 0) > 0)) {
+          setMigrateStatus(
+            left === 0
+              ? `Done (${totalMigrated} moved)`
+              : `Moved ${totalMigrated}, ${left} left`
+          );
+          break;
+        }
+        setMigrateStatus(`Moved ${totalMigrated} (${left} left)...`);
+      }
+    } catch {
+      setMigrateStatus("Network error");
+    } finally {
+      setIsMigratingImages(false);
+    }
+  };
+
   const handleLogout = async () => {
     try {
       await fetch("/api/admin/auth", { method: "DELETE" });
@@ -597,6 +632,16 @@ export function AdminDashboardClient({ initialAuthenticated }: { initialAuthenti
               <Mail className="w-3.5 h-3.5" />
               <span>Email</span>
             </Link>
+
+            <button
+              type="button"
+              onClick={handleMigrateCloudinary}
+              disabled={isMigratingImages}
+              title="Move remaining base64 images from Supabase to Cloudinary"
+              className="px-3 py-2 rounded-xl text-xs font-bold text-amber-300 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            >
+              <span>{migrateStatus || "Migrate Images"}</span>
+            </button>
 
             <button
               onClick={fetchMerchants}

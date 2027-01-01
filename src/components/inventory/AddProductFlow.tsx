@@ -1,7 +1,7 @@
 "use client";
 import * as Sentry from "@sentry/nextjs";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   ChevronDown,
@@ -65,6 +65,108 @@ export function AddProductFlow({
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [restoredDraft, setRestoredDraft] = useState(false);
+  const hydratedDraftRef = useRef(false);
+
+  const draftStorageKey = `ondar_add_product_draft_v1_${storeSlug}`;
+  const openStorageKey = `ondar_add_product_open_v1_${storeSlug}`;
+
+  const clearSavedDraft = () => {
+    try {
+      localStorage.removeItem(draftStorageKey);
+      localStorage.removeItem(openStorageKey);
+    } catch {
+      // ignore
+    }
+  };
+
+  // Restore unsaved product form after network error or browser reload
+  useEffect(() => {
+    try {
+      localStorage.setItem(openStorageKey, "1");
+      const raw = localStorage.getItem(draftStorageKey);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") {
+          if (typeof parsed.name === "string") setName(parsed.name);
+          if (typeof parsed.priceNaira === "string") setPriceNaira(parsed.priceNaira);
+          if (typeof parsed.trackStock === "boolean") setTrackStock(parsed.trackStock);
+          if (typeof parsed.startingStock === "string") setStartingStock(parsed.startingStock);
+          if (Array.isArray(parsed.images)) setImages(parsed.images);
+          if (parsed.optionalData && typeof parsed.optionalData === "object") {
+            setOptionalData((prev) => ({ ...prev, ...parsed.optionalData }));
+          }
+          if (Array.isArray(parsed.optionGroups)) setOptionGroups(parsed.optionGroups);
+          if (Array.isArray(parsed.variantItems)) setVariantItems(parsed.variantItems);
+          if (
+            parsed.name ||
+            parsed.priceNaira ||
+            (Array.isArray(parsed.images) && parsed.images.length > 0) ||
+            (Array.isArray(parsed.variantItems) && parsed.variantItems.length > 0)
+          ) {
+            setRestoredDraft(true);
+          }
+        }
+      }
+    } catch {
+      // ignore
+    } finally {
+      hydratedDraftRef.current = true;
+    }
+  }, [draftStorageKey, openStorageKey]);
+
+  // Auto-save form changes to localStorage
+  useEffect(() => {
+    if (!hydratedDraftRef.current || subView === "published") return;
+    const payload = {
+      name,
+      priceNaira,
+      trackStock,
+      startingStock,
+      images,
+      optionalData,
+      optionGroups,
+      variantItems,
+    };
+    try {
+      localStorage.setItem(draftStorageKey, JSON.stringify(payload));
+    } catch {
+      // If images exceed localStorage quota, still preserve all text & variants
+      try {
+        localStorage.setItem(
+          draftStorageKey,
+          JSON.stringify({ ...payload, images: [] })
+        );
+      } catch {
+        // ignore
+      }
+    }
+  }, [
+    draftStorageKey,
+    subView,
+    name,
+    priceNaira,
+    trackStock,
+    startingStock,
+    images,
+    optionalData,
+    optionGroups,
+    variantItems,
+  ]);
+
+  // Warn before accidental browser refresh/close when unsaved data exists
+  useEffect(() => {
+    const hasUnsaved =
+      subView !== "published" &&
+      Boolean(name.trim() || priceNaira.trim() || images.length > 0 || variantItems.length > 0);
+    if (!hasUnsaved) return;
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [subView, name, priceNaira, images.length, variantItems.length]);
 
   // Compute live auto-generated URL slug
   const productSlug = useMemo(() => {
@@ -201,6 +303,7 @@ export function AddProductFlow({
         return;
       }
 
+      clearSavedDraft();
       if (targetStatus === "ACTIVE") {
         setPublishedProduct(data.product);
         setSubView("published");
@@ -267,7 +370,10 @@ export function AddProductFlow({
         <div className="flex items-center justify-between mb-3">
           <button
             type="button"
-            onClick={onBack}
+            onClick={() => {
+              clearSavedDraft();
+              onBack();
+            }}
             className="p-1 -ml-1 text-neutral-900 hover:text-neutral-600 transition-colors cursor-pointer"
             aria-label="Back"
           >
@@ -280,7 +386,10 @@ export function AddProductFlow({
 
           <button
             type="button"
-            onClick={onBack}
+            onClick={() => {
+              clearSavedDraft();
+              onBack();
+            }}
             className="text-[15px] font-semibold text-[#00A859] hover:text-[#00964E] transition-colors cursor-pointer"
           >
             Cancel
@@ -291,6 +400,38 @@ export function AddProductFlow({
         <p className="text-[14px] text-neutral-500 font-normal mb-6">
           A few essentials, then you’re ready to sell.
         </p>
+
+        {restoredDraft && (
+          <div className="mb-4 p-3 rounded-2xl bg-[#ECFDF5] border border-[#A7F3D0] flex items-center justify-between gap-2 text-xs text-[#065F46]">
+            <span className="font-semibold">
+              Restored your unsaved product draft.
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                clearSavedDraft();
+                setName("");
+                setPriceNaira("");
+                setStartingStock("");
+                setImages([]);
+                setOptionGroups([]);
+                setVariantItems([]);
+                setOptionalData({
+                  description: "",
+                  costPriceNaira: "",
+                  category: "",
+                  sku: "",
+                  lowStockThreshold: "",
+                  extraImages: [],
+                });
+                setRestoredDraft(false);
+              }}
+              className="font-bold underline shrink-0 cursor-pointer"
+            >
+              Discard
+            </button>
+          </div>
+        )}
 
         {error && (
           <div className="mb-5 p-3.5 rounded-2xl bg-red-50 text-red-700 text-xs font-medium border border-red-200">

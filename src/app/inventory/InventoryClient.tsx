@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -21,7 +21,8 @@ import { AddProductFlow } from "@/components/inventory/AddProductFlow";
 import { ProductDetailsScreen } from "@/components/inventory/ProductDetailsScreen";
 import { CustomCheckoutModal } from "@/components/inventory/CustomCheckoutModal";
 import { BulkUploadModal } from "@/components/inventory/BulkUploadModal";
-import { FileSpreadsheet } from "lucide-react";
+import { WhatsappImportModal } from "@/components/inventory/WhatsappImportModal";
+import { FileSpreadsheet, MessageCircle } from "lucide-react";
 import { Link2 } from "lucide-react";
 import {
   availableStock,
@@ -87,6 +88,7 @@ export function InventoryClient({
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [isCustomCheckoutOpen, setIsCustomCheckoutOpen] = useState(false);
   const [isBulkUploadOpen, setIsBulkUploadOpen] = useState(false);
+  const [isWhatsappImportOpen, setIsWhatsappImportOpen] = useState(false);
   const [draftSearch, setDraftSearch] = useState("");
   const [statuses, setStatuses] = useState<ProductStatusValue[]>([]);
   const [draftStatuses, setDraftStatuses] = useState<ProductStatusValue[]>([]);
@@ -163,6 +165,17 @@ export function InventoryClient({
     }
     return businessName.toLowerCase().replace(/[^a-z0-9]/g, "-").replace(/-+/g, "-") || "adas-everyday";
   }, [fullStoreUrl, businessName]);
+
+  // Reopen Add Product automatically if the page reloaded mid-upload
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(`ondar_add_product_open_v1_${storeSlug}`) === "1") {
+        setIsAddProductOpen(true);
+      }
+    } catch {
+      // ignore
+    }
+  }, [storeSlug]);
 
   const handleInitiateAddProduct = () => {
     const neverShow =
@@ -327,8 +340,20 @@ export function InventoryClient({
     return (
       <AddProductFlow
         storeSlug={storeSlug}
-        onBack={() => setIsAddProductOpen(false)}
+        onBack={() => {
+          try {
+            localStorage.removeItem(`ondar_add_product_open_v1_${storeSlug}`);
+          } catch {
+            // ignore
+          }
+          setIsAddProductOpen(false);
+        }}
         onSuccess={(created) => {
+          try {
+            localStorage.removeItem(`ondar_add_product_open_v1_${storeSlug}`);
+          } catch {
+            // ignore
+          }
           setProducts((prev) => [
             {
               ...created,
@@ -513,6 +538,15 @@ export function InventoryClient({
                 <Link2 className="w-4 h-4 text-[#00A859]" />
                 Custom link
               </button>
+
+              <button
+                type="button"
+                onClick={() => setIsWhatsappImportOpen(true)}
+                className="h-12 rounded-2xl bg-white border border-neutral-200 hover:bg-neutral-50 text-neutral-800 font-bold text-xs flex items-center justify-center gap-1 cursor-pointer transition-colors"
+              >
+                <MessageCircle className="w-4 h-4 text-[#00A859]" />
+                WhatsApp
+              </button>
             </div>
 
             <div className="flex items-center justify-between mb-1">
@@ -629,6 +663,12 @@ export function InventoryClient({
         onClose={() => setIsCustomCheckoutOpen(false)}
         products={products}
         storeSlug={storeSlug}
+      />
+
+      <WhatsappImportModal
+        isOpen={isWhatsappImportOpen}
+        onClose={() => setIsWhatsappImportOpen(false)}
+        onSuccess={() => router.refresh()}
       />
 
       <MerchantBottomNav

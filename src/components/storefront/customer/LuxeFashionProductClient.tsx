@@ -16,6 +16,7 @@ import {
   ChevronRight,
   Heart,
 } from "lucide-react";
+import { getCloudinaryThumbUrl } from "@/lib/cloudinaryUrl";
 import { formatToWhatsappNumber, getWhatsappChatUrl } from "@/lib/phone";
 import { CartProvider, useCart } from "@/context/StorefrontCartContext";
 import { ProductShareModal } from "./ProductShareModal";
@@ -174,7 +175,7 @@ function LuxeFashionProductContent({
         {/* Full-width 4:5 Portrait Editorial Hero Canvas */}
         <div className="relative aspect-[4/5] w-full rounded-2xl overflow-hidden bg-[#ECE8DF] border border-[#E2DDD3]/60 shadow-xs">
           <img
-            src={currentImage.url}
+            src={getCloudinaryThumbUrl(currentImage.url, 1200)}
             alt={product.name}
             className="w-full h-full object-cover"
           />

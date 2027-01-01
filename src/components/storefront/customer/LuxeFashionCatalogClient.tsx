@@ -16,6 +16,7 @@ import {
   Heart,
   Share2,
 } from "lucide-react";
+import { getCloudinaryThumbUrl } from "@/lib/cloudinaryUrl";
 import { CartProvider, useCart } from "@/context/StorefrontCartContext";
 import { ProductShareModal } from "./ProductShareModal";
 import { StorefrontSocialLinks } from "../StorefrontSocialLinks";
@@ -233,7 +234,7 @@ function LuxeFashionCatalogContent({
         {logoUrl ? (
           <div className="relative aspect-[16/8] w-full overflow-hidden rounded-2xl bg-neutral-950 shadow-md group">
             <img
-              src={logoUrl}
+              src={getCloudinaryThumbUrl(logoUrl, 1200)}
               alt={businessName}
               className="w-full h-full object-cover opacity-85 group-hover:scale-102 transition-transform duration-700 ease-out"
             />
@@ -371,7 +372,7 @@ function LuxeFashionCatalogContent({
                   <Link href={productUrl} className="block w-full h-full relative overflow-hidden">
                     {photoUrl ? (
                       <img
-                        src={photoUrl}
+                        src={getCloudinaryThumbUrl(photoUrl, 600)}
                         alt={p.name}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
                         loading="lazy"

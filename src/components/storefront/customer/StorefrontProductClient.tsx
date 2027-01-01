@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Clock } from "lucide-react";
 import { handleProductImageError } from "@/lib/productImageUrl";
+import { getCloudinaryThumbUrl } from "@/lib/cloudinaryUrl";
 import { CONFIG } from "@/lib/config";
 import { resolveStorefrontAccent } from "@/lib/storefrontTheme";
 import { computeFlashSaleUnitPrice, type PublicFlashPromo } from "@/lib/flashSalePrice";
@@ -304,7 +305,7 @@ function ProductContent({
             <div className="mx-4 md:mx-0 aspect-[4/5] rounded-2xl overflow-hidden bg-[#F4F4F2] border border-neutral-200/60">
               {hasRealImages ? (
                 <img
-                  src={currentImage}
+                  src={getCloudinaryThumbUrl(currentImage, 1200)}
                   alt={product.name}
                   width={400}
                   height={500}
@@ -344,7 +345,7 @@ function ProductContent({
                     }`}
                   >
                     <img
-                      src={url}
+                      src={getCloudinaryThumbUrl(url, 200)}
                       alt={`${product.name} ${idx + 1}`}
                       width={56}
                       height={64}

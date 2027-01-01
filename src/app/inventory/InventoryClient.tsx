@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { MerchantBottomNav } from "@/components/merchant/MerchantBottomNav";
 import { MerchantTopBar } from "@/components/merchant/MerchantTopBar";
+import { getCloudinaryThumbUrl } from "@/lib/cloudinaryUrl";
 import { InventoryIntroScreen } from "@/components/inventory/InventoryIntroScreen";
 import { AddProductFlow } from "@/components/inventory/AddProductFlow";
 import { ProductDetailsScreen } from "@/components/inventory/ProductDetailsScreen";
@@ -929,7 +930,9 @@ function ProductRow({
 }) {
   const available = availableStock(product.stockOnHand, product.stockReserved);
   const stockState = getStockState(product);
-  const imageUrl = product.images[0]?.url || "/default-product.png";
+  const imageUrl = product.images[0]?.url
+    ? getCloudinaryThumbUrl(product.images[0].url, 300)
+    : "/default-product.png";
 
   return (
     <div className="flex items-start gap-3 py-4 relative group">

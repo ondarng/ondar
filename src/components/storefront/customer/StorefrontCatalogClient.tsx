@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { Check, Plus, Search, Share2, X } from "lucide-react";
 import { handleProductImageError } from "@/lib/productImageUrl";
+import { getCloudinaryThumbUrl } from "@/lib/cloudinaryUrl";
 import { ProductShareModal } from "./ProductShareModal";
 import { StorefrontHeader } from "./StorefrontHeader";
 import { StorefrontFooter } from "./StorefrontFooter";
@@ -350,7 +351,7 @@ function StorefrontCatalogInner({
           {!bannerOverlayEnabled && resolvedBannerImage ? (
             <section className="mb-4 rounded-2xl overflow-hidden border border-neutral-200 bg-neutral-100 aspect-[16/9] sm:aspect-[21/9]">
               <img
-                src={resolvedBannerImage}
+                src={getCloudinaryThumbUrl(resolvedBannerImage, 1200)}
                 alt={businessName}
                 loading="lazy"
                 decoding="async"
@@ -390,7 +391,7 @@ function StorefrontCatalogInner({
               {resolvedBannerImage && (
                 <div className="w-28 sm:w-36 shrink-0 bg-white/10 relative overflow-hidden">
                   <img
-                    src={resolvedBannerImage}
+                    src={getCloudinaryThumbUrl(resolvedBannerImage, 400)}
                     alt={businessName}
                     width={160}
                     height={160}
@@ -521,7 +522,7 @@ function StorefrontCatalogInner({
                     <div className="relative w-full aspect-[4/5] rounded-2xl overflow-hidden bg-[#F4F4F2] border border-neutral-200/60">
                       {firstImg ? (
                         <img
-                          src={firstImg}
+                          src={getCloudinaryThumbUrl(firstImg, 600)}
                           alt={p.name}
                           width={400}
                           height={500}
@@ -691,7 +692,7 @@ function StorefrontCatalogInner({
                       <div className="w-14 aspect-[4/5] rounded-xl overflow-hidden bg-[#F4F4F2] border border-neutral-200/70 shrink-0 flex items-center justify-center">
                         {sheetImg ? (
                           <img
-                            src={sheetImg}
+                            src={getCloudinaryThumbUrl(sheetImg, 200)}
                             alt={variantSheetProduct.name}
                             width={56}
                             height={70}

@@ -10,6 +10,7 @@ import { ProductShareModal } from "./ProductShareModal";
 import { StorefrontFloatingWhatsapp } from "../StorefrontFloatingWhatsapp";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 import type { ProductDetailProps } from "./StorefrontProductClient";
+import { getCloudinaryThumbUrl } from "@/lib/cloudinaryUrl";
 
 export function FashionProductClient(props: ProductDetailProps) {
   return (
@@ -152,7 +153,7 @@ function FashionProductContent({
         <div className="relative aspect-[3/4] w-full bg-[#E5E7EB] overflow-hidden mb-5">
           {product.images[0]?.url ? (
             <img
-              src={product.images[0].url}
+              src={getCloudinaryThumbUrl(product.images[0].url, 1200)}
               alt={product.name}
               className="w-full h-full object-cover object-top"
             />

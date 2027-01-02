@@ -34,8 +34,10 @@ const getCheckoutProfile = cache(async (slug: string) => {
   });
 });
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { slug } = await params;
+  const { custom, token } = await searchParams;
+  const customToken = custom || token;
   const profile = await getCheckoutProfile(slug);
   if (!profile) {
     return {
@@ -44,17 +46,58 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     };
   }
 
-  const title = `${profile.businessName} — Checkout | Ondar`;
-  const baseDesc =
+  let title = `${profile.businessName} — Checkout | Ondar`;
+  let baseDesc =
     profile.description?.trim() ||
     `Complete your order with ${profile.businessName}.`;
-  const description = `${baseDesc} | Ondar`;
-  const imageUrl =
+  let imageUrl =
     profile.logoUrl && profile.logoUrl.startsWith("https://")
       ? profile.logoUrl
       : profile.logoUrl
       ? `https://${slug}.ondar.ng/api/images/logo/${encodeURIComponent(slug)}`
       : `https://${slug}.ondar.ng/ondar-logo.png`;
+
+  if (customToken) {
+    try {
+      const link = await prisma.customCheckoutLink.findUnique({
+        where: { token: customToken },
+        select: { merchantId: true, totalKobo: true, items: true },
+      });
+      if (link && link.merchantId === profile.merchantId && Array.isArray(link.items) && link.items.length > 0) {
+        const firstItem = link.items[0] as { productId?: string; variantId?: string; name?: string; quantity?: number };
+        const totalNaira = Math.round(Number(link.totalKobo) / 100).toLocaleString("en-NG");
+        const itemName = firstItem?.name || "Agreed Order";
+        title = `${itemName} — ₦${totalNaira} | Ondar`;
+        baseDesc =
+          link.items.length > 1
+            ? `${itemName} + ${link.items.length - 1} more item(s) · ₦${totalNaira}`
+            : `${firstItem.quantity || 1}x ${itemName} · ₦${totalNaira}`;
+
+        if (firstItem?.productId) {
+          const prod = await prisma.product.findUnique({
+            where: { id: firstItem.productId },
+            include: {
+              images: { orderBy: { position: "asc" }, take: 1 },
+              variants: firstItem.variantId
+                ? { where: { id: firstItem.variantId }, select: { imageUrl: true }, take: 1 }
+                : false,
+            },
+          });
+          const variantImg = Array.isArray(prod?.variants) ? prod.variants[0]?.imageUrl : null;
+          if (variantImg && variantImg.startsWith("https://")) {
+            imageUrl = variantImg;
+          } else if (prod?.images?.[0]) {
+            const pubImg = getPublicProductImageUrl(prod.images[0]);
+            imageUrl = pubImg.startsWith("http") ? pubImg : `https://${slug}.ondar.ng${pubImg}`;
+          }
+        }
+      }
+    } catch {
+      // Fall back to merchant logo/description
+    }
+  }
+
+  const description = `${baseDesc} | Ondar`;
 
   return {
     title,
@@ -64,11 +107,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title,
       description,
       siteName: profile.businessName,
-      images: [{ url: imageUrl, alt: profile.businessName }],
+      images: [{ url: imageUrl, alt: title }],
       type: "website",
     },
     twitter: {
-      card: "summary",
+      card: "summary_large_image",
       title,
       description,
       images: [imageUrl],

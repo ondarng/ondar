@@ -195,9 +195,9 @@ function FashionCheckoutInner({
     if (placedOrderSnapshot) return placedOrderSnapshot.items;
     if (isCustomDeal && customCheckout?.items) {
       return customCheckout.items.map((it, idx) => ({
-        id: `${it.productId}-${idx}`,
+        id: it.variantId ? `${it.productId}-${it.variantId}` : `${it.productId}-${idx}`,
         productId: it.productId,
-        variantId: undefined as string | undefined,
+        variantId: it.variantId,
         productName: it.name,
         productSlug: it.slug || "product",
         imageUrl: it.imageUrl || "/sample-product.png",
@@ -244,15 +244,24 @@ function FashionCheckoutInner({
   const isPickupAvailable = Boolean(pickupEnabled);
   const isDeliveryAvailable = hasRealRates || deliveryEnabled || !isPickupAvailable;
 
+  const customFormCfg = isCustomDeal ? customCheckout?.customerConfig || null : null;
+  const showContact = customFormCfg?.showContact !== false;
+  const showEmail = customFormCfg?.showEmail !== false;
+  const showAddress = customFormCfg?.showAddress !== false;
+
   // Customer fields
-  const [fullName, setFullName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [email, setEmail] = useState("");
-  const [streetAddress, setStreetAddress] = useState("");
+  const [fullName, setFullName] = useState(customFormCfg?.prefillName || "");
+  const [phone, setPhone] = useState(customFormCfg?.prefillPhone || "");
+  const [email, setEmail] = useState(customFormCfg?.prefillEmail || "");
+  const [streetAddress, setStreetAddress] = useState(customFormCfg?.prefillAddress || "");
   const [orderNote, setOrderNote] = useState("");
 
   const [deliveryType, setDeliveryType] = useState<"delivery" | "pickup">(
-    !isDeliveryAvailable && isPickupAvailable ? "pickup" : "delivery"
+    !showAddress
+      ? "pickup"
+      : !isDeliveryAvailable && isPickupAvailable
+      ? "pickup"
+      : "delivery"
   );
   const [selectedState, setSelectedState] = useState(
     hasRealRates && shippingRates[0] ? shippingRates[0].state : state || "Lagos"
@@ -594,20 +603,22 @@ function FashionCheckoutInner({
       setFormError("Your bag is empty.");
       return;
     }
-    if (!fullName.trim()) {
+    if (showContact && !fullName.trim()) {
       setFormError("Please enter your full name.");
       return;
     }
-    const phoneCheck = validateAndNormalizeCustomerPhone(phone);
-    if (!phoneCheck.isValid) {
+    const phoneCheck = showContact
+      ? validateAndNormalizeCustomerPhone(phone)
+      : { isValid: true, normalized: phone.trim() || "08000000000", error: null };
+    if (showContact && !phoneCheck.isValid) {
       setFormError(phoneCheck.error || "Please enter a valid phone number.");
       return;
     }
-    if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+    if (showEmail && email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       setFormError("Please enter a valid email address, or leave it blank.");
       return;
     }
-    if (deliveryType === "delivery" && !streetAddress.trim()) {
+    if (showAddress && deliveryType === "delivery" && !streetAddress.trim()) {
       setFormError("Please enter your delivery address.");
       return;
     }
@@ -630,12 +641,12 @@ function FashionCheckoutInner({
         },
         body: JSON.stringify({
           storeSlug,
-          customerName: fullName.trim(),
-          customerPhone: phoneCheck.normalized || phone.trim(),
+          customerName: fullName.trim() || "DM Customer",
+          customerPhone: phoneCheck.normalized || phone.trim() || "08000000000",
           customerEmail:
             email.trim() ||
             `${
-              (phoneCheck.normalized || phone.trim()).replace(/\D/g, "") || "guest"
+              (phoneCheck.normalized || phone.trim() || "guest").replace(/\D/g, "") || "guest"
             }@orders.ondar.ng`,
           deliveryType,
           deliveryState: deliveryType === "delivery" ? selectedState : undefined,
@@ -1104,39 +1115,46 @@ function FashionCheckoutInner({
 
               <div className="rounded-xl border border-neutral-200 bg-white p-4 space-y-3">
                 <div className="text-xs font-bold uppercase tracking-wider text-neutral-500">
-                  Contact &amp; Delivery
+                  {showContact || showEmail || showAddress ? "Contact & Delivery" : "Order Note"}
                 </div>
 
-                <input
-                  id="customer-fullname-input"
-                  type="text"
-                  required
-                  placeholder="Full name"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  className="w-full h-11 px-3 rounded-lg border border-neutral-300 bg-white text-xs text-neutral-950 placeholder:text-neutral-400 outline-none focus:border-neutral-950"
-                />
+                {showContact && (
+                  <>
+                    <input
+                      id="customer-fullname-input"
+                      type="text"
+                      required
+                      placeholder="Full name"
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      className="w-full h-11 px-3 rounded-lg border border-neutral-300 bg-white text-xs text-neutral-950 placeholder:text-neutral-400 outline-none focus:border-neutral-950"
+                    />
 
-                <input
-                  id="customer-phone-input"
-                  type="tel"
-                  required
-                  placeholder="WhatsApp / Phone number (e.g. 0803...)"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className="w-full h-11 px-3 rounded-lg border border-neutral-300 bg-white text-xs text-neutral-950 placeholder:text-neutral-400 outline-none focus:border-neutral-950"
-                />
+                    <input
+                      id="customer-phone-input"
+                      type="tel"
+                      required
+                      placeholder="WhatsApp / Phone number (e.g. 0803...)"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      className="w-full h-11 px-3 rounded-lg border border-neutral-300 bg-white text-xs text-neutral-950 placeholder:text-neutral-400 outline-none focus:border-neutral-950"
+                    />
+                  </>
+                )}
 
-                <input
-                  id="customer-email-input"
-                  type="email"
-                  placeholder="Email (recommended — for tracking code)"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full h-11 px-3 rounded-lg border border-neutral-300 bg-white text-xs text-neutral-950 placeholder:text-neutral-400 outline-none focus:border-neutral-950"
-                />
+                {showEmail && (
+                  <input
+                    id="customer-email-input"
+                    type="email"
+                    placeholder="Email (recommended — for tracking code)"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full h-11 px-3 rounded-lg border border-neutral-300 bg-white text-xs text-neutral-950 placeholder:text-neutral-400 outline-none focus:border-neutral-950"
+                  />
+                )}
 
                 {/* Delivery Method Cards */}
+                {showAddress && (
                 <div className="pt-1 space-y-2">
                   <div className="text-[11px] font-semibold text-neutral-600">
                     Delivery method
@@ -1265,6 +1283,7 @@ function FashionCheckoutInner({
                     </div>
                   )}
                 </div>
+                )}
 
                 <input
                   type="text"

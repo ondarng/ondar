@@ -5,13 +5,13 @@ import {
   Camera,
   Check,
   Loader2,
-  MessageCircle,
   Sparkles,
   Trash2,
   Upload,
   X,
 } from "lucide-react";
 import { compressImageFileToDataUrl } from "@/lib/imageCompress";
+import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 
 interface WhatsappImportModalProps {
   isOpen: boolean;
@@ -282,7 +282,7 @@ export function WhatsappImportModal({
               {mode === "ai" ? (
                 <Sparkles className="w-4 h-4" />
               ) : (
-                <MessageCircle className="w-4 h-4" />
+                <WhatsAppIcon className="w-4 h-4" />
               )}
             </div>
             <div>
@@ -363,7 +363,7 @@ export function WhatsappImportModal({
                   }`}
                 >
                   <Sparkles className="w-3.5 h-3.5" />
-                  <span>Describe with AI</span>
+                  <span>AI Import</span>
                 </button>
                 <button
                   type="button"
@@ -377,8 +377,8 @@ export function WhatsappImportModal({
                       : "bg-[#FAF9F6] text-neutral-600 border-neutral-200"
                   }`}
                 >
-                  <MessageCircle className="w-3.5 h-3.5" />
-                  <span>WhatsApp Export</span>
+                  <WhatsAppIcon className="w-3.5 h-3.5" />
+                  <span>WhatsApp</span>
                 </button>
               </div>
 
@@ -443,7 +443,7 @@ export function WhatsappImportModal({
                     </>
                   ) : (
                     <>
-                      <MessageCircle className="w-3.5 h-3.5" />
+                      <WhatsAppIcon className="w-3.5 h-3.5" />
                       <span>Parse WhatsApp Chat</span>
                     </>
                   )}

@@ -22,8 +22,7 @@ import { AddProductFlow } from "@/components/inventory/AddProductFlow";
 import { ProductDetailsScreen } from "@/components/inventory/ProductDetailsScreen";
 import { BulkUploadModal } from "@/components/inventory/BulkUploadModal";
 import { WhatsappImportModal } from "@/components/inventory/WhatsappImportModal";
-import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
-import { FileSpreadsheet } from "lucide-react";
+import { Download, FileSpreadsheet } from "lucide-react";
 import {
   availableStock,
   formatNairaFromKobo,
@@ -535,7 +534,7 @@ export function InventoryClient({
                 onClick={() => setIsWhatsappImportOpen(true)}
                 className="h-12 rounded-2xl bg-white border border-neutral-200 hover:bg-neutral-50 text-neutral-800 font-bold text-xs flex items-center justify-center gap-1 cursor-pointer transition-colors"
               >
-                <WhatsAppIcon className="w-4 h-4 text-[#00A859]" />
+                <Download className="w-4 h-4 text-[#00A859]" />
                 Import
               </button>
             </div>

@@ -9,6 +9,8 @@ import {
   Lock,
   Info,
   ChevronRight,
+  Sparkles,
+  Loader2,
 } from "lucide-react";
 import {
   legacyDescriptionToEditorHtml,
@@ -40,6 +42,42 @@ export function OptionalDetailsScreen({
   onOpenExtras,
 }: OptionalDetailsScreenProps) {
   const [vendorCategories, setVendorCategories] = useState<string[]>([]);
+  const [aiTone, setAiTone] = useState<"convincing" | "luxury" | "streetwear" | "bullets">("convincing");
+  const [aiHint, setAiHint] = useState("");
+  const [isGeneratingAi, setIsGeneratingAi] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+
+  const handleGenerateAiDescription = async () => {
+    if (isGeneratingAi) return;
+    setAiError(null);
+    setIsGeneratingAi(true);
+    try {
+      const res = await fetch("/api/products/ai-description", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          productName: productName || "Product",
+          category: data.category,
+          hint: aiHint,
+          tone: aiTone,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json?.descriptionHtml) {
+        setAiError(json?.error || "Could not generate description.");
+        return;
+      }
+      const clean = sanitizeRichDescriptionHtml(json.descriptionHtml);
+      if (editorRef.current) {
+        editorRef.current.innerHTML = clean;
+      }
+      onChange({ description: clean });
+    } catch {
+      setAiError("Network error generating description.");
+    } finally {
+      setIsGeneratingAi(false);
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -159,9 +197,63 @@ export function OptionalDetailsScreen({
           {/* DESCRIPTION */}
           {/* ============================================================== */}
           <div>
-            <label className="block text-sm font-bold text-neutral-900 mb-2">
-              Description
-            </label>
+            <div className="flex items-center justify-between mb-2">
+              <label className="block text-sm font-bold text-neutral-900">
+                Description
+              </label>
+              <button
+                type="button"
+                onClick={handleGenerateAiDescription}
+                disabled={isGeneratingAi}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#E8F8EF] hover:bg-[#D5F3E3] text-[#00A859] text-xs font-bold transition-colors cursor-pointer disabled:opacity-60"
+              >
+                {isGeneratingAi ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span>Writing...</span>
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>Write with AI</span>
+                  </>
+                )}
+              </button>
+            </div>
+
+            <div className="mb-2.5 p-2.5 rounded-2xl border border-neutral-200 bg-white space-y-2">
+              <div className="flex flex-wrap gap-1.5">
+                {(
+                  [
+                    { id: "convincing", label: "Convincing" },
+                    { id: "luxury", label: "Luxury" },
+                    { id: "streetwear", label: "Streetwear" },
+                    { id: "bullets", label: "Bullets" },
+                  ] as const
+                ).map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setAiTone(t.id)}
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-bold border cursor-pointer transition-colors ${
+                      aiTone === t.id
+                        ? "bg-neutral-950 text-white border-neutral-950"
+                        : "bg-neutral-50 text-neutral-600 border-neutral-200"
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+              <input
+                type="text"
+                value={aiHint}
+                onChange={(e) => setAiHint(e.target.value)}
+                placeholder="Optional AI hint (e.g. heavyweight cotton, true to size)"
+                className="w-full h-9 px-3 rounded-xl border border-neutral-200 bg-neutral-50 text-xs text-neutral-900 placeholder:text-neutral-400 outline-none focus:border-neutral-400"
+              />
+              {aiError && <p className="text-[11px] font-semibold text-red-600">{aiError}</p>}
+            </div>
             <div className="rounded-2xl border border-neutral-200 bg-white overflow-hidden shadow-xs focus-within:border-neutral-400 transition-all">
               {/* Mini Toolbar */}
               <div className="flex items-center gap-1.5 px-3 py-2 border-b border-neutral-100 bg-[#FAFAFA]">

@@ -512,7 +512,7 @@ export function InventoryClient({
               </button>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-5">
+            <div className="grid grid-cols-3 gap-2 mb-5">
               <button
                 type="button"
                 onClick={handleInitiateAddProduct}
@@ -529,15 +529,6 @@ export function InventoryClient({
               >
                 <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
                 Bulk CSV
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setIsCustomCheckoutOpen(true)}
-                className="h-12 rounded-2xl bg-white border border-neutral-200 hover:bg-neutral-50 text-neutral-800 font-bold text-xs flex items-center justify-center gap-1 cursor-pointer transition-colors"
-              >
-                <Link2 className="w-4 h-4 text-[#00A859]" />
-                Custom link
               </button>
 
               <button
@@ -658,13 +649,6 @@ export function InventoryClient({
           </>
         )}
       </div>
-
-      <CustomCheckoutModal
-        isOpen={isCustomCheckoutOpen}
-        onClose={() => setIsCustomCheckoutOpen(false)}
-        products={products}
-        storeSlug={storeSlug}
-      />
 
       <WhatsappImportModal
         isOpen={isWhatsappImportOpen}

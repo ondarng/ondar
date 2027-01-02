@@ -20,11 +20,10 @@ import { getCloudinaryThumbUrl } from "@/lib/cloudinaryUrl";
 import { InventoryIntroScreen } from "@/components/inventory/InventoryIntroScreen";
 import { AddProductFlow } from "@/components/inventory/AddProductFlow";
 import { ProductDetailsScreen } from "@/components/inventory/ProductDetailsScreen";
-import { CustomCheckoutModal } from "@/components/inventory/CustomCheckoutModal";
 import { BulkUploadModal } from "@/components/inventory/BulkUploadModal";
 import { WhatsappImportModal } from "@/components/inventory/WhatsappImportModal";
-import { FileSpreadsheet, MessageCircle } from "lucide-react";
-import { Link2 } from "lucide-react";
+import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
+import { FileSpreadsheet } from "lucide-react";
 import {
   availableStock,
   formatNairaFromKobo,
@@ -536,8 +535,8 @@ export function InventoryClient({
                 onClick={() => setIsWhatsappImportOpen(true)}
                 className="h-12 rounded-2xl bg-white border border-neutral-200 hover:bg-neutral-50 text-neutral-800 font-bold text-xs flex items-center justify-center gap-1 cursor-pointer transition-colors"
               >
-                <MessageCircle className="w-4 h-4 text-[#00A859]" />
-                WhatsApp
+                <WhatsAppIcon className="w-4 h-4 text-[#00A859]" />
+                Import
               </button>
             </div>
 

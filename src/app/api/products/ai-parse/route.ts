@@ -91,6 +91,54 @@ function normalizeAiProducts(raw: unknown): AiParsedProduct[] {
   return out;
 }
 
+/**
+ * Deterministic natural-language fallback when no LLM key is active.
+ * Splits by newline/semicolon and extracts price ("15k", "₦15,000", "15000") + product title.
+ */
+function parseNaturalLanguageFallback(text: string): AiParsedProduct[] {
+  const fromWhatsapp = parseWhatsappProductList(text);
+  if (fromWhatsapp.length > 0) {
+    return fromWhatsapp.map((p) => ({
+      name: p.name,
+      priceNaira: p.priceNaira,
+      stockOnHand: p.stockOnHand,
+      variations: [],
+    }));
+  }
+
+  const results: AiParsedProduct[] = [];
+  const chunks = text
+    .split(/[\r\n;]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  for (const chunk of chunks) {
+    const priceMatch = chunk.match(/(?:₦|NGN|N)?\s*(\d[\d,]*(?:\.\d+)?)\s*(k)?\b/i);
+    if (!priceMatch) continue;
+    let num = parseFloat(priceMatch[1].replace(/,/g, ""));
+    if (!Number.isFinite(num) || num <= 0) continue;
+    if (priceMatch[2]?.toLowerCase() === "k") num *= 1000;
+    if (num < 100) continue;
+
+    const cleanedName = chunk
+      .replace(priceMatch[0], " ")
+      .replace(/\b(?:for|at|is|are|cost|costs|price|each|pcs|pieces|available|in|sizes?|colors?|colours?)\b/gi, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .replace(/^[-:–—,\s]+|[-:–—,\s]+$/g, "");
+
+    if (cleanedName.length >= 2) {
+      results.push({
+        name: cleanedName.slice(0, 100),
+        priceNaira: Math.round(num),
+        stockOnHand: 10,
+        variations: [],
+      });
+    }
+  }
+  return results;
+}
+
 export async function POST(req: NextRequest) {
   const merchant = await getCurrentMerchant();
   if (!merchant) {
@@ -109,18 +157,55 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const apiKey = process.env.GEMINI_API_KEY?.trim();
-    if (apiKey) {
-      try {
-        const clipped = text.slice(0, 35000);
-        const systemInstruction =
-          mode === "whatsapp"
-            ? "Extract ONLY real products for sale from this Nigerian merchant's WhatsApp chat/price list. Ignore greetings, polls, delivery announcements, 'sold out' notices, 'order placed' updates, and system messages. Convert '25k' to 25000. If there is a sale price ('12,000 instead of 15,000' or '35,000 20,000'), use the active sale price (12000 or 20000). Expand explicit sizes/colours into individual variations; if no variants are mentioned, return variations: []. Default stockOnHand to 10 if unspecified."
-            : "Parse this Nigerian merchant's natural-language product description into structured products with Naira prices (convert '15k' to 15000). When colours or sizes are mentioned (e.g. 'Black, White in M, L, 3XL where 3XL is 18k'), expand each combination into its own variation with its exact priceNaira and stockOnHand (default 10 if unspecified). If a product has no variants, return variations: [].";
+    const clipped = text.slice(0, 35000);
+    const systemInstruction =
+      mode === "whatsapp"
+        ? 'Extract ONLY real products for sale from this Nigerian merchant WhatsApp chat/price list. Ignore greetings, polls, delivery announcements, sold out notices, order updates, and system messages. Convert "25k" to 25000. If there is a sale price ("12,000 instead of 15,000"), use the active sale price. Expand explicit sizes/colours into variations; if none, return variations: []. Default stockOnHand to 10. Return JSON: {"products":[{"name":"string","priceNaira":number,"stockOnHand":number,"variations":[{"color":"string","size":"string","priceNaira":number,"stockOnHand":number}]}]}.'
+        : 'Parse this Nigerian merchant natural-language product description into structured products with Naira prices (convert "15k" to 15000). When colours or sizes are mentioned (e.g. "Black, White in M, L, 3XL where 3XL is 18k"), expand each combination into its own variation with its exact priceNaira and stockOnHand (default 10). If no variants, return variations: []. Return JSON: {"products":[{"name":"string","priceNaira":number,"stockOnHand":number,"variations":[{"color":"string","size":"string","priceNaira":number,"stockOnHand":number}]}]}.';
 
+    // 1. Try Groq (true free tier, OpenAI-compatible JSON mode)
+    const groqKey = process.env.GROQ_API_KEY?.trim();
+    if (groqKey) {
+      try {
+        const groqRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${groqKey}`,
+          },
+          body: JSON.stringify({
+            model: "llama-3.3-70b-versatile",
+            temperature: 0.1,
+            response_format: { type: "json_object" },
+            messages: [
+              { role: "system", content: systemInstruction },
+              { role: "user", content: clipped },
+            ],
+          }),
+        });
+        if (groqRes.ok) {
+          const groqJson = await groqRes.json();
+          const content = groqJson?.choices?.[0]?.message?.content || "";
+          if (content) {
+            const parsed = JSON.parse(content);
+            const products = normalizeAiProducts(parsed?.products);
+            if (products.length > 0) {
+              return NextResponse.json({ products, usedAi: true });
+            }
+          }
+        }
+      } catch (groqErr) {
+        console.warn("Groq AI parse fallback:", groqErr);
+      }
+    }
+
+    // 2. Try Gemini if configured and billing/free-tier is active
+    const geminiKey = process.env.GEMINI_API_KEY?.trim();
+    if (geminiKey) {
+      try {
         const geminiRes = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
-            apiKey
+            geminiKey
           )}`,
           {
             method: "POST",
@@ -154,17 +239,12 @@ export async function POST(req: NextRequest) {
           }
         }
       } catch (aiErr) {
-        console.warn("Gemini AI parse fallback to regex:", aiErr);
+        console.warn("Gemini AI parse fallback:", aiErr);
       }
     }
 
-    // Fallback to deterministic local parser
-    const fallback = parseWhatsappProductList(text).map((p) => ({
-      name: p.name,
-      priceNaira: p.priceNaira,
-      stockOnHand: p.stockOnHand,
-      variations: [],
-    }));
+    // 3. Deterministic local fallback
+    const fallback = parseNaturalLanguageFallback(text);
     return NextResponse.json({ products: fallback, usedAi: false });
   } catch (err) {
     console.error("AI product parse error:", err);

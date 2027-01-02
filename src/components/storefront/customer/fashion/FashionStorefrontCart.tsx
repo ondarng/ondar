@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { ShoppingBag } from "lucide-react";
+import { ShoppingBag, Trash2 } from "lucide-react";
 import { handleProductImageError } from "@/lib/productImageUrl";
 import { computeFlashSaleUnitPrice, type PublicFlashPromo } from "@/lib/flashSalePrice";
 import { resolveStorefrontAccent } from "@/lib/storefrontTheme";
@@ -61,7 +61,7 @@ function FashionCartInner({
   activeFlashPromo = null,
   productCategoryById = {},
 }: FashionStorefrontCartProps) {
-  const { items, totalCount, subtotalNaira, updateQuantity, isLoaded } = useCart();
+  const { items, totalCount, subtotalNaira, updateQuantity, removeItem, isLoaded } = useCart();
   const [policyOpen, setPolicyOpen] = useState(false);
   const theme = resolveStorefrontAccent(brandColor);
   const hasCustomAccent = Boolean(brandColor && brandColor.trim());
@@ -204,25 +204,36 @@ function FashionCartInner({
                             );
                           })()}
 
-                          <div className="flex items-center gap-2 border border-neutral-200 rounded-lg px-1.5 py-0.5 bg-white">
+                          <div className="flex items-center gap-1.5">
+                            <div className="flex items-center gap-2 border border-neutral-200 rounded-lg px-1.5 py-0.5 bg-white">
+                              <button
+                                type="button"
+                                onClick={() => updateQuantity(item.id, -1)}
+                                aria-label={`Decrease ${item.productName} quantity`}
+                                className="w-7 h-7 text-xs font-bold text-neutral-800 hover:text-neutral-950 cursor-pointer"
+                              >
+                                −
+                              </button>
+                              <span className="text-xs font-semibold tabular-nums w-4 text-center">
+                                {item.quantity}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => updateQuantity(item.id, 1)}
+                                aria-label={`Increase ${item.productName} quantity`}
+                                className="w-7 h-7 text-xs font-bold text-neutral-800 hover:text-neutral-950 cursor-pointer"
+                              >
+                                +
+                              </button>
+                            </div>
                             <button
                               type="button"
-                              onClick={() => updateQuantity(item.id, -1)}
-                              aria-label={`Decrease ${item.productName} quantity`}
-                              className="w-7 h-7 text-xs font-bold text-neutral-800 hover:text-neutral-950 cursor-pointer"
+                              onClick={() => removeItem(item.id)}
+                              aria-label={`Remove ${item.productName} from bag`}
+                              title="Remove item"
+                              className="w-8 h-8 flex items-center justify-center rounded-lg text-neutral-400 hover:text-red-500 hover:bg-red-50 transition-colors cursor-pointer"
                             >
-                              −
-                            </button>
-                            <span className="text-xs font-semibold tabular-nums w-4 text-center">
-                              {item.quantity}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => updateQuantity(item.id, 1)}
-                              aria-label={`Increase ${item.productName} quantity`}
-                              className="w-7 h-7 text-xs font-bold text-neutral-800 hover:text-neutral-950 cursor-pointer"
-                            >
-                              +
+                              <Trash2 className="w-3.5 h-3.5" />
                             </button>
                           </div>
                         </div>
@@ -232,7 +243,7 @@ function FashionCartInner({
                 })}
               </div>
 
-              <div className="rounded-xl border border-neutral-200 bg-white p-4 space-y-3">
+              <div className="sticky bottom-3 z-20 rounded-xl border border-neutral-200 bg-white/95 backdrop-blur-sm p-4 space-y-3 shadow-md shadow-neutral-950/5">
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-neutral-600">Subtotal</span>
                   <span className="flex items-baseline gap-1.5 tabular-nums">

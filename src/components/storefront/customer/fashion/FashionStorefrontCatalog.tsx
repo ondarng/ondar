@@ -27,6 +27,8 @@ import {
 } from "./FashionShell";
 import {
   type FashionVariantSelection,
+  computeDiscountPct,
+  formatSizeLabel,
   getInitialFashionSelection,
   parseFashionVariants,
   resolveFashionVariant,
@@ -552,15 +554,26 @@ function FashionCatalogInner({
                             : p.compareAtKobo && Number(p.compareAtKobo) > Number(effectivePriceKobo)
                             ? Number(p.compareAtKobo)
                             : null;
+                          const pct =
+                            strikeKobo !== null
+                              ? computeDiscountPct(strikeKobo, flash.effectiveKobo)
+                              : 0;
                           return (
-                            <div className="flex items-center gap-2 mt-0.5">
+                            <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
                               <p className="text-sm font-semibold text-neutral-950 tabular-nums">
                                 ₦{formatKoboToNaira(flash.effectiveKobo)}
                               </p>
                               {strikeKobo !== null && (
-                                <span className="text-xs text-neutral-400 line-through tabular-nums">
-                                  ₦{formatKoboToNaira(strikeKobo)}
-                                </span>
+                                <>
+                                  <span className="text-xs text-neutral-400 line-through tabular-nums">
+                                    ₦{formatKoboToNaira(strikeKobo)}
+                                  </span>
+                                  {pct >= 1 && (
+                                    <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-[#008751] text-[10px] font-bold tracking-tight">
+                                      -{pct}%
+                                    </span>
+                                  )}
+                                </>
                               )}
                             </div>
                           );
@@ -633,7 +646,7 @@ function FashionCatalogInner({
                                     : "bg-white text-neutral-600 border-neutral-200 hover:border-neutral-400"
                                 }`}
                               >
-                                {sz}
+                                {formatSizeLabel(sz)}
                               </button>
                             );
                           })}
@@ -726,8 +739,14 @@ function FashionCatalogInner({
       />
 
       {toastMsg && (
-        <div className="pointer-events-none fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-neutral-900 text-white text-xs font-semibold shadow-lg">
-          {toastMsg}
+        <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-4 py-2.5 rounded-full bg-neutral-900 text-white text-xs font-semibold shadow-lg max-w-[calc(100vw-2rem)]">
+          <span className="truncate">{toastMsg}</span>
+          <Link
+            href={buildFashionHref(`/s/${storeSlug}/cart`, previewTemplate)}
+            className="shrink-0 underline underline-offset-2 text-amber-300 hover:text-amber-200 font-bold"
+          >
+            View bag
+          </Link>
         </div>
       )}
 

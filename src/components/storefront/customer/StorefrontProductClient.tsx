@@ -19,6 +19,8 @@ import { ProductShareModal } from "./ProductShareModal";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 import {
   type FashionVariantSelection,
+  computeDiscountPct,
+  formatSizeLabel,
   getInitialFashionSelection,
   isSizeAvailableForSelection,
   parseFashionVariants,
@@ -387,9 +389,16 @@ function ProductContent({
                   ₦{nairaPrice}
                 </span>
                 {flashPrice.hasFlashDiscount && (
-                  <span className="text-sm font-semibold text-neutral-400 line-through tabular-nums">
-                    ₦{originalNairaPrice}
-                  </span>
+                  <>
+                    <span className="text-sm font-semibold text-neutral-400 line-through tabular-nums">
+                      ₦{originalNairaPrice}
+                    </span>
+                    {computeDiscountPct(flashPrice.originalKobo, flashPrice.effectiveKobo) >= 1 && (
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-[#008751] text-[11px] font-bold">
+                        -{computeDiscountPct(flashPrice.originalKobo, flashPrice.effectiveKobo)}% OFF
+                      </span>
+                    )}
+                  </>
                 )}
                 {product.isPreorder ? (
                   <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold">
@@ -472,7 +481,7 @@ function ProductContent({
                     Select size
                   </span>
                   <span className="text-xs font-semibold text-neutral-900">
-                    {selection.size}
+                    {formatSizeLabel(selection.size)}
                   </span>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -506,7 +515,7 @@ function ProductContent({
                             : "bg-neutral-100 border-neutral-200 text-neutral-400 line-through"
                         }`}
                       >
-                        {sz}
+                        {formatSizeLabel(sz)}
                       </button>
                     );
                   })}
@@ -650,8 +659,18 @@ function ProductContent({
       />
 
       {toastMsg && (
-        <div className="pointer-events-none fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-neutral-900 text-white text-xs font-semibold shadow-lg">
-          {toastMsg}
+        <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-4 py-2.5 rounded-full bg-neutral-900 text-white text-xs font-semibold shadow-lg max-w-[calc(100vw-2rem)]">
+          <span className="truncate">{toastMsg}</span>
+          <Link
+            href={
+              previewTemplate
+                ? `/s/${storeSlug}/cart?previewTemplate=${encodeURIComponent(previewTemplate)}`
+                : `/s/${storeSlug}/cart`
+            }
+            className="shrink-0 underline underline-offset-2 text-amber-300 hover:text-amber-200 font-bold"
+          >
+            View bag
+          </Link>
         </div>
       )}
 

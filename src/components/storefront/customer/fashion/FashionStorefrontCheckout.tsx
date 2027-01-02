@@ -1508,12 +1508,14 @@ function FashionCheckoutInner({
         }}
       />
 
-      <StorefrontFloatingWhatsapp
-        whatsappNumber={whatsappNumber}
-        phoneNumber={phoneNumber}
-        businessName={businessName}
-        bottomOffsetClass="bottom-5"
-      />
+      {createdOrderId && isPaymentSent && (
+        <StorefrontFloatingWhatsapp
+          whatsappNumber={whatsappNumber}
+          phoneNumber={phoneNumber}
+          businessName={businessName}
+          bottomOffsetClass="bottom-5"
+        />
+      )}
 
       <FashionFooter
         businessName={businessName}

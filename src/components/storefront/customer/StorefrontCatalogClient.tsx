@@ -19,6 +19,8 @@ import { computeFlashSaleUnitPrice, type PublicFlashPromo } from "@/lib/flashSal
 import { CartProvider, useCart } from "@/context/StorefrontCartContext";
 import {
   type FashionVariantSelection,
+  computeDiscountPct,
+  formatSizeLabel,
   getInitialFashionSelection,
   isSizeAvailableForSelection,
   parseFashionVariants,
@@ -628,6 +630,9 @@ function StorefrontCatalogInner({
                         activeFlashPromo,
                         p.id
                       );
+                      const pct = flash.hasFlashDiscount
+                        ? computeDiscountPct(flash.originalKobo, flash.effectiveKobo)
+                        : 0;
                       return (
                         <div className="pt-2.5 flex-1 flex flex-col justify-between">
                           <h2 className="text-sm font-medium text-neutral-800 leading-snug line-clamp-2">
@@ -642,9 +647,16 @@ function StorefrontCatalogInner({
                               ₦{formatKoboToNaira(flash.effectiveKobo)}
                             </p>
                             {flash.hasFlashDiscount && (
-                              <span className="text-xs text-neutral-400 line-through tabular-nums">
-                                ₦{formatKoboToNaira(flash.originalKobo)}
-                              </span>
+                              <>
+                                <span className="text-xs text-neutral-400 line-through tabular-nums">
+                                  ₦{formatKoboToNaira(flash.originalKobo)}
+                                </span>
+                                {pct >= 1 && (
+                                  <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-[#008751] text-[10px] font-bold tracking-tight">
+                                    -{pct}%
+                                  </span>
+                                )}
+                              </>
                             )}
                           </div>
                         </div>
@@ -829,7 +841,7 @@ function StorefrontCatalogInner({
                           Select size
                         </span>
                         <span className="text-xs font-semibold text-neutral-900">
-                          {sheetSelection.size}
+                          {formatSizeLabel(sheetSelection.size)}
                         </span>
                       </div>
                       <div className="flex flex-wrap gap-2">
@@ -862,7 +874,7 @@ function StorefrontCatalogInner({
                                   : "bg-neutral-100 border-neutral-200 text-neutral-400 line-through"
                               }`}
                             >
-                              {sz}
+                              {formatSizeLabel(sz)}
                             </button>
                           );
                         })}
@@ -950,8 +962,18 @@ function StorefrontCatalogInner({
 
       {/* Toast Notification */}
       {toastMsg && (
-        <div className="pointer-events-none fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-neutral-900 text-white text-xs font-semibold shadow-lg">
-          {toastMsg}
+        <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-4 py-2.5 rounded-full bg-neutral-900 text-white text-xs font-semibold shadow-lg max-w-[calc(100vw-2rem)]">
+          <span className="truncate">{toastMsg}</span>
+          <Link
+            href={
+              previewTemplate
+                ? `/s/${storeSlug}/cart?previewTemplate=${encodeURIComponent(previewTemplate)}`
+                : `/s/${storeSlug}/cart`
+            }
+            className="shrink-0 underline underline-offset-2 text-amber-300 hover:text-amber-200 font-bold"
+          >
+            View bag
+          </Link>
         </div>
       )}
 

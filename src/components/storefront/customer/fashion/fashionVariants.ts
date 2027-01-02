@@ -427,3 +427,21 @@ export function isSizeAvailableForSelection(
   if (matches.length === 0) return false;
   return matches.some((m) => m.available > 0);
 }
+
+export function formatSizeLabel(size: string | null | undefined): string {
+  const trimmed = (size || "").trim();
+  if (!trimmed) return "";
+  if (
+    /^(\d*x)?(xs|s|m|l|xl)$/i.test(trimmed) ||
+    /^\d+xl$/i.test(trimmed) ||
+    /^os$/i.test(trimmed)
+  ) {
+    return trimmed.toUpperCase();
+  }
+  return trimmed;
+}
+
+export function computeDiscountPct(originalKobo: number, effectiveKobo: number): number {
+  if (!originalKobo || originalKobo <= effectiveKobo || effectiveKobo < 0) return 0;
+  return Math.round(((originalKobo - effectiveKobo) / originalKobo) * 100);
+}

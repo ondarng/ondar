@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { ShoppingBag } from "lucide-react";
+import { ShoppingBag, Trash2 } from "lucide-react";
 import { handleProductImageError } from "@/lib/productImageUrl";
 import { StorefrontHeader } from "./StorefrontHeader";
 import { StorefrontFooter } from "./StorefrontFooter";
@@ -69,7 +69,7 @@ function CartContent({
   activeFlashPromo = null,
   productCategoryById = {},
 }: StorefrontCartClientProps) {
-  const { items, totalCount, subtotalNaira, updateQuantity, isLoaded } = useCart();
+  const { items, totalCount, subtotalNaira, updateQuantity, removeItem, isLoaded } = useCart();
   const theme = resolveStorefrontAccent(brandColor);
 
   const flashTotals = React.useMemo(() => {
@@ -199,26 +199,37 @@ function CartContent({
                       })()}
                     </div>
 
-                    {/* 44px Height Stepper */}
-                    <div className="flex items-center border border-neutral-200 rounded-xl h-11 bg-white shrink-0">
+                    {/* 44px Height Stepper + 1-tap remove */}
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <div className="flex items-center border border-neutral-200 rounded-xl h-11 bg-white">
+                        <button
+                          type="button"
+                          onClick={() => updateQuantity(item.id, -1)}
+                          aria-label={`Decrease ${item.productName} quantity`}
+                          className="w-10 h-11 flex items-center justify-center text-neutral-600 font-bold cursor-pointer"
+                        >
+                          −
+                        </button>
+                        <span className="w-6 text-center text-xs font-bold tabular-nums">
+                          {item.quantity}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => updateQuantity(item.id, 1)}
+                          aria-label={`Increase ${item.productName} quantity`}
+                          className="w-10 h-11 flex items-center justify-center text-neutral-600 font-bold cursor-pointer"
+                        >
+                          +
+                        </button>
+                      </div>
                       <button
                         type="button"
-                        onClick={() => updateQuantity(item.id, -1)}
-                        aria-label={`Decrease ${item.productName} quantity`}
-                        className="w-10 h-11 flex items-center justify-center text-neutral-600 font-bold cursor-pointer"
+                        onClick={() => removeItem(item.id)}
+                        aria-label={`Remove ${item.productName} from bag`}
+                        title="Remove item"
+                        className="w-9 h-11 flex items-center justify-center rounded-xl text-neutral-400 hover:text-red-500 hover:bg-red-50 transition-colors cursor-pointer"
                       >
-                        −
-                      </button>
-                      <span className="w-6 text-center text-xs font-bold tabular-nums">
-                        {item.quantity}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => updateQuantity(item.id, 1)}
-                        aria-label={`Increase ${item.productName} quantity`}
-                        className="w-10 h-11 flex items-center justify-center text-neutral-600 font-bold cursor-pointer"
-                      >
-                        +
+                        <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
                   </div>
@@ -256,13 +267,15 @@ function CartContent({
                 </div>
               </div>
 
-              <Link
-                href={checkoutUrl}
-                style={{ backgroundColor: theme.accentHex, color: theme.accentTextHex }}
-                className="mt-5 w-full h-13 py-3.5 rounded-2xl text-sm font-bold flex items-center justify-center transition-opacity hover:opacity-95"
-              >
-                Continue to checkout →
-              </Link>
+              <div className="sticky bottom-3 z-20 mt-5">
+                <Link
+                  href={checkoutUrl}
+                  style={{ backgroundColor: theme.accentHex, color: theme.accentTextHex }}
+                  className="w-full h-13 py-3.5 rounded-2xl text-sm font-bold flex items-center justify-center shadow-lg shadow-neutral-950/10 transition-opacity hover:opacity-95"
+                >
+                  Continue to checkout →
+                </Link>
+              </div>
             </>
           )}
         </main>

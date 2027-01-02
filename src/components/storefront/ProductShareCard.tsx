@@ -63,6 +63,13 @@ export const ProductShareCard = React.forwardRef<
   const isStory = format === "story";
   const isBlurred = imageFit === "blurred";
   const isEditorial = variant === "fashion-editorial";
+  const [logoFailed, setLogoFailed] = useState(false);
+
+  useEffect(() => {
+    setLogoFailed(false);
+  }, [logoUrl]);
+
+  const showLogo = Boolean(logoUrl && !logoFailed);
 
   const width = isStory ? 360 : 420;
   const height = isStory ? 640 : 420;
@@ -104,7 +111,6 @@ export const ProductShareCard = React.forwardRef<
             <img
               src={imageUrl}
               alt=""
-              crossOrigin="anonymous"
               aria-hidden
               style={{
                 transform: "scale(1.18)",
@@ -116,7 +122,6 @@ export const ProductShareCard = React.forwardRef<
           <img
             src={imageUrl}
             alt={productName}
-            crossOrigin="anonymous"
             style={
               isBlurred
                 ? { filter: "drop-shadow(0 12px 24px rgba(0, 0, 0, 0.3))" }
@@ -173,11 +178,11 @@ export const ProductShareCard = React.forwardRef<
           {/* Editorial Top Header */}
           <div className="border-b border-neutral-900 pb-2.5 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              {logoUrl && (
+              {showLogo && logoUrl && (
                 <img
                   src={logoUrl}
                   alt={businessName}
-                  crossOrigin="anonymous"
+                  onError={() => setLogoFailed(true)}
                   className="w-6 h-6 object-cover border border-neutral-900/15 flex-shrink-0"
                 />
               )}
@@ -297,11 +302,11 @@ export const ProductShareCard = React.forwardRef<
         {/* Top Store Header */}
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
-            {logoUrl ? (
+            {showLogo && logoUrl ? (
               <img
                 src={logoUrl}
                 alt={businessName}
-                crossOrigin="anonymous"
+                onError={() => setLogoFailed(true)}
                 className="w-7 h-7 rounded-full object-cover border border-black/10 bg-white flex-shrink-0"
               />
             ) : (

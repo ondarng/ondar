@@ -35,6 +35,7 @@ export function LuxeFashionProductClient(props: ProductDetailProps) {
 function LuxeFashionProductContent({
   businessName,
   storeSlug,
+  logoUrl,
   city = "Lagos",
   state = "Nigeria",
   tagline,
@@ -476,6 +477,7 @@ function LuxeFashionProductContent({
         businessName={businessName}
         storeSlug={storeSlug}
         variant="fashion-editorial"
+        logoUrl={logoUrl}
       />
 
       {/* 10. FLOATING WHATSAPP FAB */}

@@ -3,7 +3,9 @@
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { Share2 } from "lucide-react";
 import { handleProductImageError } from "@/lib/productImageUrl";
+import { ProductShareModal } from "../ProductShareModal";
 import { CartProvider, useCart } from "@/context/StorefrontCartContext";
 import { computeFlashSaleUnitPrice } from "@/lib/flashSalePrice";
 import { resolveStorefrontAccent } from "@/lib/storefrontTheme";
@@ -43,6 +45,7 @@ export function FashionStorefrontProduct(props: ProductDetailProps) {
 function FashionProductInner({
   businessName,
   storeSlug,
+  logoUrl,
   brandColor,
   city = "Lagos",
   state = "Lagos",
@@ -63,6 +66,7 @@ function FashionProductInner({
   const hasCustomAccent = Boolean(brandColor && brandColor.trim());
 
   const [policyOpen, setPolicyOpen] = useState(false);
+  const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [manualGalleryPick, setManualGalleryPick] = useState(false);
@@ -239,12 +243,24 @@ function FashionProductInner({
         <main className="max-w-4xl mx-auto px-4 sm:px-6 pt-3 pb-16 sm:py-6 sm:grid sm:grid-cols-2 sm:gap-8 space-y-5 sm:space-y-0">
           {/* Left: Back link + 3:4 Portrait Image */}
           <div>
-            <Link
-              href={storeHref}
-              className="h-11 inline-flex items-center text-xs font-semibold text-neutral-600 hover:text-neutral-950"
-            >
-              ← Back to collection
-            </Link>
+            <div className="flex items-center justify-between">
+              <Link
+                href={storeHref}
+                className="h-11 inline-flex items-center text-xs font-semibold text-neutral-600 hover:text-neutral-950"
+              >
+                ← Back to collection
+              </Link>
+
+              <button
+                type="button"
+                onClick={() => setIsShareModalOpen(true)}
+                className="h-9 px-3.5 rounded-full border border-neutral-200 bg-white hover:bg-neutral-50 text-xs font-semibold text-neutral-800 inline-flex items-center gap-1.5 cursor-pointer"
+                aria-label="Share product"
+              >
+                <Share2 className="w-3.5 h-3.5" />
+                <span>Share</span>
+              </button>
+            </div>
 
             <div className="aspect-[3/4] rounded-lg overflow-hidden bg-neutral-100">
               {hasRealImages ? (
@@ -567,6 +583,25 @@ function FashionProductInner({
           {toastMsg}
         </div>
       )}
+
+      <ProductShareModal
+        isOpen={isShareModalOpen}
+        onClose={() => setIsShareModalOpen(false)}
+        product={{
+          name: product.name,
+          slug: product.slug,
+          priceKobo: String(flashPrice.effectiveKobo),
+          compareAtPriceKobo: flashPrice.hasFlashDiscount
+            ? String(flashPrice.originalKobo)
+            : null,
+          imageUrl: currentImage,
+          category: product.category,
+        }}
+        businessName={businessName}
+        storeSlug={storeSlug}
+        variant="fashion-editorial"
+        logoUrl={logoUrl}
+      />
     </div>
   );
 }

@@ -2,7 +2,9 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
+import { Share2 } from "lucide-react";
 import { handleProductImageError } from "@/lib/productImageUrl";
+import { ProductShareModal } from "../ProductShareModal";
 import { CartProvider, useCart } from "@/context/StorefrontCartContext";
 import { generateShopperDeliverySummary } from "@/lib/shipping";
 import { computeFlashSaleUnitPrice, type PublicFlashPromo } from "@/lib/flashSalePrice";
@@ -65,6 +67,7 @@ export function FashionStorefrontCatalog(
 function FashionCatalogInner({
   businessName,
   storeSlug,
+  logoUrl,
   description,
   announcementText,
   showOpenStatus = false,
@@ -102,6 +105,7 @@ function FashionCatalogInner({
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [policyOpen, setPolicyOpen] = useState(false);
+  const [shareProduct, setShareProduct] = useState<CatalogProduct | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   // Per-product inline card variant selections (color dot + size pill)
@@ -498,6 +502,19 @@ function FashionCatalogInner({
                         </span>
                       ) : null}
 
+                      <button
+                        type="button"
+                        aria-label={`Share ${p.name}`}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setShareProduct(p);
+                        }}
+                        className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/90 hover:bg-white text-neutral-800 hover:text-neutral-950 shadow-sm flex items-center justify-center cursor-pointer transition-transform active:scale-95"
+                      >
+                        <Share2 className="w-3.5 h-3.5" />
+                      </button>
+
                       {!soldOut && !p.isPreorder && (
                         <button
                           type="button"
@@ -712,6 +729,35 @@ function FashionCatalogInner({
         <div className="pointer-events-none fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-neutral-900 text-white text-xs font-semibold shadow-lg">
           {toastMsg}
         </div>
+      )}
+
+      {shareProduct && (
+        <ProductShareModal
+          isOpen={Boolean(shareProduct)}
+          onClose={() => setShareProduct(null)}
+          product={(() => {
+            const flash = computeFlashSaleUnitPrice(
+              shareProduct.priceKobo,
+              shareProduct.category,
+              activeFlashPromo,
+              shareProduct.id
+            );
+            return {
+              name: shareProduct.name,
+              slug: shareProduct.slug,
+              priceKobo: String(flash.effectiveKobo),
+              compareAtPriceKobo: flash.hasFlashDiscount
+                ? shareProduct.priceKobo
+                : shareProduct.compareAtKobo,
+              imageUrl: shareProduct.images?.[0]?.url,
+              category: shareProduct.category,
+            };
+          })()}
+          businessName={businessName}
+          storeSlug={storeSlug}
+          variant="fashion-editorial"
+          logoUrl={logoUrl}
+        />
       )}
     </div>
   );

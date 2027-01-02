@@ -23,6 +23,7 @@ export function FashionProductClient(props: ProductDetailProps) {
 function FashionProductContent({
   businessName,
   storeSlug,
+  logoUrl,
   city = "Lagos",
   state = "Nigeria",
   whatsappNumber,
@@ -397,6 +398,7 @@ function FashionProductContent({
         businessName={businessName}
         storeSlug={storeSlug}
         variant="fashion-editorial"
+        logoUrl={logoUrl}
       />
 
       <StorefrontFloatingWhatsapp

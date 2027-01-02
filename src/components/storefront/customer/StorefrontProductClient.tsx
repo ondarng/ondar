@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Clock } from "lucide-react";
+import { Clock, Share2 } from "lucide-react";
 import { handleProductImageError } from "@/lib/productImageUrl";
 import { getCloudinaryThumbUrl } from "@/lib/cloudinaryUrl";
 import { StorefrontPdpGallery } from "./StorefrontPdpGallery";
@@ -299,7 +299,8 @@ function ProductContent({
                 onClick={() => setIsShareModalOpen(true)}
                 className="h-11 px-3.5 rounded-full border border-neutral-200 bg-white hover:bg-neutral-50 text-xs font-semibold text-neutral-700 inline-flex items-center gap-1.5 cursor-pointer"
               >
-                Share
+                <Share2 className="w-3.5 h-3.5" />
+                <span>Share</span>
               </button>
             </div>
 

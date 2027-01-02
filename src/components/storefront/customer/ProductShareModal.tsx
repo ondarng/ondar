@@ -158,9 +158,13 @@ export function ProductShareModal({
     }
   };
 
+  const previewScale = 0.54;
+  const previewWidth = Math.round(360 * previewScale);
+  const previewHeight = Math.round(640 * previewScale);
+
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
-      <div className="w-full max-w-[440px] max-h-[92vh] overflow-y-auto bg-white rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-neutral-100 flex flex-col space-y-3.5">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+      <div className="w-full max-w-[420px] max-h-[94vh] overflow-y-auto bg-white rounded-t-3xl sm:rounded-3xl p-4 sm:p-5 shadow-2xl border border-neutral-100 flex flex-col space-y-3.5">
         {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
@@ -168,9 +172,9 @@ export function ProductShareModal({
               <Share2 className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-sm font-black text-neutral-900">Share Product</h3>
-              <p className="text-[11px] text-neutral-500">
-                {variant === "fashion-editorial" ? "Fashion Editorial Card" : "Storefront Product Card"}
+              <h3 className="text-sm font-black text-neutral-900 leading-tight">Share Product</h3>
+              <p className="text-[11px] text-neutral-500 leading-tight">
+                {variant === "fashion-editorial" ? "Fashion Editorial · 9:16 Story" : "Storefront Card · 9:16 Story"}
               </p>
             </div>
           </div>
@@ -184,44 +188,51 @@ export function ProductShareModal({
           </button>
         </div>
 
-        {/* Live 9:16 Story Card Preview (Gallery Mat, no extra customization) */}
-        <div className="rounded-2xl bg-neutral-100/90 border border-neutral-200/80 py-3 px-2 flex items-center justify-center overflow-hidden">
+        {/* Full 9:16 Story Card Preview — exact-sized wrapper so 100% of the card shows cleanly */}
+        <div className="rounded-2xl bg-gradient-to-b from-neutral-100 via-neutral-50 to-neutral-100/90 border border-neutral-200/70 py-4 px-3 flex items-center justify-center">
           <div
             style={{
-              transform: "scale(0.64)",
-              transformOrigin: "center center",
-              marginTop: -115,
-              marginBottom: -115,
+              width: previewWidth,
+              height: previewHeight,
             }}
-            className="rounded-[20px] overflow-hidden shadow-[0_18px_40px_-14px_rgba(0,0,0,0.28)]"
+            className="relative overflow-hidden rounded-[16px] shadow-[0_20px_45px_-12px_rgba(0,0,0,0.28)] ring-1 ring-black/10 bg-white flex-shrink-0"
           >
-            <ProductShareCard
-              ref={cardRef}
-              variant={variant}
-              format="story"
-              imageFit="mat"
-              businessName={businessName}
-              storeSlug={storeSlug}
-              logoUrl={logoUrl}
-              brandColor={brandColor}
-              productName={product.name}
-              priceText={priceText}
-              compareAtPriceText={compareAtText}
-              category={product.category}
-              imageUrl={product.imageUrl || null}
-              displayUrl={productPath}
-              fullUrl={fullUrl}
-              showPrice
-              showQr
-            />
+            <div
+              style={{
+                width: 360,
+                height: 640,
+                transform: `scale(${previewScale})`,
+                transformOrigin: "top left",
+              }}
+            >
+              <ProductShareCard
+                ref={cardRef}
+                variant={variant}
+                format="story"
+                imageFit="mat"
+                businessName={businessName}
+                storeSlug={storeSlug}
+                logoUrl={logoUrl}
+                brandColor={brandColor}
+                productName={product.name}
+                priceText={priceText}
+                compareAtPriceText={compareAtText}
+                category={product.category}
+                imageUrl={product.imageUrl || null}
+                displayUrl={productPath}
+                fullUrl={fullUrl}
+                showPrice
+                showQr
+              />
+            </div>
           </div>
         </div>
 
         {/* Ready-to-post Shop Now Caption */}
-        <div className="rounded-xl bg-[#F8FAF9] border border-neutral-200/80 p-2.5 space-y-1.5">
+        <div className="rounded-2xl bg-neutral-50 border border-neutral-200/80 p-3 space-y-1">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">
-              Shop-now caption (included when sharing)
+              Message to send with card
             </span>
             <button
               type="button"
@@ -241,7 +252,7 @@ export function ProductShareModal({
               )}
             </button>
           </div>
-          <p className="text-[11px] text-neutral-700 leading-snug break-words">
+          <p className="text-[11.5px] text-neutral-700 leading-snug break-words">
             {shopNowCaption}
           </p>
         </div>

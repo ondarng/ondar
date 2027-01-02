@@ -3,6 +3,7 @@
  * WhatsApp Status & Instagram Story flyers for Ondar stores and products.
  */
 
+import QRCode from "qrcode";
 import { CONFIG } from "@/lib/config";
 
 export interface FlyerOptions {
@@ -217,11 +218,11 @@ export async function generateStoryFlyerDataUrl(opts: FlyerOptions): Promise<str
   ctx.font = "800 28px ui-monospace, SFMono-Regular, monospace";
   ctx.fillText(opts.displayPath.slice(0, 32), imgBoxX + 26, footerBoxY + 110);
 
-  // Right: QR Code
-  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=6&data=${encodeURIComponent(
-    opts.targetUrl
-  )}`;
-  const qrImg = await loadImageSafe(qrUrl);
+  // Right: QR Code (generated locally, zero external API dependency)
+  const qrDataUrl = await QRCode.toDataURL(opts.targetUrl, { width: 220, margin: 1 }).catch(
+    () => null
+  );
+  const qrImg = qrDataUrl ? await loadImageSafe(qrDataUrl) : null;
   const qrSize = 186;
   const qrX = imgBoxX + imgBoxW - qrSize;
   const qrY = footerBoxY + 6;

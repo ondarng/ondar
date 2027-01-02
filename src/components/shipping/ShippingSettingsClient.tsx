@@ -508,7 +508,7 @@ export function ShippingSettingsClient({
           >
             <Plus className="w-4 h-4 stroke-[2.5]" />
             <span>
-              {hasLocations ? "+ Add state / delivery zone" : "Add your first delivery zone"}
+              {hasLocations ? "Add state / delivery zone" : "Add your first delivery zone"}
             </span>
           </button>
           {!hasLocations && (

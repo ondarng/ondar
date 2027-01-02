@@ -15,16 +15,26 @@ import {
   Share2,
 } from "lucide-react";
 
+interface CatalogVariantOption {
+  id: string;
+  title: string;
+  priceKobo?: string | null;
+  stockOnHand: number;
+  stockReserved: number;
+}
+
 interface CatalogProductOption {
   id: string;
   name: string;
   priceKobo: string;
   stockOnHand: number;
   stockReserved: number;
+  variants?: CatalogVariantOption[];
 }
 
 interface CustomItem {
   productId: string;
+  variantId?: string;
   name: string;
   agreedPriceNaira: string;
   quantity: number;
@@ -45,6 +55,7 @@ export function CustomCheckoutModal({
   storeSlug,
 }: CustomCheckoutModalProps) {
   const [selectedItems, setSelectedItems] = useState<CustomItem[]>([]);
+  const [pendingVariantProduct, setPendingVariantProduct] = useState<CatalogProductOption | null>(null);
   const [note, setNote] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [createdUrl, setCreatedUrl] = useState<string | null>(null);
@@ -59,20 +70,33 @@ export function CustomCheckoutModal({
 
   if (!isOpen) return null;
 
-  const handleAddItem = (prod: CatalogProductOption) => {
-    const avail = Math.max(0, prod.stockOnHand - prod.stockReserved);
+  const handleAddItem = (prod: CatalogProductOption, variant?: CatalogVariantOption) => {
+    if (!variant && prod.variants && prod.variants.length > 0) {
+      setPendingVariantProduct(prod);
+      return;
+    }
+
+    const avail = variant
+      ? Math.max(0, variant.stockOnHand - variant.stockReserved)
+      : Math.max(0, prod.stockOnHand - prod.stockReserved);
     if (avail <= 0) {
       alert("This item is out of stock.");
       return;
     }
-    const defaultPriceNaira = Math.round(Number(prod.priceKobo) / 100).toString();
+    const baseKobo = variant?.priceKobo || prod.priceKobo;
+    const defaultPriceNaira = Math.round(Number(baseKobo) / 100).toString();
+    const displayName = variant ? `${prod.name} (${variant.title})` : prod.name;
 
-    // If already added, increment
-    const exists = selectedItems.find((i) => i.productId === prod.id);
+    // If already added (matching productId + variantId), increment
+    const exists = selectedItems.find(
+      (i) => i.productId === prod.id && (i.variantId || "") === (variant?.id || "")
+    );
     if (exists) {
       setSelectedItems((prev) =>
         prev.map((i) =>
-          i.productId === prod.id ? { ...i, quantity: Math.min(avail, i.quantity + 1) } : i
+          i.productId === prod.id && (i.variantId || "") === (variant?.id || "")
+            ? { ...i, quantity: Math.min(avail, i.quantity + 1) }
+            : i
         )
       );
     } else {
@@ -80,13 +104,15 @@ export function CustomCheckoutModal({
         ...prev,
         {
           productId: prod.id,
-          name: prod.name,
+          variantId: variant?.id,
+          name: displayName,
           agreedPriceNaira: defaultPriceNaira,
           quantity: 1,
           availableStock: avail,
         },
       ]);
     }
+    setPendingVariantProduct(null);
   };
 
   const updateQuantity = (idx: number, delta: number) => {
@@ -126,6 +152,7 @@ export function CustomCheckoutModal({
     try {
       const payloadItems = selectedItems.map((i) => ({
         productId: i.productId,
+        ...(i.variantId ? { variantId: i.variantId } : {}),
         name: i.name,
         agreedPriceKobo: Math.round((Number(i.agreedPriceNaira) || 0) * 100).toString(),
         quantity: i.quantity,
@@ -246,15 +273,53 @@ export function CustomCheckoutModal({
                       + Add product from inventory
                     </option>
                     {products.map((p) => {
-                      const avail = Math.max(0, p.stockOnHand - p.stockReserved);
+                      const avail =
+                        p.variants && p.variants.length > 0
+                          ? p.variants.reduce((s, v) => s + Math.max(0, v.stockOnHand - v.stockReserved), 0)
+                          : Math.max(0, p.stockOnHand - p.stockReserved);
                       return (
                         <option key={p.id} value={p.id} disabled={avail <= 0}>
                           {p.name} ({avail} in stock) · ₦{Math.round(Number(p.priceKobo) / 100).toLocaleString()}
+                          {p.variants && p.variants.length > 0 ? ` · ${p.variants.length} options` : ""}
                         </option>
                       );
                     })}
                   </select>
                 </div>
+
+                {pendingVariantProduct && pendingVariantProduct.variants && (
+                  <div className="mt-2.5 p-3 rounded-2xl border border-[#00A859]/30 bg-[#E8F8EF]/50 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-bold text-neutral-800">
+                        Choose option for {pendingVariantProduct.name}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setPendingVariantProduct(null)}
+                        className="text-[11px] font-semibold text-neutral-500 hover:text-neutral-900 cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {pendingVariantProduct.variants.map((v) => {
+                        const vAvail = Math.max(0, v.stockOnHand - v.stockReserved);
+                        const vPrice = Math.round(Number(v.priceKobo || pendingVariantProduct.priceKobo) / 100);
+                        return (
+                          <button
+                            key={v.id}
+                            type="button"
+                            disabled={vAvail <= 0}
+                            onClick={() => handleAddItem(pendingVariantProduct, v)}
+                            className="px-2.5 py-1.5 rounded-xl border border-neutral-200 bg-white hover:border-[#00A859] text-[11px] font-bold text-neutral-800 disabled:opacity-40 cursor-pointer"
+                          >
+                            {v.title} · ₦{vPrice.toLocaleString()} ({vAvail} left)
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Selected items */}

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import React from "react";
 
 export const metadata: Metadata = {
-  title: "Log in | Ondar",
+  title: "Log in",
   robots: { index: false, follow: false },
 };
 

@@ -52,7 +52,11 @@ export interface StorefrontHubProps {
   description?: string | null;
   logoUrl?: string | null;
   bannerImageUrl?: string | null;
+  bannerImages?: string[];
   bannerOverlayEnabled?: boolean;
+  bannerMotionStyle?: string | null;
+  bannerTitle?: string | null;
+  bannerSubtitle?: string | null;
   brandColor?: string | null;
   templateId?: string | null;
   returnPolicy: string;
@@ -88,7 +92,11 @@ export function StorefrontHub({
   description: initialDescription,
   logoUrl: initialLogoUrl,
   bannerImageUrl: initialBannerImageUrl,
+  bannerImages: initialBannerImages = [],
   bannerOverlayEnabled: initialBannerOverlayEnabled = true,
+  bannerMotionStyle: initialBannerMotionStyle = "none",
+  bannerTitle: initialBannerTitle = "",
+  bannerSubtitle: initialBannerSubtitle = "",
   brandColor: initialBrandColor,
   templateId: initialTemplateId = "default",
   returnPolicy: initialReturnPolicy,
@@ -109,8 +117,16 @@ export function StorefrontHub({
   const [currentBusinessName, setCurrentBusinessName] = useState(businessName);
   const [currentDescription, setCurrentDescription] = useState(initialDescription || "");
   const [currentBannerUrl, setCurrentBannerUrl] = useState(initialBannerImageUrl || null);
+  const [currentBannerImages, setCurrentBannerImages] = useState<string[]>(initialBannerImages);
   const [currentBannerOverlayEnabled, setCurrentBannerOverlayEnabled] = useState(
     initialBannerOverlayEnabled
+  );
+  const [currentBannerMotionStyle, setCurrentBannerMotionStyle] = useState<string>(
+    initialBannerMotionStyle || "none"
+  );
+  const [currentBannerTitle, setCurrentBannerTitle] = useState<string>(initialBannerTitle || "");
+  const [currentBannerSubtitle, setCurrentBannerSubtitle] = useState<string>(
+    initialBannerSubtitle || ""
   );
   const [currentBrandColor, setCurrentBrandColor] = useState(initialBrandColor || "#14110F");
   const [currentTemplateId, setCurrentTemplateId] = useState<string>(
@@ -502,14 +518,13 @@ export function StorefrontHub({
                       </div>
                     )}
 
-                    <button
-                      type="button"
-                      onClick={() => setIsCanvasModalOpen(true)}
+                    <Link
+                      href="/settings/templates"
                       className="w-full py-2.5 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
                     >
                       <Palette className="w-3.5 h-3.5 text-[#00A859]" />
-                      <span>Open Banner & Text Canvas</span>
-                    </button>
+                      <span>Customize Storefront Appearance</span>
+                    </Link>
                   </div>
 
                   <Link
@@ -932,12 +947,12 @@ export function StorefrontHub({
                 </span>
                 <p className="text-sm font-bold text-neutral-900">{state} delivery</p>
                 <p className="text-xs text-neutral-600 leading-relaxed font-normal whitespace-pre-line">
-                  {state} delivery · ₦2,500{"\n"}
-                  Estimated 2–4 business days after payment. Delivery area and cost are confirmed from
+                  {deliveryCoverage}
+                  {"\n"}Estimated 2–4 business days after payment. Delivery area and cost are confirmed from
                   your address at checkout.
                 </p>
                 <Link
-                  href="/settings/profile"
+                  href="/settings/shipping"
                   className="pt-2 border-t border-neutral-100 flex items-center justify-between group cursor-pointer"
                 >
                   <div>
@@ -1053,11 +1068,20 @@ export function StorefrontHub({
             {/* Product Header & Rating */}
             <div className="flex items-center justify-between pt-1">
               <h2 className="text-sm font-bold text-neutral-900 truncate pr-2">
-                {activeProducts[0]?.name || "Everyday mini tote"}
+                {activeProducts[0]?.name || businessName}
               </h2>
               <span className="px-2.5 py-0.5 rounded-full bg-neutral-100 text-neutral-700 text-[11px] font-bold flex items-center gap-1 flex-shrink-0">
                 <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-                <span>4.8 · 12 reviews</span>
+                <span>
+                  {reviewsList.length > 0
+                    ? `${(
+                        reviewsList.reduce((sum, r) => sum + (r.rating || 5), 0) /
+                        reviewsList.length
+                      ).toFixed(1)} · ${reviewsList.length} review${
+                        reviewsList.length === 1 ? "" : "s"
+                      }`
+                    : "No reviews yet"}
+                </span>
               </span>
             </div>
 
@@ -1172,7 +1196,11 @@ export function StorefrontHub({
         initialBusinessName={currentBusinessName}
         initialDescription={currentDescription}
         initialBannerUrl={currentBannerUrl}
+        initialBannerImages={currentBannerImages}
         initialBannerOverlayEnabled={currentBannerOverlayEnabled}
+        initialBannerMotionStyle={currentBannerMotionStyle}
+        initialBannerTitle={currentBannerTitle}
+        initialBannerSubtitle={currentBannerSubtitle}
         initialBrandColor={currentBrandColor}
         initialTemplateId={currentTemplateId}
         initialLogoUrl={initialLogoUrl}
@@ -1183,14 +1211,22 @@ export function StorefrontHub({
           businessName: bName,
           description: bDesc,
           bannerUrl: bBanner,
+          bannerImages: bBannerImages,
           bannerOverlayEnabled: bOverlay,
+          bannerMotionStyle: bMotion,
+          bannerTitle: bTitle,
+          bannerSubtitle: bSub,
           brandColor: bColor,
           templateId: bTpl,
         }) => {
           setCurrentBusinessName(bName);
           setCurrentDescription(bDesc);
           setCurrentBannerUrl(bBanner);
+          if (bBannerImages) setCurrentBannerImages(bBannerImages);
           if (typeof bOverlay === "boolean") setCurrentBannerOverlayEnabled(bOverlay);
+          if (bMotion) setCurrentBannerMotionStyle(bMotion);
+          if (bTitle !== undefined) setCurrentBannerTitle(bTitle || "");
+          if (bSub !== undefined) setCurrentBannerSubtitle(bSub || "");
           setCurrentBrandColor(bColor);
           if (bTpl) setCurrentTemplateId(bTpl);
         }}

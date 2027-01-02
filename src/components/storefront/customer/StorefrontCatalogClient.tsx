@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Check, Plus, Search, Share2, X } from "lucide-react";
 import { handleProductImageError } from "@/lib/productImageUrl";
 import { getCloudinaryThumbUrl } from "@/lib/cloudinaryUrl";
+import { StorefrontHeroBanner } from "../StorefrontHeroBanner";
 import { ProductShareModal } from "./ProductShareModal";
 import { StorefrontHeader } from "./StorefrontHeader";
 import { StorefrontFooter } from "./StorefrontFooter";
@@ -68,7 +69,11 @@ export interface StorefrontCatalogClientProps {
   dispatchNote?: string | null;
   logoUrl?: string | null;
   bannerImageUrl?: string | null;
+  bannerImages?: string[];
   bannerOverlayEnabled?: boolean;
+  bannerMotionStyle?: string | null;
+  bannerTitle?: string | null;
+  bannerSubtitle?: string | null;
   brandColor?: string | null;
   city?: string;
   state?: string;
@@ -130,7 +135,11 @@ function StorefrontCatalogInner({
   dispatchNote = null,
   logoUrl,
   bannerImageUrl,
+  bannerImages = [],
   bannerOverlayEnabled = true,
+  bannerMotionStyle = "none",
+  bannerTitle = null,
+  bannerSubtitle = null,
   brandColor,
   city = "Lagos",
   state = "Lagos",
@@ -332,7 +341,7 @@ function StorefrontCatalogInner({
   const hasStickyBag = isLoaded && totalCount > 0;
 
   return (
-    <div className="min-h-screen bg-white text-neutral-950 antialiased flex flex-col justify-between">
+    <div className={`min-h-screen bg-white text-neutral-950 antialiased flex flex-col justify-between ${hasStickyBag ? "pb-24" : "pb-16"}`}>
       <div>
         <StorefrontPromoBanner storeSlug={storeSlug} />
 
@@ -347,63 +356,85 @@ function StorefrontCatalogInner({
         />
 
         <main className="w-full max-w-4xl mx-auto px-4 sm:px-6 pt-4 pb-24">
-          {/* Storefront Banner with Image */}
-          {!bannerOverlayEnabled && resolvedBannerImage ? (
-            <section className="mb-4 rounded-2xl overflow-hidden border border-neutral-200 bg-neutral-100 aspect-[16/9] sm:aspect-[21/9]">
-              <img
-                src={getCloudinaryThumbUrl(resolvedBannerImage, 1200)}
-                alt={businessName}
-                loading="lazy"
-                decoding="async"
-                onError={handleProductImageError}
-                className="w-full h-full object-cover"
-              />
-            </section>
-          ) : (
-            <section
-              style={{ backgroundColor: theme.accentHex, color: theme.accentTextHex }}
-              className="mb-4 rounded-2xl overflow-hidden flex items-stretch justify-between gap-3 relative min-h-[120px]"
-            >
-              <div className="p-4 flex-1 min-w-0 flex flex-col justify-center">
-                <div className="text-xs font-semibold opacity-80 uppercase tracking-wider">
-                  {showOpenStatus ? "Open now" : announcementText ? "New Collection" : businessName}
+          {/* Storefront Banner with Image & Zero-Credit Motion */}
+          {(() => {
+            const heroImgs =
+              bannerImages && bannerImages.length > 0
+                ? bannerImages
+                : resolvedBannerImage
+                ? [resolvedBannerImage]
+                : [];
+            const hasMotionOrMulti =
+              heroImgs.length > 1 ||
+              (bannerMotionStyle && bannerMotionStyle !== "none") ||
+              !bannerOverlayEnabled ||
+              Boolean(bannerTitle?.trim() || bannerSubtitle?.trim());
+
+            if (heroImgs.length > 0 && hasMotionOrMulti) {
+              return (
+                <StorefrontHeroBanner
+                  images={heroImgs}
+                  alt={businessName}
+                  motionStyle={bannerMotionStyle}
+                  overlayEnabled={bannerOverlayEnabled}
+                  tagLabel={
+                    showOpenStatus ? "Open now" : announcementText ? "New Collection" : businessName
+                  }
+                  title={bannerTitle?.trim() || bannerHeadline}
+                  subtitle={bannerSubtitle?.trim() || bannerSubPill}
+                  accentHex={theme.accentHex}
+                  accentTextHex={theme.accentTextHex}
+                  onImageError={handleProductImageError}
+                />
+              );
+            }
+
+            return (
+              <section
+                style={{ backgroundColor: theme.accentHex, color: theme.accentTextHex }}
+                className="mb-4 rounded-2xl overflow-hidden flex items-stretch justify-between gap-3 relative min-h-[120px]"
+              >
+                <div className="p-4 flex-1 min-w-0 flex flex-col justify-center">
+                  <div className="text-xs font-semibold opacity-80 uppercase tracking-wider">
+                    {showOpenStatus ? "Open now" : announcementText ? "New Collection" : businessName}
+                  </div>
+                  <p className="text-sm font-bold leading-snug mt-1 line-clamp-2">
+                    {bannerTitle?.trim() || bannerHeadline}
+                  </p>
+                  {(bannerSubtitle?.trim() || bannerSubPill) && (
+                    <div className="mt-2.5">
+                      <span
+                        style={{
+                          backgroundColor:
+                            theme.accentTextHex === "#FFFFFF"
+                              ? "rgba(255,255,255,0.15)"
+                              : "rgba(20,17,15,0.1)",
+                        }}
+                        className="inline-block px-2.5 py-1 rounded-full text-xs font-semibold"
+                      >
+                        {bannerSubtitle?.trim() || bannerSubPill}
+                      </span>
+                    </div>
+                  )}
                 </div>
-                <p className="text-sm font-bold leading-snug mt-1 line-clamp-2">
-                  {bannerHeadline}
-                </p>
-                {bannerSubPill && (
-                  <div className="mt-2.5">
-                    <span
-                      style={{
-                        backgroundColor:
-                          theme.accentTextHex === "#FFFFFF"
-                            ? "rgba(255,255,255,0.15)"
-                            : "rgba(20,17,15,0.1)",
-                      }}
-                      className="inline-block px-2.5 py-1 rounded-full text-xs font-semibold"
-                    >
-                      {bannerSubPill}
-                    </span>
+
+                {resolvedBannerImage && (
+                  <div className="w-28 sm:w-36 shrink-0 bg-white/10 relative overflow-hidden">
+                    <img
+                      src={getCloudinaryThumbUrl(resolvedBannerImage, 400)}
+                      alt={businessName}
+                      width={160}
+                      height={160}
+                      loading="lazy"
+                      decoding="async"
+                      onError={handleProductImageError}
+                      className="w-full h-full object-cover"
+                    />
                   </div>
                 )}
-              </div>
-
-              {resolvedBannerImage && (
-                <div className="w-28 sm:w-36 shrink-0 bg-white/10 relative overflow-hidden">
-                  <img
-                    src={getCloudinaryThumbUrl(resolvedBannerImage, 400)}
-                    alt={businessName}
-                    width={160}
-                    height={160}
-                    loading="lazy"
-                    decoding="async"
-                    onError={handleProductImageError}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-              )}
-            </section>
-          )}
+              </section>
+            );
+          })()}
 
           {/* Search Input (44px height) */}
           {products.length > 0 && (

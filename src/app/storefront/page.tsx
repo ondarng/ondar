@@ -2,6 +2,7 @@ import React from "react";
 import { getCurrentMerchant } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { getStoreUrls } from "@/lib/urls";
+import { formatRatesCoverageLine } from "@/lib/shipping";
 import { prisma } from "@/lib/prisma";
 import { StorefrontHub, type StorefrontProduct } from "@/components/storefront/StorefrontHub";
 import { buildNeedsAttentionOrderOr } from "@/lib/orderAttention";
@@ -35,19 +36,32 @@ export default async function StorefrontPage({ searchParams }: PageProps) {
   const state = business?.state || "Lagos";
   const city = business?.city || "Ikeja";
   const returnPolicy = business?.returnPolicy || "";
-  const deliveryCoverage = business?.deliveryCoverage || "Lagos - Ikeja, Yaba and Lekki";
 
-  // Fetch active products
-  const rawProducts = await prisma.product.findMany({
-    where: {
-      merchantId: merchant.id,
-      status: "ACTIVE",
-    },
-    include: {
-      images: { orderBy: { position: "asc" } },
-    },
-    orderBy: { createdAt: "desc" },
-  });
+  // Fetch active products and shipping rates in parallel
+  const [rawProducts, shippingRates] = await Promise.all([
+    prisma.product.findMany({
+      where: {
+        merchantId: merchant.id,
+        status: "ACTIVE",
+      },
+      include: {
+        images: { orderBy: { position: "asc" } },
+      },
+      orderBy: { createdAt: "desc" },
+    }),
+    prisma.shippingRate.findMany({
+      where: { merchantId: merchant.id, parentId: null },
+      select: { state: true, isFree: true, feeKobo: true },
+      orderBy: { createdAt: "asc" },
+    }),
+  ]);
+
+  const deliveryCoverage = formatRatesCoverageLine(
+    shippingRates,
+    city,
+    state,
+    Boolean(business?.pickupEnabled)
+  );
 
   const activeProducts: StorefrontProduct[] = rawProducts.map((p) => ({
     id: p.id,
@@ -76,7 +90,11 @@ export default async function StorefrontPage({ searchParams }: PageProps) {
       description={business?.description}
       logoUrl={business?.logoUrl}
       bannerImageUrl={(business as { bannerImageUrl?: string | null } | null)?.bannerImageUrl}
+      bannerImages={(business as { bannerImages?: string[] } | null)?.bannerImages || []}
       bannerOverlayEnabled={(business as { bannerOverlayEnabled?: boolean } | null)?.bannerOverlayEnabled ?? true}
+      bannerMotionStyle={(business as { bannerMotionStyle?: string | null } | null)?.bannerMotionStyle || "none"}
+      bannerTitle={(business as { bannerTitle?: string | null } | null)?.bannerTitle || ""}
+      bannerSubtitle={(business as { bannerSubtitle?: string | null } | null)?.bannerSubtitle || ""}
       brandColor={(business as { brandColor?: string | null } | null)?.brandColor}
       templateId={business?.templateId || "default"}
       returnPolicy={returnPolicy}

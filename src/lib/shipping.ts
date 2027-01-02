@@ -209,3 +209,35 @@ export function generateShopperDeliverySummary(
 
   return parts.join(" ") || "Ask the seller about delivery.";
 }
+
+/**
+ * Concise, accurate delivery coverage string derived from actual ShippingRate rows.
+ */
+export function formatRatesCoverageLine(
+  rates: Array<{ state: string; isFree: boolean; feeKobo: bigint | number }>,
+  city: string = "Ikeja",
+  state: string = "Lagos",
+  pickupEnabled = false
+): string {
+  const parts: string[] = [];
+  if (rates.length > 0) {
+    const list = rates.slice(0, 4).map((r) => {
+      const feeNaira = Math.round(Number(r.feeKobo) / 100);
+      return r.isFree || feeNaira === 0
+        ? `${r.state} — Free`
+        : `${r.state} — ₦${feeNaira.toLocaleString("en-NG")}`;
+    });
+    if (rates.length > 4) {
+      list.push(`+${rates.length - 4} more`);
+    }
+    parts.push(list.join(" · "));
+  } else {
+    parts.push(`Delivery in ${city || state} & environs`);
+  }
+
+  if (pickupEnabled) {
+    parts.push(`Pickup in ${city}, ${state}`);
+  }
+
+  return parts.join(" · ");
+}

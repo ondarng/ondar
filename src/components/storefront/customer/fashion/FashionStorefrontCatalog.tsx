@@ -11,6 +11,7 @@ import { getWhatsappChatUrl } from "@/lib/phone";
 import { StorefrontFloatingWhatsapp } from "../../StorefrontFloatingWhatsapp";
 import { StorefrontPromoBanner } from "../../StorefrontPromoBanner";
 import { StorefrontReviewsSection } from "../../StorefrontReviewsSection";
+import { StorefrontHeroBanner } from "../../StorefrontHeroBanner";
 import type {
   CatalogProduct,
   StorefrontCatalogClientProps,
@@ -69,7 +70,11 @@ function FashionCatalogInner({
   showOpenStatus = false,
   dispatchNote = null,
   bannerImageUrl,
+  bannerImages = [],
   bannerOverlayEnabled = true,
+  bannerMotionStyle = "none",
+  bannerTitle = null,
+  bannerSubtitle = null,
   brandColor,
   city = "Lagos",
   state = "Lagos",
@@ -306,20 +311,31 @@ function FashionCatalogInner({
 
         <main className="max-w-4xl mx-auto px-4 sm:px-6 pt-4 pb-16 space-y-5">
           {/* Editorial Lookbook Banner */}
-          <section className="relative rounded-xl overflow-hidden bg-neutral-900 text-white aspect-[16/10] sm:aspect-[21/9] flex items-end">
-            {resolvedBannerImage && (
-              <img
-                src={resolvedBannerImage}
-                alt={businessName}
-                decoding="async"
-                onError={handleProductImageError}
-                className={`absolute inset-0 w-full h-full object-cover ${
-                  bannerOverlayEnabled ? "opacity-80" : "opacity-100"
-                }`}
-              />
-            )}
-            {(bannerOverlayEnabled || !resolvedBannerImage) && (
-              <>
+          {(() => {
+            const heroImgs =
+              bannerImages && bannerImages.length > 0
+                ? bannerImages
+                : resolvedBannerImage
+                ? [resolvedBannerImage]
+                : [];
+            if (heroImgs.length > 0) {
+              return (
+                <StorefrontHeroBanner
+                  images={heroImgs}
+                  alt={businessName}
+                  motionStyle={bannerMotionStyle}
+                  overlayEnabled={bannerOverlayEnabled}
+                  tagLabel={bannerEyebrow}
+                  title={bannerTitle?.trim() || bannerHeadline}
+                  subtitle={bannerSubtitle?.trim() || bannerSubtext || null}
+                  accentHex={theme.accentHex}
+                  accentTextHex={theme.accentTextHex}
+                  onImageError={handleProductImageError}
+                />
+              );
+            }
+            return (
+              <section className="relative rounded-xl overflow-hidden bg-neutral-900 text-white aspect-[16/10] sm:aspect-[21/9] flex items-end">
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-black/10" />
                 <div className="relative z-10 p-5 sm:p-7 space-y-1.5 max-w-xl">
                   <div className="text-[11px] uppercase tracking-[0.2em] text-white/75 font-semibold">
@@ -329,15 +345,17 @@ function FashionCatalogInner({
                     style={FASHION_EDITORIAL_FONT}
                     className="text-2xl sm:text-3xl font-normal tracking-tight leading-snug line-clamp-2"
                   >
-                    {bannerHeadline}
+                    {bannerTitle?.trim() || bannerHeadline}
                   </h1>
-                  {bannerSubtext && (
-                    <p className="text-xs text-white/80 line-clamp-1">{bannerSubtext}</p>
+                  {(bannerSubtitle?.trim() || bannerSubtext) && (
+                    <p className="text-xs text-white/80 line-clamp-1">
+                      {bannerSubtitle?.trim() || bannerSubtext}
+                    </p>
                   )}
                 </div>
-              </>
-            )}
-          </section>
+              </section>
+            );
+          })()}
 
           {/* Editorial Underline Category Tabs */}
           {products.length > 0 && (

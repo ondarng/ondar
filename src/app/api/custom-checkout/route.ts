@@ -63,8 +63,8 @@ export async function POST(req: NextRequest) {
         if (!product) {
           throw new Error("A selected product does not belong to this store.");
         }
-        if (product.variants && product.variants.length > 0) {
-          throw new CustomCheckoutValidationError("Custom links aren't available for products with sizes or options yet.");
+        if (product.variants && product.variants.length > 0 && !item.variantId) {
+          throw new CustomCheckoutValidationError(`Please select a variant for ${product.name}.`);
         }
         const variant = item.variantId
           ? product.variants.find((v) => v.id === item.variantId)

@@ -16,6 +16,7 @@ import {
 import { StorefrontFloatingWhatsapp } from "@/components/storefront/StorefrontFloatingWhatsapp";
 import { CartProvider } from "@/context/StorefrontCartContext";
 import { getWhatsappChatUrl } from "@/lib/phone";
+import { formatRatesCoverageLine } from "@/lib/shipping";
 import { resolveTemplateId } from "@/lib/storefront-templates";
 
 interface Props {
@@ -49,6 +50,18 @@ export default async function StorePoliciesPage({ params, searchParams }: Props)
   const whatsappChatUrl = getWhatsappChatUrl(
     profile.whatsappNumber || profile.phoneNumber,
     `Hello ${profile.businessName}, I have a question about your store policies.`
+  );
+
+  const shippingRates = await prisma.shippingRate.findMany({
+    where: { merchantId: profile.merchantId, parentId: null },
+    select: { state: true, isFree: true, feeKobo: true },
+    orderBy: { createdAt: "asc" },
+  });
+  const liveDeliverySummary = formatRatesCoverageLine(
+    shippingRates,
+    profile.city,
+    profile.state,
+    Boolean(profile.pickupEnabled)
   );
 
   const activeTemplate = resolveTemplateId(profile.templateId, previewTemplate);
@@ -93,9 +106,7 @@ export default async function StorePoliciesPage({ params, searchParams }: Props)
                     Delivery &amp; Pickup
                   </h2>
                   <p>
-                    {profile.deliveryCoverage
-                      ? `${profile.deliveryCoverage}.`
-                      : `Delivery available across ${profile.city}, ${profile.state} and nationwide.`}
+                    {liveDeliverySummary}.
                     {profile.pickupEnabled
                       ? ` Store pickup is available in ${profile.city}, ${profile.state} (${
                           profile.pickupInstructions ||
@@ -184,9 +195,7 @@ export default async function StorePoliciesPage({ params, searchParams }: Props)
               <div className="pt-3.5 border-t border-neutral-200/70">
                 <h2 className="text-sm font-bold text-neutral-950 mb-1">Delivery &amp; Pickup</h2>
                 <p>
-                  {profile.deliveryCoverage
-                    ? `${profile.deliveryCoverage}.`
-                    : `Delivery available across ${profile.city}, ${profile.state} and nationwide.`}
+                  {liveDeliverySummary}.
                   {profile.pickupEnabled
                     ? ` Store pickup is available in ${profile.city}, ${profile.state} (${
                         profile.pickupInstructions || "exact address shared once payment is confirmed"

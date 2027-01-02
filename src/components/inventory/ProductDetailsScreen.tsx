@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -58,6 +58,10 @@ export function ProductDetailsScreen({
   const [subView, setSubView] = useState<
     "main" | "adjust" | "history" | "status" | "availability" | "edit"
   >("main");
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [subView]);
 
   const onHand = product.stockOnHand;
   const reserved = product.stockReserved;

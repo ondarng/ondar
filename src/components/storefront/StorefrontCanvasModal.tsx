@@ -4,6 +4,8 @@ import React, { useEffect, useId, useRef, useState } from "react";
 import { Check, Eye, Image as ImageIcon, Loader2, Palette, Trash2, Upload, X } from "lucide-react";
 import { compressImageFileToDataUrl } from "@/lib/imageCompress";
 import { resolveStorefrontAccent } from "@/lib/storefrontTheme";
+import { BANNER_MOTION_STYLES, normalizeBannerMotionStyle } from "@/lib/bannerMotion";
+import { StorefrontHeroBanner } from "./StorefrontHeroBanner";
 
 export interface StorefrontCanvasModalProps {
   isOpen: boolean;
@@ -11,7 +13,11 @@ export interface StorefrontCanvasModalProps {
   initialBusinessName: string;
   initialDescription?: string | null;
   initialBannerUrl?: string | null;
+  initialBannerImages?: string[];
   initialBannerOverlayEnabled?: boolean;
+  initialBannerMotionStyle?: string | null;
+  initialBannerTitle?: string | null;
+  initialBannerSubtitle?: string | null;
   initialBrandColor?: string | null;
   initialTemplateId?: string | null;
   initialLogoUrl?: string | null;
@@ -22,7 +28,11 @@ export interface StorefrontCanvasModalProps {
     businessName: string;
     description: string;
     bannerUrl: string | null;
+    bannerImages?: string[];
     bannerOverlayEnabled?: boolean;
+    bannerMotionStyle?: string;
+    bannerTitle?: string | null;
+    bannerSubtitle?: string | null;
     brandColor: string;
     templateId: string;
   }) => void;
@@ -43,7 +53,11 @@ export function StorefrontCanvasModal({
   initialBusinessName,
   initialDescription,
   initialBannerUrl,
+  initialBannerImages = [],
   initialBannerOverlayEnabled = true,
+  initialBannerMotionStyle = "none",
+  initialBannerTitle = "",
+  initialBannerSubtitle = "",
   initialBrandColor,
   initialTemplateId = "default",
   initialLogoUrl,
@@ -55,12 +69,24 @@ export function StorefrontCanvasModal({
   const fileInputId = useId();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const resolvedInitialImages =
+    initialBannerImages && initialBannerImages.length > 0
+      ? initialBannerImages
+      : initialBannerUrl
+      ? [initialBannerUrl]
+      : [];
+
   const [businessName, setBusinessName] = useState(initialBusinessName || "My Store");
   const [description, setDescription] = useState(initialDescription || "");
-  const [bannerImage, setBannerImage] = useState<string | null>(initialBannerUrl || null);
+  const [bannerImages, setBannerImages] = useState<string[]>(resolvedInitialImages);
   const [bannerOverlayEnabled, setBannerOverlayEnabled] = useState<boolean>(
     initialBannerOverlayEnabled
   );
+  const [bannerMotionStyle, setBannerMotionStyle] = useState<string>(
+    normalizeBannerMotionStyle(initialBannerMotionStyle)
+  );
+  const [bannerTitle, setBannerTitle] = useState<string>(initialBannerTitle || "");
+  const [bannerSubtitle, setBannerSubtitle] = useState<string>(initialBannerSubtitle || "");
   const [brandColor, setBrandColor] = useState<string>(initialBrandColor || "#14110F");
   const [templateId, setTemplateId] = useState<"default" | "fashion">(
     initialTemplateId === "fashion" ? "fashion" : "default"
@@ -75,13 +101,35 @@ export function StorefrontCanvasModal({
     if (isOpen) {
       setBusinessName(initialBusinessName || "My Store");
       setDescription(initialDescription || "");
-      setBannerImage(initialBannerUrl || null);
+      setBannerImages(
+        initialBannerImages && initialBannerImages.length > 0
+          ? initialBannerImages
+          : initialBannerUrl
+          ? [initialBannerUrl]
+          : []
+      );
+      setBannerOverlayEnabled(initialBannerOverlayEnabled);
+      setBannerMotionStyle(normalizeBannerMotionStyle(initialBannerMotionStyle));
+      setBannerTitle(initialBannerTitle || "");
+      setBannerSubtitle(initialBannerSubtitle || "");
       setBrandColor(initialBrandColor || "#14110F");
       setTemplateId(initialTemplateId === "fashion" ? "fashion" : "default");
       setSaveSuccess(false);
       setErrorMessage(null);
     }
-  }, [isOpen, initialBusinessName, initialDescription, initialBannerUrl, initialBrandColor, initialTemplateId]);
+  }, [
+    isOpen,
+    initialBusinessName,
+    initialDescription,
+    initialBannerUrl,
+    initialBannerImages,
+    initialBannerOverlayEnabled,
+    initialBannerMotionStyle,
+    initialBannerTitle,
+    initialBannerSubtitle,
+    initialBrandColor,
+    initialTemplateId,
+  ]);
 
   if (!isOpen) return null;
 
@@ -95,16 +143,25 @@ export function StorefrontCanvasModal({
       .join("")
       .toUpperCase() || "ST";
 
-  const handleImageFile = async (file: File) => {
+  const handleImageFiles = async (files: FileList | File[]) => {
+    const fileArr = Array.from(files).filter((f) => f.type.startsWith("image/"));
+    if (fileArr.length === 0) return;
+
     setErrorMessage(null);
     setIsCompressing(true);
     try {
-      const compressed = await compressImageFileToDataUrl(file, {
-        maxWidth: 1200,
-        maxHeight: 1200,
-        quality: 0.82,
-      });
-      setBannerImage(compressed);
+      const remainingSlots = Math.max(0, 5 - bannerImages.length);
+      const toProcess = fileArr.slice(0, remainingSlots || 1);
+      const compressedList: string[] = [];
+      for (const file of toProcess) {
+        const compressed = await compressImageFileToDataUrl(file, {
+          maxWidth: 1200,
+          maxHeight: 1200,
+          quality: 0.82,
+        });
+        compressedList.push(compressed);
+      }
+      setBannerImages((prev) => [...prev, ...compressedList].slice(0, 5));
     } catch (err: any) {
       setErrorMessage(
         err?.message || "Could not process that image. Please choose a JPG, PNG, or WebP photo."
@@ -116,9 +173,8 @@ export function StorefrontCanvasModal({
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
-    const file = e.dataTransfer.files?.[0];
-    if (file && file.type.startsWith("image/")) {
-      handleImageFile(file);
+    if (e.dataTransfer.files?.length) {
+      handleImageFiles(e.dataTransfer.files);
     }
   };
 
@@ -129,6 +185,7 @@ export function StorefrontCanvasModal({
     setErrorMessage(null);
 
     try {
+      const primaryBanner = bannerImages[0] || null;
       const res = await fetch("/api/settings/profile", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -137,20 +194,35 @@ export function StorefrontCanvasModal({
           businessName: businessName.trim(),
           description: description.trim(),
           brandColor,
-          bannerImageUrl: bannerImage,
+          bannerImageUrl: primaryBanner,
+          bannerImages,
           bannerOverlayEnabled,
+          bannerMotionStyle,
+          bannerTitle: bannerTitle.trim() || null,
+          bannerSubtitle: bannerSubtitle.trim() || null,
         }),
       });
 
       const data = await res.json();
       if (res.ok && data.success) {
+        const savedImages: string[] =
+          Array.isArray(data.profile?.bannerImages) && data.profile.bannerImages.length > 0
+            ? data.profile.bannerImages
+            : data.profile?.bannerImageUrl
+            ? [data.profile.bannerImageUrl]
+            : bannerImages;
+        setBannerImages(savedImages);
         setSaveSuccess(true);
         if (onSaved) {
           onSaved({
             businessName: businessName.trim(),
             description: description.trim(),
-            bannerUrl: bannerImage,
+            bannerUrl: savedImages[0] || null,
+            bannerImages: savedImages,
             bannerOverlayEnabled,
+            bannerMotionStyle,
+            bannerTitle: bannerTitle.trim() || null,
+            bannerSubtitle: bannerSubtitle.trim() || null,
             brandColor,
             templateId,
           });
@@ -299,26 +371,42 @@ export function StorefrontCanvasModal({
                 </div>
               </div>
 
-              <div
-                style={{ backgroundColor: theme.accentHex, color: theme.accentTextHex }}
-                className="rounded-xl overflow-hidden flex items-stretch justify-between min-h-[104px]"
-              >
-                <div className="p-3.5 flex-1 min-w-0 flex flex-col justify-center">
-                  <div className="text-[10px] font-semibold uppercase tracking-wider opacity-80">
-                    {businessName || "Storefront"}
+              {bannerImages.length > 0 ? (
+                <StorefrontHeroBanner
+                  images={bannerImages}
+                  alt="Banner preview"
+                  motionStyle={bannerMotionStyle}
+                  overlayEnabled={bannerOverlayEnabled}
+                  tagLabel={businessName || "Storefront"}
+                  title={
+                    bannerTitle.trim() ||
+                    description.trim() ||
+                    `Browse and order directly from ${businessName || "our store"}.`
+                  }
+                  subtitle={bannerSubtitle.trim() || `${initialCity}, ${initialState}`}
+                  accentHex={theme.accentHex}
+                  accentTextHex={theme.accentTextHex}
+                />
+              ) : (
+                <div
+                  style={{ backgroundColor: theme.accentHex, color: theme.accentTextHex }}
+                  className="rounded-xl overflow-hidden flex items-stretch justify-between min-h-[104px]"
+                >
+                  <div className="p-3.5 flex-1 min-w-0 flex flex-col justify-center">
+                    <div className="text-[10px] font-semibold uppercase tracking-wider opacity-80">
+                      {businessName || "Storefront"}
+                    </div>
+                    <p className="text-xs font-bold leading-snug mt-1 line-clamp-2">
+                      {bannerTitle.trim() ||
+                        description.trim() ||
+                        `Browse and order directly from ${businessName || "our store"}.`}
+                    </p>
                   </div>
-                  <p className="text-xs font-bold leading-snug mt-1 line-clamp-2">
-                    {description.trim() || `Browse and order directly from ${businessName || "our store"}.`}
-                  </p>
-                </div>
-                <div className="w-24 sm:w-28 shrink-0 bg-black/15 flex items-center justify-center overflow-hidden">
-                  {bannerImage ? (
-                    <img src={bannerImage} alt="Banner preview" className="w-full h-full object-cover" />
-                  ) : (
+                  <div className="w-24 sm:w-28 shrink-0 bg-black/15 flex items-center justify-center overflow-hidden">
                     <ImageIcon className="w-5 h-5 opacity-60" />
-                  )}
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
           </div>
 
@@ -367,62 +455,91 @@ export function StorefrontCanvasModal({
             </div>
           </div>
 
-          {/* 3. Banner Photo */}
+          {/* 3. Banner Photos (up to 5) */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <label className="block text-xs font-bold text-neutral-900">
-                Banner photo <span className="font-normal text-neutral-400">(optional)</span>
+                Banner photos <span className="font-normal text-neutral-400">({bannerImages.length}/5)</span>
               </label>
-              {bannerImage && (
+              {bannerImages.length > 0 && (
                 <button
                   type="button"
                   onClick={() => {
-                    setBannerImage(null);
+                    setBannerImages([]);
                     if (fileInputRef.current) fileInputRef.current.value = "";
                   }}
                   className="text-xs font-semibold text-red-600 hover:underline inline-flex items-center gap-1 cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
-                  <span>Remove photo</span>
+                  <span>Clear all</span>
                 </button>
               )}
             </div>
 
-            <div
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={handleDrop}
-              onClick={() => fileInputRef.current?.click()}
-              className="border border-dashed border-neutral-300 hover:border-neutral-900 rounded-2xl p-3.5 text-center cursor-pointer transition-colors bg-neutral-50/70"
-            >
-              <input
-                ref={fileInputRef}
-                id={fileInputId}
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) handleImageFile(file);
-                  e.target.value = "";
-                }}
-              />
-              <div className="flex items-center justify-center gap-2 text-xs font-semibold text-neutral-800">
-                {isCompressing ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Optimizing photo...</span>
-                  </>
-                ) : (
-                  <>
-                    <Upload className="w-4 h-4" />
-                    <span>{bannerImage ? "Change banner photo" : "Upload banner photo"}</span>
-                  </>
-                )}
+            {bannerImages.length > 0 && (
+              <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                {bannerImages.map((imgUrl, idx) => (
+                  <div
+                    key={`${imgUrl.slice(0, 32)}-${idx}`}
+                    className="relative w-16 h-12 rounded-xl overflow-hidden border border-neutral-200 shrink-0 bg-neutral-100"
+                  >
+                    <img src={imgUrl} alt={`Banner ${idx + 1}`} className="w-full h-full object-cover" />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setBannerImages((prev) => prev.filter((_, itemIdx) => itemIdx !== idx))
+                      }
+                      className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-black/70 text-white flex items-center justify-center text-[10px] cursor-pointer"
+                      aria-label={`Remove banner ${idx + 1}`}
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
               </div>
-              <p className="text-[11px] text-neutral-500 mt-1">
-                If left empty, your store automatically shows your first active product photo.
-              </p>
-            </div>
+            )}
+
+            {bannerImages.length < 5 && (
+              <div
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={handleDrop}
+                onClick={() => fileInputRef.current?.click()}
+                className="border border-dashed border-neutral-300 hover:border-neutral-900 rounded-2xl p-3.5 text-center cursor-pointer transition-colors bg-neutral-50/70"
+              >
+                <input
+                  ref={fileInputRef}
+                  id={fileInputId}
+                  type="file"
+                  multiple
+                  accept="image/png,image/jpeg,image/webp"
+                  className="hidden"
+                  onChange={(e) => {
+                    if (e.target.files?.length) handleImageFiles(e.target.files);
+                    e.target.value = "";
+                  }}
+                />
+                <div className="flex items-center justify-center gap-2 text-xs font-semibold text-neutral-800">
+                  {isCompressing ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Optimizing photos...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Upload className="w-4 h-4" />
+                      <span>
+                        {bannerImages.length > 0
+                          ? `Add more banner photos (${5 - bannerImages.length} left)`
+                          : "Upload 1–5 banner photos"}
+                      </span>
+                    </>
+                  )}
+                </div>
+                <p className="text-[11px] text-neutral-500 mt-1">
+                  Upload 2+ photos to unlock Auto-Fade, Curtain Wipe, Card Stack &amp; Dual Drift motion.
+                </p>
+              </div>
+            )}
 
             <div className="pt-2 space-y-1.5">
               <label className="block text-xs font-bold text-neutral-900">
@@ -444,7 +561,7 @@ export function StorefrontCanvasModal({
                       bannerOverlayEnabled ? "text-white/75" : "text-neutral-500"
                     }`}
                   >
-                    Text + subtle dimming
+                    Editable text + subtle dim
                   </div>
                 </button>
                 <button
@@ -465,6 +582,62 @@ export function StorefrontCanvasModal({
                     Full control, no overlay
                   </div>
                 </button>
+              </div>
+            </div>
+
+            {bannerOverlayEnabled && (
+              <div className="pt-2 space-y-2 rounded-2xl border border-neutral-200 bg-neutral-50/70 p-3">
+                <label className="block text-xs font-bold text-neutral-900">
+                  Banner overlay text <span className="font-normal text-neutral-400">(optional)</span>
+                </label>
+                <input
+                  type="text"
+                  value={bannerTitle}
+                  onChange={(e) => setBannerTitle(e.target.value)}
+                  maxLength={100}
+                  placeholder="Headline (e.g. New Harmattan Drop — 20% Off)"
+                  className="w-full h-9 px-3 rounded-xl border border-neutral-200 bg-white text-xs font-medium text-neutral-900 focus:outline-none focus:border-neutral-900"
+                />
+                <input
+                  type="text"
+                  value={bannerSubtitle}
+                  onChange={(e) => setBannerSubtitle(e.target.value)}
+                  maxLength={100}
+                  placeholder="Pill / Subtitle (e.g. Same-day Lagos delivery)"
+                  className="w-full h-9 px-3 rounded-xl border border-neutral-200 bg-white text-xs font-medium text-neutral-900 focus:outline-none focus:border-neutral-900"
+                />
+              </div>
+            )}
+
+            <div className="pt-2 space-y-1.5">
+              <label className="block text-xs font-bold text-neutral-900">
+                Banner motion style <span className="font-normal text-neutral-400">(0 credits)</span>
+              </label>
+              <div className="grid grid-cols-2 gap-1.5">
+                {BANNER_MOTION_STYLES.map((preset) => {
+                  const active = bannerMotionStyle === preset.id;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => setBannerMotionStyle(preset.id)}
+                      className={`p-2 rounded-xl border text-left cursor-pointer transition-colors ${
+                        active
+                          ? "border-neutral-950 bg-neutral-950 text-white"
+                          : "border-neutral-200 bg-white text-neutral-700 hover:border-neutral-400"
+                      }`}
+                    >
+                      <div className="text-[11.5px] font-bold leading-tight">{preset.label}</div>
+                      <div
+                        className={`text-[10px] mt-0.5 leading-tight ${
+                          active ? "text-white/75" : "text-neutral-500"
+                        }`}
+                      >
+                        {preset.hint}
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>

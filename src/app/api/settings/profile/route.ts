@@ -6,6 +6,7 @@ import { uploadImageDataUrlToCloudinary } from "@/lib/cloudinary";
 import { prisma } from "@/lib/prisma";
 import { RESERVED_SLUGS } from "@/lib/reservedSlugs";
 import { validateAndNormalizeCustomerPhone } from "@/lib/phone";
+import { normalizeBannerMotionStyle } from "@/lib/bannerMotion";
 
 const TEMPLATE_IDS = ["default", "fashion", "food", "electronics"] as const;
 type TemplateId = (typeof TEMPLATE_IDS)[number];
@@ -81,7 +82,11 @@ export async function POST(req: NextRequest) {
       dispatchNote,
       brandColor,
       bannerImageUrl,
+      bannerImages,
       bannerOverlayEnabled,
+      bannerMotionStyle,
+      bannerTitle,
+      bannerSubtitle,
       templateId,
     } = body;
 
@@ -145,6 +150,50 @@ export async function POST(req: NextRequest) {
       bannerImageUrl !== undefined && bannerCheck.value
         ? await uploadImageDataUrlToCloudinary(bannerCheck.value, "banners")
         : bannerCheck.value;
+
+    let uploadedBannerImages: string[] | undefined;
+    if (Array.isArray(bannerImages)) {
+      uploadedBannerImages = [];
+      for (let i = 0; i < Math.min(bannerImages.length, 5); i++) {
+        const raw = bannerImages[i];
+        if (!raw || typeof raw !== "string") continue;
+        const check = validateImageInput(raw, `Banner photo ${i + 1}`);
+        if (!check.ok) {
+          return NextResponse.json(
+            { success: false, error: check.error },
+            { status: check.status }
+          );
+        }
+        if (check.value) {
+          const uploaded = await uploadImageDataUrlToCloudinary(check.value, "banners");
+          if (uploaded) uploadedBannerImages.push(uploaded);
+        }
+      }
+    }
+
+    const effectivePrimaryBanner =
+      uploadedBannerImages !== undefined
+        ? uploadedBannerImages[0] || null
+        : uploadedBannerUrl;
+
+    const normalizedMotionStyle =
+      bannerMotionStyle !== undefined
+        ? normalizeBannerMotionStyle(bannerMotionStyle)
+        : undefined;
+
+    const normalizedBannerTitle =
+      bannerTitle !== undefined
+        ? typeof bannerTitle === "string"
+          ? bannerTitle.trim().slice(0, 100) || null
+          : null
+        : undefined;
+
+    const normalizedBannerSubtitle =
+      bannerSubtitle !== undefined
+        ? typeof bannerSubtitle === "string"
+          ? bannerSubtitle.trim().slice(0, 100) || null
+          : null
+        : undefined;
 
     let normalizedBrandColor: string | null | undefined;
     if (brandColor !== undefined) {
@@ -222,8 +271,12 @@ export async function POST(req: NextRequest) {
         ...(typeof showOpenStatus === "boolean" ? { showOpenStatus } : {}),
         ...(dispatchNote !== undefined ? { dispatchNote: dispatchNote?.trim() || null } : {}),
         ...(normalizedBrandColor !== undefined ? { brandColor: normalizedBrandColor } : {}),
-        ...(bannerImageUrl !== undefined ? { bannerImageUrl: uploadedBannerUrl } : {}),
+        ...(effectivePrimaryBanner !== undefined ? { bannerImageUrl: effectivePrimaryBanner } : {}),
+        ...(uploadedBannerImages !== undefined ? { bannerImages: uploadedBannerImages } : {}),
         ...(typeof bannerOverlayEnabled === "boolean" ? { bannerOverlayEnabled } : {}),
+        ...(normalizedMotionStyle !== undefined ? { bannerMotionStyle: normalizedMotionStyle } : {}),
+        ...(normalizedBannerTitle !== undefined ? { bannerTitle: normalizedBannerTitle } : {}),
+        ...(normalizedBannerSubtitle !== undefined ? { bannerSubtitle: normalizedBannerSubtitle } : {}),
         ...(templateId !== undefined ? { templateId } : {}),
       },
       create: {
@@ -247,8 +300,12 @@ export async function POST(req: NextRequest) {
         address: address?.trim() || null,
         returnPolicy: returnPolicy?.trim() || undefined,
         ...(normalizedBrandColor !== undefined ? { brandColor: normalizedBrandColor } : {}),
-        ...(bannerImageUrl !== undefined ? { bannerImageUrl: uploadedBannerUrl } : {}),
+        ...(effectivePrimaryBanner !== undefined ? { bannerImageUrl: effectivePrimaryBanner } : {}),
+        ...(uploadedBannerImages !== undefined ? { bannerImages: uploadedBannerImages } : {}),
         ...(typeof bannerOverlayEnabled === "boolean" ? { bannerOverlayEnabled } : {}),
+        ...(normalizedMotionStyle !== undefined ? { bannerMotionStyle: normalizedMotionStyle } : {}),
+        ...(normalizedBannerTitle !== undefined ? { bannerTitle: normalizedBannerTitle } : {}),
+        ...(normalizedBannerSubtitle !== undefined ? { bannerSubtitle: normalizedBannerSubtitle } : {}),
         ...(templateId !== undefined ? { templateId } : {}),
       },
     });

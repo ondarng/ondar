@@ -137,18 +137,15 @@ export async function POST(req: NextRequest) {
       for (const li of linkItems) {
         if (li && typeof li.productId === "string") {
           const qty = validQuantity(li.quantity) ?? 0;
-          linkMap.set(li.productId, (linkMap.get(li.productId) || 0) + qty);
+          const key = `${li.productId}:${typeof li.variantId === "string" ? li.variantId : ""}`;
+          linkMap.set(key, (linkMap.get(key) || 0) + qty);
         }
       }
-      const requestedByProduct = new Map<string, number>();
-      for (const sel of requested.values()) {
-        requestedByProduct.set(sel.productId, (requestedByProduct.get(sel.productId) || 0) + sel.quantity);
-      }
-      if (requestedByProduct.size !== linkMap.size) {
+      if (requested.size !== linkMap.size) {
         return NextResponse.json({ error: "Order items do not match this custom checkout link." }, { status: 400 });
       }
-      for (const [pid, qty] of requestedByProduct.entries()) {
-        if (linkMap.get(pid) !== qty) {
+      for (const [key, sel] of requested.entries()) {
+        if (linkMap.get(key) !== sel.quantity) {
           return NextResponse.json({ error: "Order items do not match this custom checkout link." }, { status: 400 });
         }
       }

@@ -244,7 +244,15 @@ export default async function PublicStorefrontPage({ params, searchParams }: Pro
         dispatchNote={(profile as any).dispatchNote ?? null}
         logoUrl={publicLogoUrl}
         bannerImageUrl={publicBannerUrl}
+        bannerImages={
+          Array.isArray((profile as { bannerImages?: string[] }).bannerImages)
+            ? (profile as { bannerImages?: string[] }).bannerImages
+            : []
+        }
         bannerOverlayEnabled={(profile as { bannerOverlayEnabled?: boolean }).bannerOverlayEnabled ?? true}
+        bannerMotionStyle={(profile as { bannerMotionStyle?: string | null }).bannerMotionStyle ?? "none"}
+        bannerTitle={(profile as { bannerTitle?: string | null }).bannerTitle ?? null}
+        bannerSubtitle={(profile as { bannerSubtitle?: string | null }).bannerSubtitle ?? null}
         brandColor={brandColor}
         city={profile.city}
         state={profile.state}

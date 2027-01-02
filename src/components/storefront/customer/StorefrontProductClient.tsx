@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Clock } from "lucide-react";
 import { handleProductImageError } from "@/lib/productImageUrl";
 import { getCloudinaryThumbUrl } from "@/lib/cloudinaryUrl";
+import { StorefrontPdpGallery } from "./StorefrontPdpGallery";
 import { CONFIG } from "@/lib/config";
 import { resolveStorefrontAccent } from "@/lib/storefrontTheme";
 import { computeFlashSaleUnitPrice, type PublicFlashPromo } from "@/lib/flashSalePrice";
@@ -304,15 +305,25 @@ function ProductContent({
 
             <div className="mx-4 md:mx-0 aspect-[4/5] rounded-2xl overflow-hidden bg-[#F4F4F2] border border-neutral-200/60">
               {hasRealImages ? (
-                <img
-                  src={getCloudinaryThumbUrl(currentImage, 1200)}
-                  alt={product.name}
-                  width={400}
-                  height={500}
-                  decoding="async"
-                  onError={handleProductImageError}
-                  className="w-full h-full object-cover"
-                />
+                !variantImage && !manualGalleryPick ? (
+                  <StorefrontPdpGallery
+                    images={imagesList}
+                    alt={product.name}
+                    activeIndex={activeImageIndex}
+                    onSelectIndex={(idx) => setActiveImageIndex(idx)}
+                    onImageError={handleProductImageError}
+                  />
+                ) : (
+                  <img
+                    src={getCloudinaryThumbUrl(currentImage, 1200)}
+                    alt={product.name}
+                    width={400}
+                    height={500}
+                    decoding="async"
+                    onError={handleProductImageError}
+                    className="w-full h-full object-cover"
+                  />
+                )
               ) : (
                 <div className="w-full h-full bg-[#F4F4F2] flex flex-col items-center justify-center text-neutral-400">
                   <span className="text-lg font-bold tracking-tight text-neutral-500">

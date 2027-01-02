@@ -20,7 +20,11 @@ export default async function TemplatesPage() {
       logoUrl: true,
       brandColor: true,
       bannerImageUrl: true,
+      bannerImages: true,
       bannerOverlayEnabled: true,
+      bannerMotionStyle: true,
+      bannerTitle: true,
+      bannerSubtitle: true,
       city: true,
       state: true,
     },
@@ -36,7 +40,11 @@ export default async function TemplatesPage() {
       logoUrl={profile?.logoUrl}
       brandColor={profile?.brandColor}
       bannerImageUrl={profile?.bannerImageUrl}
+      bannerImages={profile?.bannerImages || []}
       bannerOverlayEnabled={profile?.bannerOverlayEnabled ?? true}
+      bannerMotionStyle={profile?.bannerMotionStyle || "none"}
+      bannerTitle={profile?.bannerTitle || ""}
+      bannerSubtitle={profile?.bannerSubtitle || ""}
       city={profile?.city}
       state={profile?.state}
     />

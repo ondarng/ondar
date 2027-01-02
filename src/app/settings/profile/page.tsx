@@ -82,6 +82,7 @@ export default function BusinessProfileSettingsPage() {
   // Return policy & moving announcement
   const [returnPolicy, setReturnPolicy] = useState("");
   const [announcementText, setAnnouncementText] = useState("");
+  const [deliveryCoverageText, setDeliveryCoverageText] = useState("Loading shipping settings...");
 
   useEffect(() => {
     async function loadProfile() {
@@ -112,6 +113,15 @@ export default function BusinessProfileSettingsPage() {
             setAddress(p.address ?? "");
             setReturnPolicy(p.returnPolicy ?? "");
             setAnnouncementText(p.announcementText ?? "");
+          }
+        }
+        const shipRes = await fetch("/api/shipping");
+        if (shipRes.ok) {
+          const shipData = await shipRes.json();
+          if (shipData.coveragePreview) {
+            setDeliveryCoverageText(shipData.coveragePreview);
+          } else {
+            setDeliveryCoverageText("Configured in Shipping");
           }
         }
       } catch (err) {
@@ -689,14 +699,14 @@ export default function BusinessProfileSettingsPage() {
               <span className="text-[10px] font-black tracking-wider text-neutral-400 uppercase">
                 FROM SHIPPING SETTINGS · READ ONLY
               </span>
-              <p className="text-sm font-bold text-neutral-900 mt-1">Lagos - Ikeja, Yaba and Lekki</p>
+              <p className="text-sm font-bold text-neutral-900 mt-1">{deliveryCoverageText}</p>
               <p className="text-xs text-neutral-400 mt-0.5 leading-relaxed">
                 Coverage updates automatically from Shipping. You don’t need to enter it here again.
               </p>
             </div>
 
             <Link
-              href="/dashboard"
+              href="/settings/shipping"
               className="w-full py-3.5 px-4 rounded-2xl border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-900 font-bold text-sm flex items-center justify-center gap-2 transition-all shadow-xs"
             >
               <span>Manage in Shipping</span>

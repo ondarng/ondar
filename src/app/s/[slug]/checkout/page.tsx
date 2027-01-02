@@ -163,6 +163,7 @@ export default async function PublicCheckoutPage({ params, searchParams }: Props
         // Active custom checkout link!
         const rawItems = (Array.isArray(link.items) ? link.items : []) as Array<{
           productId: string;
+          variantId?: string;
           name?: string;
           agreedPriceKobo?: string | number;
           quantity?: number;
@@ -171,20 +172,25 @@ export default async function PublicCheckoutPage({ params, searchParams }: Props
         const productIds = rawItems.map((it) => it.productId).filter(Boolean);
         const dbProducts = await prisma.product.findMany({
           where: { id: { in: productIds } },
-          include: { images: { orderBy: { position: "asc" }, take: 1 } },
+          include: {
+            images: { orderBy: { position: "asc" }, take: 1 },
+            variants: { select: { id: true, title: true, priceKobo: true, imageUrl: true } },
+          },
         });
         const productMap = new Map(dbProducts.map((p) => [p.id, p]));
 
         const resolvedItems = rawItems.map((it) => {
           const prod = productMap.get(it.productId);
-          const priceKoboNum = Number(it.agreedPriceKobo ?? prod?.priceKobo ?? 0);
+          const variant = it.variantId ? prod?.variants?.find((v) => v.id === it.variantId) : undefined;
+          const priceKoboNum = Number(it.agreedPriceKobo ?? variant?.priceKobo ?? prod?.priceKobo ?? 0);
           return {
             productId: it.productId,
-            name: it.name || prod?.name || "Product",
+            variantId: it.variantId || undefined,
+            name: it.name || (variant ? `${prod?.name || "Product"} (${variant.title})` : prod?.name || "Product"),
             priceKobo: priceKoboNum,
             priceNaira: Math.round(priceKoboNum / 100),
             quantity: Number(it.quantity) || 1,
-            imageUrl: prod?.images[0] ? getPublicProductImageUrl(prod.images[0]) : undefined,
+            imageUrl: variant?.imageUrl || (prod?.images[0] ? getPublicProductImageUrl(prod.images[0]) : undefined),
             slug: prod?.slug || undefined,
           };
         });

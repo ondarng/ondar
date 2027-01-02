@@ -121,7 +121,11 @@ model BusinessProfile {
   dispatchNote   String?
   brandColor           String?
   bannerImageUrl       String?
+  bannerImages         String[] @default([])
   bannerOverlayEnabled Boolean  @default(true)
+  bannerMotionStyle    String   @default("none")
+  bannerTitle          String?
+  bannerSubtitle       String?
   customDomain         String?  @unique
   customDomainVerified Boolean  @default(false)
 

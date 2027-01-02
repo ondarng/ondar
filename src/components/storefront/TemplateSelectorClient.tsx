@@ -5,6 +5,8 @@ import Link from "next/link";
 import { ArrowLeft, Check, ExternalLink, Image as ImageIcon, Loader2, Palette, Trash2, Upload } from "lucide-react";
 import { compressImageFileToDataUrl } from "@/lib/imageCompress";
 import { resolveStorefrontAccent } from "@/lib/storefrontTheme";
+import { BANNER_MOTION_STYLES, normalizeBannerMotionStyle } from "@/lib/bannerMotion";
+import { StorefrontHeroBanner } from "./StorefrontHeroBanner";
 
 const BRAND_PRESETS = [
   { hex: "#14110F", label: "Obsidian" },
@@ -24,7 +26,11 @@ interface TemplateSelectorProps {
   logoUrl?: string | null;
   brandColor?: string | null;
   bannerImageUrl?: string | null;
+  bannerImages?: string[];
   bannerOverlayEnabled?: boolean;
+  bannerMotionStyle?: string | null;
+  bannerTitle?: string | null;
+  bannerSubtitle?: string | null;
   city?: string;
   state?: string;
 }
@@ -38,23 +44,39 @@ export function TemplateSelectorClient({
   logoUrl,
   brandColor: initialBrandColor,
   bannerImageUrl: initialBannerImageUrl,
+  bannerImages: initialBannerImages = [],
   bannerOverlayEnabled: initialBannerOverlayEnabled = true,
+  bannerMotionStyle: initialBannerMotionStyle = "none",
+  bannerTitle: initialBannerTitle = "",
+  bannerSubtitle: initialBannerSubtitle = "",
   city = "Lagos",
   state = "Nigeria",
 }: TemplateSelectorProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const [storeName, setStoreName] = useState(businessName || "My Store");
+  const [storeTagline, setStoreTagline] = useState(description || "");
   const [selectedTemplate, setSelectedTemplate] = useState<"default" | "fashion">(
     currentTemplateId === "fashion" ? "fashion" : "default"
   );
   const [brandColor, setBrandColor] = useState<string>(initialBrandColor || "#14110F");
-  const [bannerImageUrl, setBannerImageUrl] = useState<string | null>(initialBannerImageUrl || null);
+  const [bannerImages, setBannerImages] = useState<string[]>(
+    initialBannerImages.length > 0
+      ? initialBannerImages
+      : initialBannerImageUrl
+      ? [initialBannerImageUrl]
+      : []
+  );
   const [bannerOverlayEnabled, setBannerOverlayEnabled] = useState<boolean>(
     initialBannerOverlayEnabled
   );
-  const [bannerHeadline, setBannerHeadline] = useState<string>(
-    initialAnnouncement || description || ""
+  const [bannerMotionStyle, setBannerMotionStyle] = useState<string>(
+    normalizeBannerMotionStyle(initialBannerMotionStyle)
   );
+  const [bannerTitle, setBannerTitle] = useState<string>(
+    initialBannerTitle || initialAnnouncement || ""
+  );
+  const [bannerSubtitle, setBannerSubtitle] = useState<string>(initialBannerSubtitle || "");
 
   const [isCompressing, setIsCompressing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -63,16 +85,25 @@ export function TemplateSelectorClient({
 
   const theme = resolveStorefrontAccent(brandColor);
 
-  const handleBannerUpload = async (file: File) => {
+  const handleBannerUpload = async (files: FileList | File[]) => {
+    const validFiles = Array.from(files).filter((f) => f.type.startsWith("image/"));
+    if (validFiles.length === 0) return;
+
     setSaveError(null);
     setIsCompressing(true);
     try {
-      const compressed = await compressImageFileToDataUrl(file, {
-        maxWidth: 1200,
-        maxHeight: 1200,
-        quality: 0.82,
-      });
-      setBannerImageUrl(compressed);
+      const remainingSlots = Math.max(0, 5 - bannerImages.length);
+      const toProcess = validFiles.slice(0, remainingSlots || 1);
+      const compressedList: string[] = [];
+      for (const file of toProcess) {
+        const compressed = await compressImageFileToDataUrl(file, {
+          maxWidth: 1200,
+          maxHeight: 1200,
+          quality: 0.82,
+        });
+        compressedList.push(compressed);
+      }
+      setBannerImages((prev) => [...prev, ...compressedList].slice(0, 5));
     } catch (err: any) {
       setSaveError(err?.message || "Could not process that image. Please choose a JPG, PNG, or WebP photo.");
     } finally {
@@ -92,14 +123,26 @@ export function TemplateSelectorClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           templateId: selectedTemplate,
+          businessName: storeName.trim() || businessName,
+          description: storeTagline.trim(),
           brandColor,
-          bannerImageUrl,
+          bannerImageUrl: bannerImages[0] || null,
+          bannerImages,
           bannerOverlayEnabled,
-          announcementText: bannerHeadline.trim() || null,
+          bannerMotionStyle,
+          bannerTitle: bannerTitle.trim() || null,
+          bannerSubtitle: bannerSubtitle.trim() || null,
         }),
       });
       const data = await res.json();
       if (res.ok && data.success) {
+        const savedImages: string[] =
+          Array.isArray(data.profile?.bannerImages) && data.profile.bannerImages.length > 0
+            ? data.profile.bannerImages
+            : data.profile?.bannerImageUrl
+            ? [data.profile.bannerImageUrl]
+            : bannerImages;
+        setBannerImages(savedImages);
         setSavedSuccess(true);
         setTimeout(() => setSavedSuccess(false), 3500);
       } else {
@@ -112,7 +155,7 @@ export function TemplateSelectorClient({
     }
   };
 
-  const initials = businessName
+  const initials = storeName
     .trim()
     .split(/\s+/)
     .slice(0, 2)
@@ -131,14 +174,15 @@ export function TemplateSelectorClient({
           <ArrowLeft className="w-5 h-5" />
         </Link>
         <span className="text-sm font-bold text-neutral-950">Storefront Appearance</span>
-        <Link
+        <a
           href={`/s/${storeSlug}`}
           target="_blank"
+          rel="noopener noreferrer"
           className="h-10 px-3 rounded-full border border-neutral-200 text-xs font-semibold text-neutral-700 hover:text-neutral-950 inline-flex items-center gap-1"
         >
           <span>View</span>
           <ExternalLink className="w-3.5 h-3.5" />
-        </Link>
+        </a>
       </div>
 
       <div className="max-w-md mx-auto px-4 py-5 space-y-5">
@@ -219,33 +263,38 @@ export function TemplateSelectorClient({
                   BAG <span className="px-1.5 py-0.5 rounded-full bg-neutral-950 text-white">2</span>
                 </span>
               </div>
-              <div className="relative rounded-xl overflow-hidden bg-neutral-900 text-white min-h-[104px] flex items-end">
-                {bannerImageUrl && (
-                  <img
-                    src={bannerImageUrl}
-                    alt="Banner"
-                    className={`absolute inset-0 w-full h-full object-cover ${
-                      bannerOverlayEnabled ? "opacity-75" : "opacity-100"
-                    }`}
-                  />
-                )}
-                {(bannerOverlayEnabled || !bannerImageUrl) && (
-                  <>
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
-                    <div className="relative z-10 p-3.5">
-                      <div className="text-[9px] uppercase tracking-[0.2em] text-white/75 font-semibold">
-                        {businessName} · {city}
-                      </div>
-                      <p
-                        style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}
-                        className="text-sm leading-snug mt-0.5 line-clamp-2"
-                      >
-                        {bannerHeadline.trim() || description || `Curated Collection by ${businessName}`}
-                      </p>
+              {bannerImages.length > 0 ? (
+                <StorefrontHeroBanner
+                  images={bannerImages}
+                  alt={storeName}
+                  motionStyle={bannerMotionStyle}
+                  overlayEnabled={bannerOverlayEnabled}
+                  tagLabel={`${storeName} · ${city}`}
+                  title={
+                    bannerTitle.trim() ||
+                    storeTagline.trim() ||
+                    `Curated Collection by ${storeName}`
+                  }
+                  subtitle={bannerSubtitle.trim() || null}
+                  accentHex={theme.accentHex}
+                  accentTextHex={theme.accentTextHex}
+                />
+              ) : (
+                <div className="relative rounded-xl overflow-hidden bg-neutral-900 text-white min-h-[104px] flex items-end">
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
+                  <div className="relative z-10 p-3.5">
+                    <div className="text-[9px] uppercase tracking-[0.2em] text-white/75 font-semibold">
+                      {storeName} · {city}
                     </div>
-                  </>
-                )}
-              </div>
+                    <p
+                      style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}
+                      className="text-sm leading-snug mt-0.5 line-clamp-2"
+                    >
+                      {bannerTitle.trim() || storeTagline.trim() || `Curated Collection by ${storeName}`}
+                    </p>
+                  </div>
+                </div>
+              )}
             </div>
           ) : (
           <div className="p-3.5 space-y-3">
@@ -284,28 +333,67 @@ export function TemplateSelectorClient({
             </div>
 
             {/* Banner Preview */}
-            <div
-              style={{ backgroundColor: theme.accentHex, color: theme.accentTextHex }}
-              className="rounded-xl overflow-hidden flex items-stretch justify-between min-h-[96px]"
-            >
-              <div className="p-3.5 flex-1 min-w-0 flex flex-col justify-center">
-                <div className="text-[10px] font-semibold uppercase tracking-wider opacity-80">
-                  {bannerHeadline.trim() ? "Highlight" : businessName}
+            {bannerImages.length > 0 ? (
+              <StorefrontHeroBanner
+                images={bannerImages}
+                alt={storeName}
+                motionStyle={bannerMotionStyle}
+                overlayEnabled={bannerOverlayEnabled}
+                tagLabel={storeName || "Storefront"}
+                title={
+                  bannerTitle.trim() ||
+                  storeTagline.trim() ||
+                  `Browse and order directly from ${storeName || "our store"}.`
+                }
+                subtitle={bannerSubtitle.trim() || `${city}, ${state}`}
+                accentHex={theme.accentHex}
+                accentTextHex={theme.accentTextHex}
+              />
+            ) : (
+              <div
+                style={{ backgroundColor: theme.accentHex, color: theme.accentTextHex }}
+                className="rounded-xl overflow-hidden flex items-stretch justify-between min-h-[96px]"
+              >
+                <div className="p-3.5 flex-1 min-w-0 flex flex-col justify-center">
+                  <div className="text-[10px] font-semibold uppercase tracking-wider opacity-80">
+                    {bannerTitle.trim() ? "Highlight" : storeName}
+                  </div>
+                  <p className="text-xs font-bold leading-snug mt-0.5 line-clamp-2">
+                    {bannerTitle.trim() ||
+                      storeTagline.trim() ||
+                      `Browse and order directly from ${storeName}.`}
+                  </p>
                 </div>
-                <p className="text-xs font-bold leading-snug mt-0.5 line-clamp-2">
-                  {bannerHeadline.trim() || description || `Browse and order directly from ${businessName}.`}
-                </p>
-              </div>
-              <div className="w-24 shrink-0 bg-black/15 flex items-center justify-center overflow-hidden">
-                {bannerImageUrl ? (
-                  <img src={bannerImageUrl} alt="Banner" className="w-full h-full object-cover" />
-                ) : (
+                <div className="w-24 shrink-0 bg-black/15 flex items-center justify-center overflow-hidden">
                   <ImageIcon className="w-5 h-5 opacity-60" />
-                )}
+                </div>
               </div>
-            </div>
+            )}
           </div>
           )}
+        </div>
+
+        {/* Store Name & Bio */}
+        <div className="rounded-2xl border border-neutral-200 bg-white p-4 space-y-3">
+          <h2 className="text-sm font-bold text-neutral-950">Store name &amp; tagline</h2>
+          <div className="space-y-2">
+            <input
+              type="text"
+              value={storeName}
+              onChange={(e) => setStoreName(e.target.value)}
+              maxLength={60}
+              placeholder="Store name"
+              className="w-full h-11 px-3.5 rounded-xl border border-neutral-200 bg-white text-sm font-semibold text-neutral-950 focus:outline-none focus:border-neutral-900"
+            />
+            <textarea
+              value={storeTagline}
+              onChange={(e) => setStoreTagline(e.target.value)}
+              rows={2}
+              maxLength={180}
+              placeholder="Short store description / tagline"
+              className="w-full p-3 rounded-xl border border-neutral-200 bg-white text-xs text-neutral-900 focus:outline-none focus:border-neutral-900 resize-none"
+            />
+          </div>
         </div>
 
         {/* 1. Brand Color Picker */}
@@ -360,55 +448,86 @@ export function TemplateSelectorClient({
           </div>
         </div>
 
-        {/* 2. Banner Image & Headline */}
+        {/* 2. Banner Images, Style & Motion */}
         <div className="rounded-2xl border border-neutral-200 bg-white p-4 space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-neutral-950">Storefront banner</h2>
-            {bannerImageUrl && (
+            <h2 className="text-sm font-bold text-neutral-950">
+              Storefront banner <span className="font-normal text-neutral-400">({bannerImages.length}/5)</span>
+            </h2>
+            {bannerImages.length > 0 && (
               <button
                 type="button"
-                onClick={() => setBannerImageUrl(null)}
+                onClick={() => setBannerImages([])}
                 className="text-xs font-semibold text-red-600 hover:underline inline-flex items-center gap-1 cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                <span>Remove photo</span>
+                <span>Clear all</span>
               </button>
             )}
           </div>
           <p className="text-xs text-neutral-500">
-            Upload a featured banner image. If left empty, your store automatically shows your first active product photo.
+            Upload 1–5 banner photos. Adding 2+ photos unlocks Auto-Fade, Curtain Wipe, Card Stack &amp; Dual Drift motion.
           </p>
+
+          {bannerImages.length > 0 && (
+            <div className="flex items-center gap-2 overflow-x-auto pb-1">
+              {bannerImages.map((imgUrl, idx) => (
+                <div
+                  key={`${imgUrl.slice(0, 32)}-${idx}`}
+                  className="relative w-16 h-12 rounded-xl overflow-hidden border border-neutral-200 shrink-0 bg-neutral-100"
+                >
+                  <img src={imgUrl} alt={`Banner ${idx + 1}`} className="w-full h-full object-cover" />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setBannerImages((prev) => prev.filter((_, itemIdx) => itemIdx !== idx))
+                    }
+                    className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-black/70 text-white flex items-center justify-center text-[10px] cursor-pointer"
+                    aria-label={`Remove banner ${idx + 1}`}
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
 
           <input
             ref={fileInputRef}
             type="file"
+            multiple
             accept="image/png,image/jpeg,image/webp"
             onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) handleBannerUpload(f);
+              if (e.target.files?.length) handleBannerUpload(e.target.files);
               e.target.value = "";
             }}
             className="hidden"
           />
 
-          <button
-            type="button"
-            disabled={isCompressing}
-            onClick={() => fileInputRef.current?.click()}
-            className="w-full h-11 rounded-xl border border-dashed border-neutral-300 bg-neutral-50 hover:bg-neutral-100 text-xs font-semibold text-neutral-800 flex items-center justify-center gap-2 cursor-pointer"
-          >
-            {isCompressing ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Optimizing photo...</span>
-              </>
-            ) : (
-              <>
-                <Upload className="w-4 h-4" />
-                <span>{bannerImageUrl ? "Change banner photo" : "Upload banner photo"}</span>
-              </>
-            )}
-          </button>
+          {bannerImages.length < 5 && (
+            <button
+              type="button"
+              disabled={isCompressing}
+              onClick={() => fileInputRef.current?.click()}
+              className="w-full h-11 rounded-xl border border-dashed border-neutral-300 bg-neutral-50 hover:bg-neutral-100 text-xs font-semibold text-neutral-800 flex items-center justify-center gap-2 cursor-pointer"
+            >
+              {isCompressing ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Optimizing photos...</span>
+                </>
+              ) : (
+                <>
+                  <Upload className="w-4 h-4" />
+                  <span>
+                    {bannerImages.length > 0
+                      ? `Add more banner photos (${5 - bannerImages.length} left)`
+                      : "Upload 1–5 banner photos"}
+                  </span>
+                </>
+              )}
+            </button>
+          )}
 
           <div className="space-y-1.5">
             <label className="block text-xs font-semibold text-neutral-700">
@@ -455,20 +574,60 @@ export function TemplateSelectorClient({
           </div>
 
           {bannerOverlayEnabled && (
-            <div>
-              <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                Banner text <span className="font-normal text-neutral-400">(optional)</span>
+            <div className="space-y-2 rounded-xl border border-neutral-200 bg-neutral-50/70 p-3">
+              <label className="block text-xs font-semibold text-neutral-700">
+                Banner overlay text <span className="font-normal text-neutral-400">(optional)</span>
               </label>
               <input
                 type="text"
-                value={bannerHeadline}
-                onChange={(e) => setBannerHeadline(e.target.value)}
-                maxLength={120}
-                placeholder={`Browse and order directly from ${businessName}.`}
-                className="w-full h-11 px-3.5 rounded-xl border border-neutral-200 bg-white text-sm text-neutral-950 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900"
+                value={bannerTitle}
+                onChange={(e) => setBannerTitle(e.target.value)}
+                maxLength={100}
+                placeholder={`Headline (e.g. Browse ${storeName})`}
+                className="w-full h-10 px-3 rounded-xl border border-neutral-200 bg-white text-xs text-neutral-950 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900"
+              />
+              <input
+                type="text"
+                value={bannerSubtitle}
+                onChange={(e) => setBannerSubtitle(e.target.value)}
+                maxLength={100}
+                placeholder="Subtitle / pill (e.g. Same-day Lagos delivery)"
+                className="w-full h-10 px-3 rounded-xl border border-neutral-200 bg-white text-xs text-neutral-950 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900"
               />
             </div>
           )}
+
+          <div className="space-y-1.5 pt-1">
+            <label className="block text-xs font-semibold text-neutral-700">
+              Banner motion style <span className="font-normal text-neutral-400">(0 credits)</span>
+            </label>
+            <div className="grid grid-cols-2 gap-1.5">
+              {BANNER_MOTION_STYLES.map((preset) => {
+                const active = bannerMotionStyle === preset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => setBannerMotionStyle(preset.id)}
+                    className={`p-2 rounded-xl border text-left cursor-pointer transition-colors ${
+                      active
+                        ? "border-neutral-950 bg-neutral-950 text-white"
+                        : "border-neutral-200 bg-white text-neutral-700 hover:border-neutral-400"
+                    }`}
+                  >
+                    <div className="text-[11.5px] font-bold leading-tight">{preset.label}</div>
+                    <div
+                      className={`text-[10px] mt-0.5 leading-tight ${
+                        active ? "text-white/75" : "text-neutral-500"
+                      }`}
+                    >
+                      {preset.hint}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
 
         {savedSuccess && (

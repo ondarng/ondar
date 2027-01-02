@@ -369,7 +369,7 @@ export function RecordSaleClient({ products }: RecordSaleClientProps) {
               />
               <div className="text-[12px]">
                 <span className="font-bold text-neutral-900 block">Already handed to customer</span>
-                <span className="text-neutral-500">Records an already collected sale in this example.</span>
+                <span className="text-neutral-500">Marks this order as completed immediately.</span>
               </div>
             </label>
           )}

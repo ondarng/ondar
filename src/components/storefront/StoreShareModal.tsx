@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import QRCode from "qrcode";
 import { Check, Copy, Download, QrCode, Sparkles, X } from "lucide-react";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 import { generateStoryFlyerDataUrl } from "@/lib/flyerGenerator";
@@ -34,12 +35,24 @@ export function StoreShareModal({
 }: StoreShareModalProps) {
   const [copied, setCopied] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [qrPreviewUrl, setQrPreviewUrl] = useState<string>("");
+
+  useEffect(() => {
+    if (!isOpen || !fullStoreUrl) return;
+    let cancelled = false;
+    QRCode.toDataURL(fullStoreUrl, { width: 200, margin: 1 })
+      .then((url) => {
+        if (!cancelled) setQrPreviewUrl(url);
+      })
+      .catch(() => {
+        if (!cancelled) setQrPreviewUrl("");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, fullStoreUrl]);
 
   if (!isOpen) return null;
-
-  const qrPreviewUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=6&data=${encodeURIComponent(
-    fullStoreUrl
-  )}`;
 
   const handleCopy = async () => {
     try {
@@ -112,12 +125,16 @@ export function StoreShareModal({
             <p className="text-base font-black truncate">{businessName}</p>
             <p className="text-[11px] font-mono text-emerald-100 truncate">{displayStoreUrl}</p>
           </div>
-          <div className="w-20 h-20 rounded-xl bg-white p-1.5 flex-shrink-0 shadow-md">
-            <img
-              src={qrPreviewUrl}
-              alt={`QR code for ${businessName}`}
-              className="w-full h-full object-contain"
-            />
+          <div className="w-20 h-20 rounded-xl bg-white p-1.5 flex-shrink-0 shadow-md flex items-center justify-center">
+            {qrPreviewUrl ? (
+              <img
+                src={qrPreviewUrl}
+                alt={`QR code for ${businessName}`}
+                className="w-full h-full object-contain"
+              />
+            ) : (
+              <QrCode className="w-8 h-8 text-neutral-300" />
+            )}
           </div>
         </div>
 

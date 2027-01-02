@@ -694,9 +694,9 @@ export function DashboardClient({
           </div>
 
           {/* 4 Metric Cards Horizontal Carousel */}
-          <div className="flex gap-2.5 overflow-x-auto pb-1 scrollbar-none snap-x">
+          <div className="grid grid-cols-2 gap-2.5">
             {/* Card 1: Paid sales */}
-            <div className="min-w-[145px] flex-1 p-3.5 rounded-2xl bg-white border border-neutral-200/80 shadow-2xs snap-start flex flex-col justify-between">
+            <div className="p-3.5 rounded-2xl bg-white border border-neutral-200/80 shadow-2xs flex flex-col justify-between">
               <div>
                 <div className="w-7 h-7 rounded-lg bg-[#ECFDF5] text-[#00A859] flex items-center justify-center mb-2">
                   <Wallet className="w-4 h-4" />
@@ -721,7 +721,7 @@ export function DashboardClient({
             </div>
 
             {/* Card 2: Orders */}
-            <div className="min-w-[130px] flex-1 p-3.5 rounded-2xl bg-white border border-neutral-200/80 shadow-2xs snap-start flex flex-col justify-between">
+            <div className="p-3.5 rounded-2xl bg-white border border-neutral-200/80 shadow-2xs flex flex-col justify-between">
               <div>
                 <div className="w-7 h-7 rounded-lg bg-[#ECFDF5] text-[#00A859] flex items-center justify-center mb-2">
                   <Package className="w-4 h-4" />
@@ -739,7 +739,7 @@ export function DashboardClient({
             </div>
 
             {/* Card 3: Est. profit */}
-            <div className="min-w-[155px] flex-1 p-3.5 rounded-2xl bg-white border border-neutral-200/80 shadow-2xs snap-start flex flex-col justify-between">
+            <div className="p-3.5 rounded-2xl bg-white border border-neutral-200/80 shadow-2xs flex flex-col justify-between">
               <div>
                 <div className="w-7 h-7 rounded-lg bg-[#ECFDF5] text-[#00A859] flex items-center justify-center mb-2">
                   <TrendingUp className="w-4 h-4" />
@@ -760,7 +760,7 @@ export function DashboardClient({
             </div>
 
             {/* Card 4: Pending payments */}
-            <div className="min-w-[145px] flex-1 p-3.5 rounded-2xl bg-white border border-neutral-200/80 shadow-2xs snap-start flex flex-col justify-between">
+            <div className="p-3.5 rounded-2xl bg-white border border-neutral-200/80 shadow-2xs flex flex-col justify-between">
               <div className="flex items-start justify-between">
                 <div className="w-7 h-7 rounded-lg bg-[#ECFDF5] text-[#00A859] flex items-center justify-center mb-2">
                   <CreditCard className="w-4 h-4" />

@@ -221,7 +221,7 @@ export function OrdersClient({ storeSlug, businessName, logoUrl, initialOrders, 
   }
 
   return (
-    <div className="min-h-screen bg-neutral-50 pb-24 text-neutral-900">
+    <div className="min-h-screen bg-neutral-50 pb-24 text-neutral-900 overflow-x-hidden">
       <div className="max-w-[430px] mx-auto px-4 pt-4 space-y-4">
         {/* Top Header CTAs: DM Checkout Link (primary) + Record a sale */}
         <div className="grid grid-cols-2 gap-2.5">
@@ -544,6 +544,7 @@ export function OrdersClient({ storeSlug, businessName, logoUrl, initialOrders, 
         filters={filters}
         onApply={(newFilters) => setFilters(newFilters)}
         filteredCount={orders.length}
+        orders={orders}
       />
 
       <CustomCheckoutModal

@@ -64,6 +64,16 @@ export default async function OrdersPage() {
           priceKobo: true,
           stockOnHand: true,
           stockReserved: true,
+          variants: {
+            select: {
+              id: true,
+              title: true,
+              priceKobo: true,
+              stockOnHand: true,
+              stockReserved: true,
+            },
+            orderBy: { createdAt: "asc" },
+          },
         },
       }),
     ]);
@@ -133,6 +143,13 @@ export default async function OrdersPage() {
     priceKobo: p.priceKobo ? p.priceKobo.toString() : "0",
     stockOnHand: p.stockOnHand ?? 0,
     stockReserved: p.stockReserved ?? 0,
+    variants: (p.variants || []).map((v: any) => ({
+      id: v.id,
+      title: v.title,
+      priceKobo: v.priceKobo ? v.priceKobo.toString() : null,
+      stockOnHand: v.stockOnHand ?? 0,
+      stockReserved: v.stockReserved ?? 0,
+    })),
   }));
 
   return (

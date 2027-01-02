@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
     });
 
     if (!promo) {
-      return NextResponse.json({ valid: false, error: "Invalid promo code." }, { status: 404 });
+      return NextResponse.json({ valid: false, error: "Invalid promo code." }, { status: 400 });
     }
 
     if (promo.onePerCustomer && (customerPhone || customerEmail)) {

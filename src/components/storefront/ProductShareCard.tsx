@@ -1,6 +1,7 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
+import QRCode from "qrcode";
 import { resolveStorefrontAccent } from "@/lib/storefrontTheme";
 
 export type ProductCardFormat = "story" | "square";
@@ -73,9 +74,22 @@ export const ProductShareCard = React.forwardRef<
     .map((w) => w[0]?.toUpperCase() || "")
     .join("");
 
-  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=4&data=${encodeURIComponent(
-    fullUrl
-  )}`;
+  const [qrUrl, setQrUrl] = useState<string>("");
+
+  useEffect(() => {
+    if (!fullUrl) return;
+    let cancelled = false;
+    QRCode.toDataURL(fullUrl, { width: 240, margin: 1 })
+      .then((url) => {
+        if (!cancelled) setQrUrl(url);
+      })
+      .catch(() => {
+        if (!cancelled) setQrUrl("");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [fullUrl]);
 
   const renderMedia = (radiusClass: string, badgeClass: string) => (
     <div

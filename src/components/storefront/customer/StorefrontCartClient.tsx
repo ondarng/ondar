@@ -113,7 +113,7 @@ function CartContent({
           previewTemplate={previewTemplate}
         />
 
-        <main className="max-w-xl mx-auto px-4 pt-4 pb-12">
+        <main className="max-w-xl mx-auto px-4 pt-4 pb-28">
           <div className="flex items-center justify-between mb-4">
             <Link
               href={storeUrl}

@@ -19,6 +19,13 @@ interface OrderFiltersDrawerProps {
   filters: OrderFilterState;
   onApply: (newFilters: OrderFilterState) => void;
   filteredCount: number;
+  orders?: Array<{
+    orderStatus: string;
+    paymentStatus: string;
+    source: string;
+    deliveryType: string;
+    createdAt: string;
+  }>;
 }
 
 export function OrderFiltersDrawer({
@@ -27,10 +34,39 @@ export function OrderFiltersDrawer({
   filters: initialFilters,
   onApply,
   filteredCount,
+  orders = [],
 }: OrderFiltersDrawerProps) {
   const [draft, setDraft] = useState<OrderFilterState>(initialFilters);
 
   if (!isOpen) return null;
+
+  const liveFilteredCount =
+    orders.length > 0
+      ? orders.filter((o) => {
+          if (draft.orderStatus.length > 0 && !draft.orderStatus.includes(o.orderStatus)) {
+            return false;
+          }
+          if (draft.paymentStatus.length > 0 && !draft.paymentStatus.includes(o.paymentStatus)) {
+            return false;
+          }
+          if (draft.source.length > 0 && !draft.source.includes(o.source)) {
+            return false;
+          }
+          if (draft.deliveryType.length > 0 && !draft.deliveryType.includes(o.deliveryType)) {
+            return false;
+          }
+          if (draft.datePlaced !== "any") {
+            const created = new Date(o.createdAt);
+            const now = new Date();
+            if (draft.datePlaced === "today") {
+              if (created.toDateString() !== now.toDateString()) return false;
+            } else if (draft.datePlaced === "last_7_days") {
+              if (now.getTime() - created.getTime() > 7 * 24 * 60 * 60 * 1000) return false;
+            }
+          }
+          return true;
+        }).length
+      : filteredCount;
 
   const toggleArrayItem = (list: string[], item: string) => {
     if (list.includes(item)) {
@@ -320,7 +356,7 @@ export function OrderFiltersDrawer({
             }}
             className="w-full h-12 bg-[#00A859] hover:bg-[#00924c] text-white text-[14px] font-bold rounded-2xl flex items-center justify-center transition-colors shadow-sm"
           >
-            Show {filteredCount} order{filteredCount === 1 ? "" : "s"}
+            Show {liveFilteredCount} order{liveFilteredCount === 1 ? "" : "s"}
           </button>
 
           <button

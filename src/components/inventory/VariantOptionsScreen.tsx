@@ -65,6 +65,10 @@ export function VariantOptionsScreen({
   // Sub-step: "config" | "inventory"
   const [step, setStep] = useState<"config" | "inventory">("config");
 
+  React.useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [step]);
+
   // Variant inventory overrides state
   const [variantOverrides, setVariantOverrides] = useState<
     Record<string, { stock: string; sku: string; price: string }>
@@ -217,7 +221,7 @@ export function VariantOptionsScreen({
         id: `var-${idx}`,
         title: combo.title,
         options: combo.options,
-        stockOnHand: existing ? parseInt(existing.stock, 10) || 0 : defaultStock,
+        stockOnHand: existing ? parseInt(existing.stock, 10) || 0 : idx === 0 ? defaultStock : 0,
         sku: existing?.sku || defaultSku,
         priceNaira: existing?.price || undefined,
       };

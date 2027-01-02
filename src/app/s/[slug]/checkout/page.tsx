@@ -37,9 +37,42 @@ const getCheckoutProfile = cache(async (slug: string) => {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const profile = await getCheckoutProfile(slug);
+  if (!profile) {
+    return {
+      title: "Checkout | Ondar",
+      robots: { index: false, follow: false },
+    };
+  }
+
+  const title = `${profile.businessName} — Checkout | Ondar`;
+  const baseDesc =
+    profile.description?.trim() ||
+    `Complete your order with ${profile.businessName}.`;
+  const description = `${baseDesc} | Ondar`;
+  const imageUrl =
+    profile.logoUrl && profile.logoUrl.startsWith("https://")
+      ? profile.logoUrl
+      : profile.logoUrl
+      ? `https://${slug}.ondar.ng/api/images/logo/${encodeURIComponent(slug)}`
+      : `https://${slug}.ondar.ng/ondar-logo.png`;
+
   return {
-    title: profile ? `Checkout — ${profile.businessName}` : "Checkout — Ondar",
+    title,
+    description,
     robots: { index: false, follow: false },
+    openGraph: {
+      title,
+      description,
+      siteName: profile.businessName,
+      images: [{ url: imageUrl, alt: profile.businessName }],
+      type: "website",
+    },
+    twitter: {
+      card: "summary",
+      title,
+      description,
+      images: [imageUrl],
+    },
   };
 }
 
@@ -126,6 +159,7 @@ export default async function PublicCheckoutPage({ params, searchParams }: Props
     totalKobo: string;
     items: Array<{
       productId: string;
+      variantId?: string;
       name: string;
       priceKobo: number;
       priceNaira: number;
@@ -133,6 +167,15 @@ export default async function PublicCheckoutPage({ params, searchParams }: Props
       imageUrl?: string;
       slug?: string;
     }>;
+    customerConfig?: {
+      showContact?: boolean;
+      showEmail?: boolean;
+      showAddress?: boolean;
+      prefillName?: string;
+      prefillPhone?: string;
+      prefillEmail?: string;
+      prefillAddress?: string;
+    } | null;
   } | null = null;
 
   if (customToken) {
@@ -202,6 +245,7 @@ export default async function PublicCheckoutPage({ params, searchParams }: Props
           expiresAt: link.expiresAt.toISOString(),
           totalKobo: link.totalKobo.toString(),
           items: resolvedItems,
+          customerConfig: (link as any).customerConfig || null,
         };
       }
     } catch (err) {

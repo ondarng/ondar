@@ -57,6 +57,12 @@ export function CustomCheckoutModal({
   const [selectedItems, setSelectedItems] = useState<CustomItem[]>([]);
   const [pendingVariantProduct, setPendingVariantProduct] = useState<CatalogProductOption | null>(null);
   const [note, setNote] = useState("");
+  const [showContact, setShowContact] = useState(true);
+  const [showEmail, setShowEmail] = useState(true);
+  const [showAddress, setShowAddress] = useState(true);
+  const [prefillName, setPrefillName] = useState("");
+  const [prefillPhone, setPrefillPhone] = useState("");
+  const [prefillAddress, setPrefillAddress] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [createdUrl, setCreatedUrl] = useState<string | null>(null);
   const [isCopied, setIsCopied] = useState(false);
@@ -165,6 +171,14 @@ export function CustomCheckoutModal({
           idempotencyKey: idempotencyKeyRef.current,
           items: payloadItems,
           note,
+          customerConfig: {
+            showContact,
+            showEmail,
+            showAddress,
+            prefillName: prefillName.trim() || undefined,
+            prefillPhone: prefillPhone.trim() || undefined,
+            prefillAddress: prefillAddress.trim() || undefined,
+          },
         }),
       });
 
@@ -386,6 +400,100 @@ export function CustomCheckoutModal({
                   ))}
                 </div>
               )}
+
+              {/* Customer Form Controls & Optional Record-Keeping Pre-fill */}
+              <div className="rounded-2xl border border-neutral-200 bg-neutral-50/70 p-3.5 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <p className="text-[12px] font-bold text-neutral-900">Buyer checkout form</p>
+                    <p className="text-[10.5px] text-neutral-500">
+                      Turn off fields you already handled in DM
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const allHidden = !showContact && !showEmail && !showAddress;
+                      setShowContact(allHidden);
+                      setShowEmail(allHidden);
+                      setShowAddress(allHidden);
+                    }}
+                    className={`px-2.5 py-1 rounded-full text-[10.5px] font-bold border cursor-pointer transition-colors ${
+                      !showContact && !showEmail && !showAddress
+                        ? "bg-neutral-950 text-white border-neutral-950"
+                        : "bg-white text-neutral-700 border-neutral-300"
+                    }`}
+                  >
+                    {!showContact && !showEmail && !showAddress ? "Form hidden (Express)" : "Hide all"}
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setShowContact((v) => !v)}
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-bold border cursor-pointer ${
+                      showContact
+                        ? "bg-[#E8F8EF] text-[#00A859] border-[#00A859]/30"
+                        : "bg-white text-neutral-400 border-neutral-200 line-through"
+                    }`}
+                  >
+                    Name &amp; WhatsApp
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowEmail((v) => !v)}
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-bold border cursor-pointer ${
+                      showEmail
+                        ? "bg-[#E8F8EF] text-[#00A859] border-[#00A859]/30"
+                        : "bg-white text-neutral-400 border-neutral-200 line-through"
+                    }`}
+                  >
+                    Email
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowAddress((v) => !v)}
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-bold border cursor-pointer ${
+                      showAddress
+                        ? "bg-[#E8F8EF] text-[#00A859] border-[#00A859]/30"
+                        : "bg-white text-neutral-400 border-neutral-200 line-through"
+                    }`}
+                  >
+                    Delivery address
+                  </button>
+                </div>
+
+                <div className="pt-2 border-t border-neutral-200/80 space-y-2">
+                  <p className="text-[10.5px] text-neutral-600 leading-snug">
+                    <strong className="text-neutral-900">Record keeping (optional · recommended):</strong>{" "}
+                    Fill buyer details from DM so Ondar tracks who bought, where to deliver, and saves to your Customer book.
+                  </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      type="text"
+                      value={prefillName}
+                      onChange={(e) => setPrefillName(e.target.value)}
+                      placeholder="Buyer name (optional)"
+                      className="h-9 px-2.5 rounded-xl border border-neutral-200 bg-white text-[11.5px] focus:outline-none focus:border-[#00A859]"
+                    />
+                    <input
+                      type="tel"
+                      value={prefillPhone}
+                      onChange={(e) => setPrefillPhone(e.target.value)}
+                      placeholder="WhatsApp (optional)"
+                      className="h-9 px-2.5 rounded-xl border border-neutral-200 bg-white text-[11.5px] focus:outline-none focus:border-[#00A859]"
+                    />
+                  </div>
+                  <input
+                    type="text"
+                    value={prefillAddress}
+                    onChange={(e) => setPrefillAddress(e.target.value)}
+                    placeholder="Delivery address (optional)"
+                    className="w-full h-9 px-2.5 rounded-xl border border-neutral-200 bg-white text-[11.5px] focus:outline-none focus:border-[#00A859]"
+                  />
+                </div>
+              </div>
 
               {/* Private negotiation note */}
               <div>

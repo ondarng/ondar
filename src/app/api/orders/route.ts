@@ -25,11 +25,30 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json();
     const { storeSlug, customerName, customerPhone, customerEmail, customerNote, deliveryType, deliveryState, deliveryArea, deliveryAddress, deliveryInstructions, paymentRoute, items, customCheckoutToken, promoCode } = body;
-    if (typeof storeSlug !== "string" || typeof customerName !== "string" || !customerName.trim() || typeof customerPhone !== "string" || !customerPhone.trim() || !Array.isArray(items) || items.length === 0) {
+    const isCustomOrder = typeof customCheckoutToken === "string" && customCheckoutToken.trim().length > 0;
+    const safeCustomerName =
+      typeof customerName === "string" && customerName.trim()
+        ? customerName.trim()
+        : isCustomOrder
+        ? "DM Customer"
+        : "";
+    const safeCustomerPhone =
+      typeof customerPhone === "string" && customerPhone.trim()
+        ? customerPhone.trim()
+        : isCustomOrder
+        ? "08000000000"
+        : "";
+    if (typeof storeSlug !== "string" || !safeCustomerName || !safeCustomerPhone || !Array.isArray(items) || items.length === 0) {
       return NextResponse.json({ error: "A store, customer name, phone number, and at least one item are required." }, { status: 400 });
     }
-    const trimmedEmail = typeof customerEmail === "string" ? customerEmail.trim() : "";
-    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+    const rawEmail = typeof customerEmail === "string" ? customerEmail.trim() : "";
+    const trimmedEmail =
+      rawEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)
+        ? rawEmail
+        : isCustomOrder
+        ? "dm-guest@orders.ondar.ng"
+        : "";
+    if (!trimmedEmail) {
       return NextResponse.json({ error: "Please enter a valid email address so we can send your order tracking link." }, { status: 400 });
     }
     if (deliveryType !== "pickup" && deliveryType !== "delivery") return NextResponse.json({ error: "Choose pickup or delivery." }, { status: 400 });
@@ -153,11 +172,13 @@ export async function POST(req: NextRequest) {
 
     let deliveryFeeKobo = BigInt(0);
     if (deliveryType === "pickup") {
-      if (!profile.pickupEnabled && !profile.address) {
+      if (!isCustomOrder && !profile.pickupEnabled && !profile.address) {
         return NextResponse.json({ error: "Pickup is not available for this store." }, { status: 400 });
       }
     } else {
-      if (typeof deliveryAddress !== "string" || !deliveryAddress.trim()) {
+      const skipAddressCheck =
+        Boolean((customLink as any)?.customerConfig?.showAddress === false);
+      if (!skipAddressCheck && (typeof deliveryAddress !== "string" || !deliveryAddress.trim())) {
         return NextResponse.json({ error: "Please enter your delivery street address." }, { status: 400 });
       }
 
@@ -213,7 +234,7 @@ export async function POST(req: NextRequest) {
     let orderResult: { order: any; deduplicated: boolean };
     try {
       orderResult = await prisma.$transaction(async (tx) => {
-        const lockKey = `${profile.merchantId}:${customerPhone.trim()}`;
+        const lockKey = `${profile.merchantId}:${safeCustomerPhone}`;
         if (typeof (tx as any).$executeRaw === "function") {
           await (tx as any).$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
         }
@@ -278,7 +299,7 @@ export async function POST(req: NextRequest) {
 
       const checkOnePerCustomer = async (promoCodeStr: string) => {
         const orClauses: Array<Record<string, unknown>> = [];
-        if (customerPhone.trim()) orClauses.push({ customerPhone: customerPhone.trim() });
+        if (safeCustomerPhone) orClauses.push({ customerPhone: safeCustomerPhone });
         if (typeof customerEmail === "string" && customerEmail.trim()) {
           orClauses.push({ customerEmail: { equals: customerEmail.trim(), mode: "insensitive" } });
         }
@@ -386,8 +407,8 @@ export async function POST(req: NextRequest) {
           paymentStatus: "AWAITING_PAYMENT",
           paymentRoute: resolvedPaymentRoute,
           source: customLink ? "CUSTOM_CHECKOUT" : "STOREFRONT",
-          customerName: customerName.trim(),
-          customerPhone: customerPhone.trim(),
+          customerName: safeCustomerName,
+          customerPhone: safeCustomerPhone,
           customerEmail: typeof customerEmail === "string" ? customerEmail.trim() || null : null,
           customerNote: typeof customerNote === "string" ? customerNote.trim() || null : null,
           deliveryType,

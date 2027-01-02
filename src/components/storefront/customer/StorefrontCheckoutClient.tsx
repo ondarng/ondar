@@ -27,12 +27,23 @@ import { TrackingCodeCallout } from "@/components/receipts/TrackingCodeCallout";
 
 export interface CustomCheckoutItem {
   productId: string;
+  variantId?: string;
   name: string;
   priceKobo: number;
   priceNaira: number;
   quantity: number;
   imageUrl?: string;
   slug?: string;
+}
+
+export interface CustomCheckoutCustomerConfig {
+  showContact?: boolean;
+  showEmail?: boolean;
+  showAddress?: boolean;
+  prefillName?: string;
+  prefillPhone?: string;
+  prefillEmail?: string;
+  prefillAddress?: string;
 }
 
 export interface CustomCheckoutData {
@@ -42,6 +53,7 @@ export interface CustomCheckoutData {
   expiresAt: string;
   totalKobo: string;
   items: CustomCheckoutItem[];
+  customerConfig?: CustomCheckoutCustomerConfig | null;
 }
 
 export interface DirectCheckoutItem {
@@ -273,11 +285,16 @@ function CheckoutContent({
   const isPickupAvailable = Boolean(pickupEnabled);
   const isDeliveryAvailable = hasRealRates || deliveryEnabled || !isPickupAvailable;
 
+  const customFormCfg = isCustomDeal ? customCheckout?.customerConfig || null : null;
+  const showContact = customFormCfg?.showContact !== false;
+  const showEmail = customFormCfg?.showEmail !== false;
+  const showAddress = customFormCfg?.showAddress !== false;
+
   // Customer & Fulfilment Form State
-  const [fullName, setFullName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [email, setEmail] = useState("");
-  const [streetAddress, setStreetAddress] = useState("");
+  const [fullName, setFullName] = useState(customFormCfg?.prefillName || "");
+  const [phone, setPhone] = useState(customFormCfg?.prefillPhone || "");
+  const [email, setEmail] = useState(customFormCfg?.prefillEmail || "");
+  const [streetAddress, setStreetAddress] = useState(customFormCfg?.prefillAddress || "");
   const [deliveryInstructions, setDeliveryInstructions] = useState("");
   const [orderNote, setOrderNote] = useState("");
   const [showOrderSummary, setShowOrderSummary] = useState(false);
@@ -285,7 +302,11 @@ function CheckoutContent({
   const [formError, setFormError] = useState<string | null>(null);
 
   const [deliveryType, setDeliveryType] = useState<"delivery" | "pickup">(
-    !isDeliveryAvailable && isPickupAvailable ? "pickup" : "delivery"
+    !showAddress
+      ? "pickup"
+      : !isDeliveryAvailable && isPickupAvailable
+      ? "pickup"
+      : "delivery"
   );
   const [selectedState, setSelectedState] = useState(
     hasRealRates && shippingRates[0] ? shippingRates[0].state : state || "Lagos"
@@ -649,26 +670,28 @@ function CheckoutContent({
       return;
     }
 
-    if (!fullName.trim()) {
+    if (showContact && !fullName.trim()) {
       setFormError("Please enter your name.");
       document.getElementById("customer-fullname-input")?.focus();
       return;
     }
 
-    const phoneValidation = validateAndNormalizeCustomerPhone(phone);
-    if (!phoneValidation.isValid) {
+    const phoneValidation = showContact
+      ? validateAndNormalizeCustomerPhone(phone)
+      : { isValid: true, normalized: phone.trim() || "08000000000", error: null };
+    if (showContact && !phoneValidation.isValid) {
       setFormError(phoneValidation.error || "Please enter a valid phone number.");
       document.getElementById("customer-phone-input")?.focus();
       return;
     }
 
-    if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+    if (showEmail && email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       setFormError("Please enter a valid email address, or leave it blank.");
       document.getElementById("customer-email-input")?.focus();
       return;
     }
 
-    if (deliveryType === "delivery" && !streetAddress.trim()) {
+    if (showAddress && deliveryType === "delivery" && !streetAddress.trim()) {
       setFormError("Please enter your delivery address.");
       document.getElementById("customer-address-input")?.focus();
       return;
@@ -692,12 +715,12 @@ function CheckoutContent({
         },
         body: JSON.stringify({
           storeSlug,
-          customerName: fullName.trim(),
-          customerPhone: phoneValidation.normalized || phone.trim(),
+          customerName: fullName.trim() || "DM Customer",
+          customerPhone: phoneValidation.normalized || phone.trim() || "08000000000",
           customerEmail:
             email.trim() ||
             `${
-              (phoneValidation.normalized || phone.trim()).replace(/\D/g, "") || "guest"
+              (phoneValidation.normalized || phone.trim() || "guest").replace(/\D/g, "") || "guest"
             }@orders.ondar.ng`,
           deliveryType,
           deliveryState: deliveryType === "delivery" ? selectedState : undefined,
@@ -1390,7 +1413,7 @@ function CheckoutContent({
             )}
 
             {/* Delivery vs Pickup Toggle */}
-            {isDeliveryAvailable && isPickupAvailable && (
+            {showAddress && isDeliveryAvailable && isPickupAvailable && (
               <div className="grid grid-cols-2 p-1 rounded-xl bg-neutral-100 text-xs font-bold">
                 <button
                   type="button"
@@ -1419,78 +1442,84 @@ function CheckoutContent({
 
             {/* Clean Uniform White Form Inputs */}
             <div className="space-y-3">
-              <div>
-                <label
-                  htmlFor="customer-fullname-input"
-                  className="block text-xs font-semibold text-neutral-700 mb-1"
-                >
-                  Your name
-                </label>
-                <input
-                  id="customer-fullname-input"
-                  type="text"
-                  required
-                  value={fullName}
-                  onChange={(e) => {
-                    setFullName(e.target.value);
-                    if (formError) setFormError(null);
-                  }}
-                  placeholder="e.g. Chiamaka Okafor"
-                  className="w-full h-11 px-3.5 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-950 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900"
-                />
-              </div>
+              {showContact && (
+                <>
+                  <div>
+                    <label
+                      htmlFor="customer-fullname-input"
+                      className="block text-xs font-semibold text-neutral-700 mb-1"
+                    >
+                      Your name
+                    </label>
+                    <input
+                      id="customer-fullname-input"
+                      type="text"
+                      required
+                      value={fullName}
+                      onChange={(e) => {
+                        setFullName(e.target.value);
+                        if (formError) setFormError(null);
+                      }}
+                      placeholder="e.g. Chiamaka Okafor"
+                      className="w-full h-11 px-3.5 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-950 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900"
+                    />
+                  </div>
 
-              <div>
-                <label
-                  htmlFor="customer-phone-input"
-                  className="block text-xs font-semibold text-neutral-700 mb-1"
-                >
-                  WhatsApp phone number
-                </label>
-                <input
-                  id="customer-phone-input"
-                  type="tel"
-                  inputMode="tel"
-                  required
-                  value={phone}
-                  onChange={(e) => {
-                    setPhone(e.target.value);
-                    if (formError) setFormError(null);
-                  }}
-                  placeholder="0803 000 0000"
-                  className="w-full h-11 px-3.5 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-950 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900"
-                />
-              </div>
+                  <div>
+                    <label
+                      htmlFor="customer-phone-input"
+                      className="block text-xs font-semibold text-neutral-700 mb-1"
+                    >
+                      WhatsApp phone number
+                    </label>
+                    <input
+                      id="customer-phone-input"
+                      type="tel"
+                      inputMode="tel"
+                      required
+                      value={phone}
+                      onChange={(e) => {
+                        setPhone(e.target.value);
+                        if (formError) setFormError(null);
+                      }}
+                      placeholder="0803 000 0000"
+                      className="w-full h-11 px-3.5 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-950 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900"
+                    />
+                  </div>
+                </>
+              )}
 
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label
-                    htmlFor="customer-email-input"
-                    className="block text-xs font-semibold text-neutral-700"
-                  >
-                    Email{" "}
-                    <span className="font-normal text-neutral-500">
-                      (to send your tracking code &amp; order updates)
+              {showEmail && (
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label
+                      htmlFor="customer-email-input"
+                      className="block text-xs font-semibold text-neutral-700"
+                    >
+                      Email{" "}
+                      <span className="font-normal text-neutral-500">
+                        (to send your tracking code &amp; order updates)
+                      </span>
+                    </label>
+                    <span className="text-[11px] text-[#008751] font-semibold">
+                      Recommended
                     </span>
-                  </label>
-                  <span className="text-[11px] text-[#008751] font-semibold">
-                    Recommended
-                  </span>
+                  </div>
+                  <input
+                    id="customer-email-input"
+                    type="email"
+                    value={email}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      if (formError) setFormError(null);
+                    }}
+                    placeholder="you@example.com"
+                    className="w-full h-11 px-3.5 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-950 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900"
+                  />
                 </div>
-                <input
-                  id="customer-email-input"
-                  type="email"
-                  value={email}
-                  onChange={(e) => {
-                    setEmail(e.target.value);
-                    if (formError) setFormError(null);
-                  }}
-                  placeholder="you@example.com"
-                  className="w-full h-11 px-3.5 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-950 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900"
-                />
-              </div>
+              )}
 
-              {deliveryType === "delivery" ? (
+              {showAddress && (deliveryType === "delivery" ? (
                 <>
                   {availableStates.length > 1 && (
                     <div>
@@ -1596,7 +1625,7 @@ function CheckoutContent({
                     : ""}
                   . Exact address shared once payment is confirmed.
                 </div>
-              )}
+              ))}
             </div>
 
             {/* Separate Collapsed Promo / Order Note Row */}

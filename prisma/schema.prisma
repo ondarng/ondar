@@ -286,6 +286,7 @@ model CustomCheckoutLink {
   expiresAt       DateTime    // 24 hours from creation
   totalKobo       BigInt
   items           Json        // Snapshot of selected items, quantities, agreed unit prices
+  customerConfig  Json?       // Optional form visibility toggles & prefilled buyer details
   orderId         String?     // Linked order once placed
   idempotencyKey  String?
   createdAt       DateTime    @default(now())

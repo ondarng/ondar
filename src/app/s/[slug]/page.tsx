@@ -63,16 +63,20 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return { title: "Store Not Found — Ondar" };
   }
 
-  const title = `${profile.businessName} — Order Online`;
-  const description =
-    profile.description ||
-    `Browse and order directly from ${profile.businessName}. Direct bank transfer with stock reservation.`;
+  const title = `${profile.businessName} | Ondar`;
+  const baseDesc =
+    profile.description?.trim() ||
+    `Browse and order directly from ${profile.businessName}.`;
+  const description = `${baseDesc} | Ondar`;
   const storeUrl = `https://${slug}.ondar.ng`;
+  const firstProductImg = profile.merchant.products?.[0]?.images?.[0];
   const imageUrl =
     profile.logoUrl && profile.logoUrl.startsWith("https://")
       ? profile.logoUrl
       : profile.logoUrl
       ? `https://${slug}.ondar.ng/api/images/logo/${encodeURIComponent(slug)}`
+      : firstProductImg
+      ? getPublicProductImageUrl(firstProductImg)
       : `https://${slug}.ondar.ng/ondar-logo.png`;
   const storeCategories = Array.from(
     new Set(

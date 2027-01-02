@@ -16,7 +16,7 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { items = [], note = "" } = body; // items: Array of { productId, variantId?, name, agreedPriceKobo, quantity }
+    const { items = [], note = "", customerConfig = null } = body; // items: Array of { productId, variantId?, name, agreedPriceKobo, quantity }
     const idempotencyKey = extractIdempotencyKey(req, body);
 
     if (!items || items.length === 0) {
@@ -127,6 +127,7 @@ export async function POST(req: NextRequest) {
           note: note.trim() || null,
           totalKobo,
           items,
+          customerConfig: customerConfig && typeof customerConfig === "object" ? customerConfig : Prisma.JsonNull,
           expiresAt,
           idempotencyKey: idempotencyKey || null,
         },

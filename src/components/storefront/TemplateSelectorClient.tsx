@@ -82,6 +82,7 @@ export function TemplateSelectorClient({
   const [isSaving, setIsSaving] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [pinPreview, setPinPreview] = useState(true);
 
   const theme = resolveStorefrontAccent(brandColor);
 
@@ -185,7 +186,151 @@ export function TemplateSelectorClient({
         </a>
       </div>
 
-      <div className="max-w-md mx-auto px-4 py-5 space-y-5">
+      <div className="max-w-5xl mx-auto px-4 py-5 lg:grid lg:grid-cols-[380px_1fr] lg:gap-6 lg:items-start">
+        {/* Sticky Live Preview Column (pinned on both mobile and desktop) */}
+        <div className="sticky top-14 lg:top-20 z-20 mb-5 lg:mb-0">
+          <div className="rounded-2xl border border-neutral-200 bg-white overflow-hidden shadow-md">
+            <div className="px-3.5 py-2 bg-neutral-50 border-b border-neutral-100 text-[11px] font-semibold text-neutral-600 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="w-2 h-2 rounded-full bg-[#00A859] shrink-0" />
+                <span className="truncate">Live Preview</span>
+                <span className="uppercase tracking-wider text-[10px] text-neutral-400 hidden sm:inline">
+                  · {selectedTemplate === "fashion" ? "Fashion" : "Minimal"}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPinPreview((v) => !v)}
+                className="lg:hidden px-2 py-0.5 rounded-full border border-neutral-200 bg-white text-[10px] font-bold text-neutral-700 cursor-pointer"
+              >
+                {pinPreview ? "Collapse" : "Show"}
+              </button>
+            </div>
+            {pinPreview && (
+              selectedTemplate === "fashion" ? (
+                <div className="p-3 space-y-2.5 bg-[#FDFCFB]">
+                  <div className="flex items-center justify-between border-b border-neutral-200/80 pb-2">
+                    <span className="text-[10px] text-neutral-500">Search</span>
+                    <span
+                      style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}
+                      className="text-xs font-bold tracking-[0.18em] uppercase text-neutral-950 truncate max-w-[160px]"
+                    >
+                      {storeName}
+                    </span>
+                    <span className="text-[10px] font-bold text-neutral-950">
+                      BAG <span className="px-1.5 py-0.5 rounded-full bg-neutral-950 text-white">2</span>
+                    </span>
+                  </div>
+                  {bannerImages.length > 0 ? (
+                    <StorefrontHeroBanner
+                      images={bannerImages}
+                      alt={storeName}
+                      motionStyle={bannerMotionStyle}
+                      overlayEnabled={bannerOverlayEnabled}
+                      tagLabel={`${storeName} · ${city}`}
+                      title={
+                        bannerTitle.trim() ||
+                        storeTagline.trim() ||
+                        `Curated Collection by ${storeName}`
+                      }
+                      subtitle={bannerSubtitle.trim() || null}
+                      accentHex={theme.accentHex}
+                      accentTextHex={theme.accentTextHex}
+                    />
+                  ) : (
+                    <div className="relative rounded-xl overflow-hidden bg-neutral-900 text-white min-h-[104px] flex items-end">
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
+                      <div className="relative z-10 p-3.5">
+                        <div className="text-[9px] uppercase tracking-[0.2em] text-white/75 font-semibold">
+                          {storeName} · {city}
+                        </div>
+                        <p
+                          style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}
+                          className="text-sm leading-snug mt-0.5 line-clamp-2"
+                        >
+                          {bannerTitle.trim() || storeTagline.trim() || `Curated Collection by ${storeName}`}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="p-3 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      {logoUrl ? (
+                        <img
+                          src={logoUrl}
+                          alt={storeName}
+                          className="w-7 h-7 rounded-full object-cover border border-neutral-200"
+                        />
+                      ) : (
+                        <div
+                          style={{ backgroundColor: theme.accentHex, color: theme.accentTextHex }}
+                          className="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-bold"
+                        >
+                          {initials}
+                        </div>
+                      )}
+                      <div>
+                        <div className="text-xs font-bold text-neutral-950 leading-tight">{storeName}</div>
+                        <div className="text-[10px] text-neutral-500 leading-tight">{city}, {state}</div>
+                      </div>
+                    </div>
+                    <div className="h-7 px-2.5 rounded-full border border-neutral-200 text-[10px] font-bold flex items-center gap-1">
+                      <span>Bag</span>
+                      <span
+                        style={{ backgroundColor: theme.accentHex, color: theme.accentTextHex }}
+                        className="px-1.5 py-0.5 rounded-full text-[9px]"
+                      >
+                        2
+                      </span>
+                    </div>
+                  </div>
+                  {bannerImages.length > 0 ? (
+                    <StorefrontHeroBanner
+                      images={bannerImages}
+                      alt={storeName}
+                      motionStyle={bannerMotionStyle}
+                      overlayEnabled={bannerOverlayEnabled}
+                      tagLabel={storeName || "Storefront"}
+                      title={
+                        bannerTitle.trim() ||
+                        storeTagline.trim() ||
+                        `Browse and order directly from ${storeName || "our store"}.`
+                      }
+                      subtitle={bannerSubtitle.trim() || `${city}, ${state}`}
+                      accentHex={theme.accentHex}
+                      accentTextHex={theme.accentTextHex}
+                    />
+                  ) : (
+                    <div
+                      style={{ backgroundColor: theme.accentHex, color: theme.accentTextHex }}
+                      className="rounded-xl overflow-hidden flex items-stretch justify-between min-h-[92px]"
+                    >
+                      <div className="p-3 flex-1 min-w-0 flex flex-col justify-center">
+                        <div className="text-[10px] font-semibold uppercase tracking-wider opacity-80">
+                          {bannerTitle.trim() ? "Highlight" : storeName}
+                        </div>
+                        <p className="text-xs font-bold leading-snug mt-0.5 line-clamp-2">
+                          {bannerTitle.trim() ||
+                            storeTagline.trim() ||
+                            `Browse and order directly from ${storeName}.`}
+                        </p>
+                      </div>
+                      <div className="w-24 shrink-0 bg-black/15 flex items-center justify-center overflow-hidden">
+                        <ImageIcon className="w-5 h-5 opacity-60" />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )
+            )}
+          </div>
+        </div>
+
+        {/* Right Column: Customization Controls */}
+        <div className="space-y-5">
         {/* Storefront Template Picker */}
         <div className="rounded-2xl border border-neutral-200 bg-white p-4 space-y-3">
           <div>
@@ -239,138 +384,6 @@ export function TemplateSelectorClient({
               </div>
             </button>
           </div>
-        </div>
-
-        {/* Live Mini Storefront Preview */}
-        <div className="rounded-2xl border border-neutral-200 bg-white overflow-hidden shadow-xs">
-          <div className="px-3.5 py-2 bg-neutral-50 border-b border-neutral-100 text-[11px] font-semibold text-neutral-500 flex items-center justify-between">
-            <span>Live Storefront Preview</span>
-            <span className="uppercase tracking-wider text-[10px] text-neutral-400">
-              {selectedTemplate === "fashion" ? "Fashion Editorial" : "Ondar Minimal"}
-            </span>
-          </div>
-          {selectedTemplate === "fashion" ? (
-            <div className="p-3.5 space-y-3 bg-[#FDFCFB]">
-              <div className="flex items-center justify-between border-b border-neutral-200/80 pb-2.5">
-                <span className="text-[11px] text-neutral-500">Search</span>
-                <span
-                  style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}
-                  className="text-xs font-bold tracking-[0.18em] uppercase text-neutral-950 truncate max-w-[160px]"
-                >
-                  {businessName}
-                </span>
-                <span className="text-[10px] font-bold text-neutral-950">
-                  BAG <span className="px-1.5 py-0.5 rounded-full bg-neutral-950 text-white">2</span>
-                </span>
-              </div>
-              {bannerImages.length > 0 ? (
-                <StorefrontHeroBanner
-                  images={bannerImages}
-                  alt={storeName}
-                  motionStyle={bannerMotionStyle}
-                  overlayEnabled={bannerOverlayEnabled}
-                  tagLabel={`${storeName} · ${city}`}
-                  title={
-                    bannerTitle.trim() ||
-                    storeTagline.trim() ||
-                    `Curated Collection by ${storeName}`
-                  }
-                  subtitle={bannerSubtitle.trim() || null}
-                  accentHex={theme.accentHex}
-                  accentTextHex={theme.accentTextHex}
-                />
-              ) : (
-                <div className="relative rounded-xl overflow-hidden bg-neutral-900 text-white min-h-[104px] flex items-end">
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
-                  <div className="relative z-10 p-3.5">
-                    <div className="text-[9px] uppercase tracking-[0.2em] text-white/75 font-semibold">
-                      {storeName} · {city}
-                    </div>
-                    <p
-                      style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}
-                      className="text-sm leading-snug mt-0.5 line-clamp-2"
-                    >
-                      {bannerTitle.trim() || storeTagline.trim() || `Curated Collection by ${storeName}`}
-                    </p>
-                  </div>
-                </div>
-              )}
-            </div>
-          ) : (
-          <div className="p-3.5 space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                {logoUrl ? (
-                  <img
-                    src={logoUrl}
-                    alt={businessName}
-                    className="w-8 h-8 rounded-full object-cover border border-neutral-200"
-                  />
-                ) : (
-                  <div
-                    style={{ backgroundColor: theme.accentHex, color: theme.accentTextHex }}
-                    className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold"
-                  >
-                    {initials}
-                  </div>
-                )}
-                <div>
-                  <div className="text-xs font-bold text-neutral-950 leading-tight">{businessName}</div>
-                  <div className="text-[11px] text-neutral-500 leading-tight">
-                    {city}, {state}
-                  </div>
-                </div>
-              </div>
-              <div className="h-8 px-2.5 rounded-full border border-neutral-200 text-[11px] font-bold flex items-center gap-1">
-                <span>Bag</span>
-                <span
-                  style={{ backgroundColor: theme.accentHex, color: theme.accentTextHex }}
-                  className="px-1.5 py-0.5 rounded-full text-[10px]"
-                >
-                  2
-                </span>
-              </div>
-            </div>
-
-            {/* Banner Preview */}
-            {bannerImages.length > 0 ? (
-              <StorefrontHeroBanner
-                images={bannerImages}
-                alt={storeName}
-                motionStyle={bannerMotionStyle}
-                overlayEnabled={bannerOverlayEnabled}
-                tagLabel={storeName || "Storefront"}
-                title={
-                  bannerTitle.trim() ||
-                  storeTagline.trim() ||
-                  `Browse and order directly from ${storeName || "our store"}.`
-                }
-                subtitle={bannerSubtitle.trim() || `${city}, ${state}`}
-                accentHex={theme.accentHex}
-                accentTextHex={theme.accentTextHex}
-              />
-            ) : (
-              <div
-                style={{ backgroundColor: theme.accentHex, color: theme.accentTextHex }}
-                className="rounded-xl overflow-hidden flex items-stretch justify-between min-h-[96px]"
-              >
-                <div className="p-3.5 flex-1 min-w-0 flex flex-col justify-center">
-                  <div className="text-[10px] font-semibold uppercase tracking-wider opacity-80">
-                    {bannerTitle.trim() ? "Highlight" : storeName}
-                  </div>
-                  <p className="text-xs font-bold leading-snug mt-0.5 line-clamp-2">
-                    {bannerTitle.trim() ||
-                      storeTagline.trim() ||
-                      `Browse and order directly from ${storeName}.`}
-                  </p>
-                </div>
-                <div className="w-24 shrink-0 bg-black/15 flex items-center justify-center overflow-hidden">
-                  <ImageIcon className="w-5 h-5 opacity-60" />
-                </div>
-              </div>
-            )}
-          </div>
-          )}
         </div>
 
         {/* Store Name & Bio */}
@@ -647,7 +660,7 @@ export function TemplateSelectorClient({
           type="button"
           disabled={isSaving || isCompressing}
           onClick={handleSaveAppearance}
-          className="w-full h-12 rounded-2xl bg-neutral-950 hover:bg-neutral-800 disabled:opacity-50 text-white text-sm font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors"
+          className="w-full h-12 rounded-2xl bg-neutral-950 hover:bg-neutral-800 disabled:opacity-50 text-white text-sm font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors shadow-lg"
         >
           {isSaving ? (
             <>
@@ -658,6 +671,7 @@ export function TemplateSelectorClient({
             <span>Save storefront appearance</span>
           )}
         </button>
+        </div>
       </div>
     </div>
   );

@@ -208,8 +208,8 @@ export function TemplateSelectorClient({
             </div>
             {pinPreview && (
               selectedTemplate === "fashion" ? (
-                <div className="p-3 space-y-2.5 bg-[#FDFCFB]">
-                  <div className="flex items-center justify-between border-b border-neutral-200/80 pb-2">
+                <div className="p-2.5 lg:p-3 space-y-2.5 bg-[#FDFCFB]">
+                  <div className="hidden lg:flex items-center justify-between border-b border-neutral-200/80 pb-2">
                     <span className="text-[10px] text-neutral-500">Search</span>
                     <span
                       style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}
@@ -223,6 +223,7 @@ export function TemplateSelectorClient({
                   </div>
                   {bannerImages.length > 0 ? (
                     <StorefrontHeroBanner
+                      compact
                       images={bannerImages}
                       alt={storeName}
                       motionStyle={bannerMotionStyle}
@@ -255,8 +256,8 @@ export function TemplateSelectorClient({
                   )}
                 </div>
               ) : (
-                <div className="p-3 space-y-2.5">
-                  <div className="flex items-center justify-between">
+                <div className="p-2.5 lg:p-3 space-y-2.5">
+                  <div className="hidden lg:flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       {logoUrl ? (
                         <img
@@ -289,6 +290,7 @@ export function TemplateSelectorClient({
                   </div>
                   {bannerImages.length > 0 ? (
                     <StorefrontHeroBanner
+                      compact
                       images={bannerImages}
                       alt={storeName}
                       motionStyle={bannerMotionStyle}

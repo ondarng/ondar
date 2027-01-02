@@ -14,6 +14,7 @@ interface StorefrontHeroBannerProps {
   tagLabel?: string | null;
   accentHex?: string;
   accentTextHex?: string;
+  compact?: boolean;
   onImageError?: React.ReactEventHandler<HTMLImageElement>;
 }
 
@@ -27,6 +28,7 @@ export function StorefrontHeroBanner({
   tagLabel,
   accentHex = "#14110F",
   accentTextHex = "#FFFFFF",
+  compact = false,
   onImageError,
 }: StorefrontHeroBannerProps) {
   const validImages = images.filter((u) => typeof u === "string" && u.trim().length > 0);
@@ -111,7 +113,7 @@ export function StorefrontHeroBanner({
     return (
       <section
         onClick={() => setSlideIdx((prev) => (prev + 1) % stackSubset.length)}
-        className="mb-4 relative rounded-2xl overflow-hidden border border-neutral-200 bg-neutral-950 aspect-[16/9] sm:aspect-[21/9] flex items-center justify-center cursor-pointer"
+        className={`${compact ? "mb-0 h-28 lg:h-auto lg:aspect-[16/9]" : "mb-4 aspect-[16/9] sm:aspect-[21/9]"} relative rounded-2xl overflow-hidden border border-neutral-200 bg-neutral-950 flex items-center justify-center cursor-pointer`}
       >
         {stackSubset.map((img, i) => {
           const pos = (i - slideIdx + stackSubset.length) % stackSubset.length;
@@ -149,7 +151,7 @@ export function StorefrontHeroBanner({
     const loopB = [...colB, ...colB, ...colB, ...colB].slice(0, 6);
 
     return (
-      <section className="mb-4 relative rounded-2xl overflow-hidden border border-neutral-200 bg-[#14110F] h-52 sm:h-64 p-2">
+      <section className={`${compact ? "mb-0 h-28 lg:h-52" : "mb-4 h-52 sm:h-64"} relative rounded-2xl overflow-hidden border border-neutral-200 bg-[#14110F] p-2`}>
         <div className="grid grid-cols-2 gap-2 h-full overflow-hidden">
           <div className="flex flex-col gap-2 animate-ondar-dual-up">
             {loopA.map((u, idx) => (
@@ -182,7 +184,7 @@ export function StorefrontHeroBanner({
   // Style 3: Lookbook Curtain Wipe
   if (style === "curtain_wipe" && validImages.length >= 2) {
     return (
-      <section className="mb-4 relative rounded-2xl overflow-hidden border border-neutral-200 bg-neutral-950 aspect-[16/9] sm:aspect-[21/9]">
+      <section className={`${compact ? "mb-0 h-28 lg:h-auto lg:aspect-[16/9]" : "mb-4 aspect-[16/9] sm:aspect-[21/9]"} relative rounded-2xl overflow-hidden border border-neutral-200 bg-neutral-950`}>
         <img
           src={secondImg}
           alt={alt}
@@ -206,7 +208,7 @@ export function StorefrontHeroBanner({
   // Style 2: Auto-Fade Multi-Image Hero
   if (style === "auto_fade" && validImages.length >= 2) {
     return (
-      <section className="mb-4 relative rounded-2xl overflow-hidden border border-neutral-200 bg-neutral-950 aspect-[16/9] sm:aspect-[21/9]">
+      <section className={`${compact ? "mb-0 h-28 lg:h-auto lg:aspect-[16/9]" : "mb-4 aspect-[16/9] sm:aspect-[21/9]"} relative rounded-2xl overflow-hidden border border-neutral-200 bg-neutral-950`}>
         {validImages.map((u, idx) => (
           <img
             key={`${u}-${idx}`}
@@ -254,7 +256,7 @@ export function StorefrontHeroBanner({
   return (
     <section
       style={{ backgroundColor: accentHex }}
-      className={`mb-4 relative rounded-2xl overflow-hidden border border-neutral-200 aspect-[16/9] sm:aspect-[21/9] ${wrapperClass}`}
+      className={`${compact ? "mb-0 h-28 lg:h-auto lg:aspect-[16/9]" : "mb-4 aspect-[16/9] sm:aspect-[21/9]"} relative rounded-2xl overflow-hidden border border-neutral-200 ${wrapperClass}`}
     >
       <img
         src={primaryImg}

@@ -78,7 +78,7 @@ export default async function DashboardPage() {
       }),
       prisma.product.findMany({
         where: { merchantId: merchant.id },
-        include: { images: { orderBy: { position: "asc" } } },
+        include: { images: { orderBy: { position: "asc" } }, variants: { orderBy: { createdAt: "asc" } } },
         orderBy: { createdAt: "desc" },
       }),
     ]);
@@ -235,6 +235,13 @@ export default async function DashboardPage() {
     stockReserved: p.stockReserved ?? 0,
     status: p.status,
     images: (p.images || []).map((img: any) => ({ url: img.url })),
+    variants: (p.variants || []).map((v: any) => ({
+      id: v.id,
+      title: v.title,
+      priceKobo: v.priceKobo ? v.priceKobo.toString() : null,
+      stockOnHand: v.stockOnHand ?? 0,
+      stockReserved: v.stockReserved ?? 0,
+    })),
   }));
 
   const billingBanner = computeBillingBannerState(

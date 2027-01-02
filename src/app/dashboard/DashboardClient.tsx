@@ -63,6 +63,13 @@ interface ProductItem {
   stockReserved?: number;
   status: string;
   images: { url: string }[];
+  variants?: Array<{
+    id: string;
+    title: string;
+    priceKobo?: string | null;
+    stockOnHand: number;
+    stockReserved: number;
+  }>;
 }
 
 interface DashboardMetrics {
@@ -1356,6 +1363,7 @@ export function DashboardClient({
           priceKobo: p.priceKobo,
           stockOnHand: p.stockOnHand,
           stockReserved: p.stockReserved ?? 0,
+          variants: p.variants,
         }))}
         storeSlug={slug}
       />

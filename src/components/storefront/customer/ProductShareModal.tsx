@@ -11,8 +11,6 @@ import {
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 import {
   ProductShareCard,
-  type ProductCardFormat,
-  type ProductCardImageFit,
   type StorefrontCardVariant,
 } from "@/components/storefront/ProductShareCard";
 import {
@@ -50,8 +48,6 @@ export function ProductShareModal({
   logoUrl,
 }: ProductShareModalProps) {
   const cardRef = useRef<HTMLDivElement | null>(null);
-  const [format, setFormat] = useState<ProductCardFormat>("story");
-  const [imageFit, setImageFit] = useState<ProductCardImageFit>("blurred");
   const [copiedLink, setCopiedLink] = useState(false);
   const [copiedCaption, setCopiedCaption] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
@@ -76,7 +72,7 @@ export function ProductShareModal({
   const fullUrl = `https://${productPath}`;
   const priceText = `₦${nairaPrice}`;
   const shopNowCaption = `Shop ${product.name} (${priceText}) from ${businessName} — order now: ${fullUrl}`;
-  const filename = `${storeSlug}-${product.slug}-${format}.png`;
+  const filename = `${storeSlug}-${product.slug}-story.png`;
 
   const handleCopyLink = async () => {
     try {
@@ -162,8 +158,6 @@ export function ProductShareModal({
     }
   };
 
-  const isStory = format === "story";
-
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
       <div className="w-full max-w-[440px] max-h-[92vh] overflow-y-auto bg-white rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-neutral-100 flex flex-col space-y-3.5">
@@ -190,71 +184,22 @@ export function ProductShareModal({
           </button>
         </div>
 
-        {/* Format & Framing Switchers */}
-        <div className="flex items-center justify-between gap-2">
-          <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-neutral-100 flex-1">
-            <button
-              type="button"
-              onClick={() => setFormat("story")}
-              className={`py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
-                isStory ? "bg-white text-neutral-950 shadow-2xs" : "text-neutral-500 hover:text-neutral-800"
-              }`}
-            >
-              Story · 9:16
-            </button>
-            <button
-              type="button"
-              onClick={() => setFormat("square")}
-              className={`py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
-                !isStory ? "bg-white text-neutral-950 shadow-2xs" : "text-neutral-500 hover:text-neutral-800"
-              }`}
-            >
-              Square · 1:1
-            </button>
-          </div>
-
-          <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-neutral-100 flex-1">
-            <button
-              type="button"
-              onClick={() => setImageFit("blurred")}
-              className={`py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
-                imageFit === "blurred"
-                  ? "bg-white text-neutral-950 shadow-2xs"
-                  : "text-neutral-500 hover:text-neutral-800"
-              }`}
-            >
-              Blurred
-            </button>
-            <button
-              type="button"
-              onClick={() => setImageFit("cover")}
-              className={`py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
-                imageFit === "cover"
-                  ? "bg-white text-neutral-950 shadow-2xs"
-                  : "text-neutral-500 hover:text-neutral-800"
-              }`}
-            >
-              Fill
-            </button>
-          </div>
-        </div>
-
-        {/* Live Card Preview */}
+        {/* Live 9:16 Story Card Preview (Gallery Mat, no extra customization) */}
         <div className="rounded-2xl bg-neutral-100/90 border border-neutral-200/80 py-3 px-2 flex items-center justify-center overflow-hidden">
           <div
             style={{
-              transform: isStory ? "scale(0.62)" : "scale(0.76)",
+              transform: "scale(0.64)",
               transformOrigin: "center center",
-              marginTop: isStory ? -121 : -50,
-              marginBottom: isStory ? -121 : -50,
+              marginTop: -115,
+              marginBottom: -115,
             }}
             className="rounded-[20px] overflow-hidden shadow-[0_18px_40px_-14px_rgba(0,0,0,0.28)]"
           >
             <ProductShareCard
               ref={cardRef}
               variant={variant}
-              format={format}
-              imageFit={imageFit}
+              format="story"
+              imageFit="mat"
               businessName={businessName}
               storeSlug={storeSlug}
               logoUrl={logoUrl}
@@ -266,6 +211,8 @@ export function ProductShareModal({
               imageUrl={product.imageUrl || null}
               displayUrl={productPath}
               fullUrl={fullUrl}
+              showPrice
+              showQr
             />
           </div>
         </div>

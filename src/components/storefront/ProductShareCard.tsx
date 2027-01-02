@@ -5,7 +5,7 @@ import QRCode from "qrcode";
 import { resolveStorefrontAccent } from "@/lib/storefrontTheme";
 
 export type ProductCardFormat = "story" | "square";
-export type ProductCardImageFit = "cover" | "blurred";
+export type ProductCardImageFit = "cover" | "blurred" | "mat";
 export type StorefrontCardVariant = "base" | "fashion-editorial";
 
 export interface ProductShareCardProps {
@@ -62,6 +62,7 @@ export const ProductShareCard = React.forwardRef<
   const accent = resolveStorefrontAccent(brandColor || "#00A859");
   const isStory = format === "story";
   const isBlurred = imageFit === "blurred";
+  const isMat = imageFit === "mat";
   const isEditorial = variant === "fashion-editorial";
   const [logoFailed, setLogoFailed] = useState(false);
 
@@ -101,37 +102,54 @@ export const ProductShareCard = React.forwardRef<
   const renderMedia = (radiusClass: string, badgeClass: string) => (
     <div
       style={{ height: isStory ? (isEditorial ? 335 : 325) : 224 }}
-      className={`relative w-full overflow-hidden bg-neutral-100 ${radiusClass} ${
-        isEditorial ? "" : "border border-neutral-200/80 shadow-sm"
+      className={`relative w-full overflow-hidden ${
+        isMat
+          ? "bg-transparent flex items-center justify-center p-2"
+          : `bg-neutral-100 ${radiusClass} ${
+              isEditorial ? "" : "border border-neutral-200/80 shadow-sm"
+            }`
       }`}
     >
       {imageUrl ? (
-        <>
-          {isBlurred && (
-            <img
-              src={imageUrl}
-              alt=""
-              aria-hidden
-              style={{
-                transform: "scale(1.18)",
-                filter: "blur(22px) brightness(0.8)",
-              }}
-              className="absolute inset-0 w-full h-full object-cover z-0"
-            />
-          )}
+        isMat ? (
           <img
             src={imageUrl}
             alt={productName}
-            style={
-              isBlurred
-                ? { filter: "drop-shadow(0 12px 24px rgba(0, 0, 0, 0.3))" }
-                : undefined
-            }
-            className={`relative z-10 w-full h-full ${
-              isBlurred ? "object-contain" : "object-cover"
+            style={{
+              boxShadow: "0 16px 32px -10px rgba(0, 0, 0, 0.24)",
+            }}
+            className={`w-auto h-auto max-w-full max-h-full object-contain border-4 border-white ${
+              isEditorial ? "rounded-none" : "rounded-[14px]"
             }`}
           />
-        </>
+        ) : (
+          <>
+            {isBlurred && (
+              <img
+                src={imageUrl}
+                alt=""
+                aria-hidden
+                style={{
+                  transform: "scale(1.18)",
+                  filter: "blur(22px) brightness(0.8)",
+                }}
+                className="absolute inset-0 w-full h-full object-cover z-0"
+              />
+            )}
+            <img
+              src={imageUrl}
+              alt={productName}
+              style={
+                isBlurred
+                  ? { filter: "drop-shadow(0 12px 24px rgba(0, 0, 0, 0.3))" }
+                  : undefined
+              }
+              className={`relative z-10 w-full h-full ${
+                isBlurred ? "object-contain" : "object-cover"
+              }`}
+            />
+          </>
+        )
       ) : (
         <div className="w-full h-full flex flex-col items-center justify-center bg-neutral-100 text-neutral-400">
           <span className="text-3xl mb-1">🛍️</span>
